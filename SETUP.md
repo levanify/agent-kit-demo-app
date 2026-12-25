@@ -59,7 +59,7 @@ pnpm --dir ../agent-kit-demo-app run kit "$(cd .. && pwd)/agent-kit" \
 ```
 
 - Leave out `--app` and `--app-env` if there is no app to connect. `--app` is its name and the address where people open it, without a path.
-- `--app-env` is the file that their app reads its settings from. Three are added, and the others stay. **Check that Git ignores this file.**
+- `--app-env` is the file that their app reads its settings from. Three are added, and the others stay. **Check that Git ignores this file**, and that the app loads it: plain Node does with `node --env-file-if-exists=.env server.js`.
 - Give full paths. The first time takes one to three minutes, so allow your command five.
 - It ends with "Everything is started." and the address of each product. A line that begins with `!` says what did not start, and why.
 
@@ -91,18 +91,20 @@ It starts nothing. It writes `settings/<product>.env` for each product, to be pu
 
 The program has told Agent Access about the app and written `AGENT_ACCESS_URL`, `AGENT_ACCESS_ID` and `AGENT_ACCESS_SECRET` to its settings file. The code is yours to write.
 
-**A server in JavaScript or TypeScript.** The client is not on npm yet, so pack it and commit the file:
+**A server in JavaScript or TypeScript.** The client is not on npm yet, so pack it. The file belongs in their repository, so tell them to commit it:
 
 ```sh
 mkdir -p vendor
 pnpm --dir ../agent-kit/.agent-kit/sdks/agent-access-sdk --filter @agent-access/client pack --pack-destination "$PWD/vendor"
 ```
 
-Install the `.tgz` with the package manager of their project. Then read these, and follow the way their app is built:
+Install the `.tgz` with the package manager of their project. Then follow the way their app is built, with these:
 
-- `website/integrate/your-app.md`: signing people in, and working in the products for them
-- `../agent-kit/.agent-kit/sdks/agent-access-sdk/docs/connect.md`: all of it, with sharing and roles
-- `website/sdks/<id>.md`: each product, and `website/reference/tools.md`: every tool that agents have
+- `../agent-kit-demo-app/examples/app/server.js`: a whole app with sign-in and a button that works in Tables. It shows how to use the client with Node's own server or Express
+- `../agent-kit-demo-app/examples/app/products.js`: copy this to work in the products for a person
+- `../agent-kit-demo-app/website/integrate/your-app.md`: the same, explained. You have installed the client already
+- `../agent-kit-demo-app/website/sdks/<id>.md` for each product, and `website/reference/tools.md` there for every tool that agents have
+- `../agent-kit/.agent-kit/sdks/agent-access-sdk/docs/connect.md`: only if their app has items that people share with each other
 
 **Another language, or an app that signs people in with OpenID Connect already.** Agent Access is an OpenID Connect provider. The issuer is `AGENT_ACCESS_URL`, with the id and secret above. The address to come back to is the app's address with `/access/callback`.
 
@@ -116,12 +118,16 @@ Keep their present sign-in until they say it can go. People who sign in with Age
 2. The app sends people to Agent Access: open `/access/signin` of the app without following it. The `location` begins with the address of Agent Access.
 3. The tests of their project still pass.
 
-You cannot check signing in, because that needs the owner key. Ask the person to do it.
+You cannot check signing in, because that needs the owner key. Ask the person to do this:
+
+1. Open the app and sign in.
+2. Use what you built. The first time, they are asked whether the app may work in that product, and press **Allow**.
+3. Use it again, and look at the result in the product.
 
 ## 6. Tell the person
 
 - The address of each product, and what you changed in their app.
-- How to sign in the first time: open any product, choose **I run this server**, and paste the key from `<folder>/.agent-kit/secrets/owner-key`. After that they are signed in everywhere.
+- How to sign in the first time: open any product, choose **I run this server**, and paste the key from `<folder>/.agent-kit/secrets/owner-key`. After that they press **Sign in** once in each other product, and need no password or key.
 - To let the chat or their app work in the products, they press **Allow** for each. In the chat that is under **Keys and connections**.
 - `agent-kit.json` holds what they chose, without secrets. A teammate with that file gets the same setup.
 - How to stop it and start it again.
@@ -130,5 +136,5 @@ You cannot check signing in, because that needs the owner key. Ask the person to
 
 - Each product writes to `<folder>/.agent-kit/logs/<product>.log`.
 - **"Something else already answers"**: another program uses that port. Stop it, or change the port of that product in `agent-kit.json` and start again.
-- More in `website/integrate/troubleshooting.md`.
+- More in `../agent-kit-demo-app/website/integrate/troubleshooting.md`.
 - If a product itself is broken, say so with the lines from its log. Do not change the code in `.agent-kit/sdks`: it is replaced with the next version.

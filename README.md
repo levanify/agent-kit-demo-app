@@ -14,7 +14,8 @@ Give this to Claude Code, Codex, Cursor or another agent that can run commands:
 Set up Agent Kit for me. Read
 https://raw.githubusercontent.com/levanify/agent-kit-demo-app/main/SETUP.md
 and follow it. Ask me which products I want before you start.
-If there is an app in this folder, connect it too, so that people sign in once for everything.
+If there is an app in this folder, connect it too,
+so that people sign in once for everything.
 ```
 
 It asks a few questions, starts the products you want and connects your app. [More prompts, and how to do it without an agent](https://levanify.github.io/agent-kit-demo-app/start/set-up).

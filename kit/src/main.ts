@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "no
 import { basename, join, relative, resolve } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { parseArgs } from "node:util";
+import { isDeepStrictEqual, parseArgs } from "node:util";
 import {
   connectOperator,
   type Operator,
@@ -141,23 +141,29 @@ async function connect(folder: string, kit: Kit, operator: Operator, replacesSec
       scopes: agents ? ["read", "write"] : [],
     };
   }
+  /** They were connected before, from somewhere else. */
+  const replaced = new Set<Key>();
   const { organization, skipped } = await setUp(
     operator,
     { organization: { id: store.load("organization"), name: kit.organization }, projects },
     {
       settings: (key) => readSettings(file(key)),
-      keep: (key, settings) => writeSettings(file(key), settings),
-      replaceSecret(key) {
-        // On this computer nobody else has it.
-        if (kit.runs === "here" || replacesSecrets) return true;
+      keep(key, settings) {
+        // It can be the file of somebody's app, which stays as it is when nothing is new.
+        if (!isDeepStrictEqual(readSettings(file(key)), settings)) writeSettings(file(key), settings);
+      },
+      async replaceSecret(key) {
         const name = key === "app" ? kit.app?.name : labelOf(key);
         const question = `${name} is connected already, and its secret is not here. Make a new one? It stops working until it has it.`;
-        return isAsking && askSure(question);
+        // On this computer nobody else has it.
+        const may = kit.runs === "here" || replacesSecrets || (isAsking && (await askSure(question)));
+        if (may) replaced.add(key);
+        return may;
       },
     },
   );
   store.save("organization", organization);
-  return { skipped, file };
+  return { skipped, replaced, file };
 }
 
 async function runElsewhere(folder: string, kit: Kit, who: Who, replacesSecrets: boolean) {
@@ -167,12 +173,12 @@ async function runElsewhere(folder: string, kit: Kit, who: Who, replacesSecrets:
   if (!ownerKey) throw new Stop("Set AGENT_ACCESS_OWNER_KEY to the owner key of Agent Access.");
   const operator = connectOperator({ url: kit.access, ownerKey });
   await begin(operator, who);
-  const { skipped, file } = await connect(folder, kit, operator, replacesSecrets);
+  const { skipped, replaced, file } = await connect(folder, kit, operator, replacesSecrets);
   const ready = chosen(kit).filter(({ id }) => !skipped.includes(id));
   for (const { id, url } of ready) {
     const more: Record<string, string> = { [ADDRESS_SETTING[id]]: url };
     // Whatever people store in it is encrypted with this, so it is made once.
-    if (id === "harness" && !readEnv(file(id)).HARNESS_MASTER_KEY)
+    if (id === "harness" && !replaced.has(id) && !readEnv(file(id)).HARNESS_MASTER_KEY)
       more.HARNESS_MASTER_KEY = openStore(join(folder, ".agent-kit")).secret("harness-master-key");
     writeEnv(file(id), more);
   }
@@ -181,6 +187,8 @@ async function runElsewhere(folder: string, kit: Kit, who: Who, replacesSecrets:
     console.log(`  ${labelOf(id).padEnd(11)} ${url.padEnd(34)} settings/${id}.env`);
   if (kit.app && !skipped.includes("app"))
     console.log(`  ${kit.app.name.padEnd(11)} ${kit.app.url.padEnd(34)} ${kit.app.env}`);
+  if (kit.products.harness && !readEnv(file("harness")).HARNESS_MASTER_KEY)
+    console.log("\nThe AI chat was set up before: keep the HARNESS_MASTER_KEY that its server has.");
   if (skipped.length) {
     const names = skipped.map((key) => (key === "app" ? kit.app?.name : labelOf(key))).join(", ");
     console.log(`\nLeft as they were: ${names}. Their secrets are not here, and --replace-secrets makes new ones.`);

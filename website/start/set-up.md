@@ -6,7 +6,8 @@ Give this to Claude Code, Codex, Cursor or another agent that can run commands. 
 Set up Agent Kit for me. Read
 https://raw.githubusercontent.com/levanify/agent-kit-demo-app/main/SETUP.md
 and follow it. Ask me which products I want before you start.
-If there is an app in this folder, connect it too, so that people sign in once for everything.
+If there is an app in this folder, connect it too,
+so that people sign in once for everything.
 ```
 
 That is all. The agent asks a few questions, starts the products you want, connects your app and tells you where to open everything.
@@ -30,7 +31,8 @@ You need Node 22.19 or later, pnpm 10 and Git, on macOS, Linux or WSL. Office an
 **Only the demo**, to look around first:
 
 ```txt
-Clone https://github.com/levanify/agent-kit-demo-app and start the demo as its README says.
+Clone https://github.com/levanify/agent-kit-demo-app
+and start the demo as its README says.
 Tell me where to open it and how to sign in.
 ```
 
@@ -44,9 +46,10 @@ https://raw.githubusercontent.com/levanify/agent-kit-demo-app/main/SETUP.md
 **Let your app do more:**
 
 ```txt
-In our app, add a button that makes a table in Agent Tables from the current order, for the person who
-is signed in. Read website/integrate/your-app.md and website/sdks/tables.md in
-https://github.com/levanify/agent-kit-demo-app first.
+In our app, add a button that makes a table in Agent Tables
+from the current order, for the person who is signed in.
+Read website/integrate/your-app.md and website/sdks/tables.md
+in https://github.com/levanify/agent-kit-demo-app first.
 ```
 
 ## Without an agent

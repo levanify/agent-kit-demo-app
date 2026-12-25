@@ -32,6 +32,9 @@ tried.
 | I-21 | Doc Parser | Models come from Hugging Face over its Xet protocol at first start. Behind a strict proxy that hangs, and the service stays "not ready" without a reason | Seen | `HF_HUB_DISABLE_XET=1` |
 | I-22 | All | Each has another name for its own address (`ORIGIN`, `APP_ORIGIN`, `OFFICE_ADDRESS`, `AGENT_BRAIN_ORIGIN`, `AGENT_MEMORY_ORIGIN`), and another way to ask whether it is up | Seen | `server/services.ts` has them all |
 | I-23 | All | The first run needs three tools: Node with pnpm, Bun, and Docker | Seen | Bun comes with `pnpm install` |
+| I-25 | Access | The client speaks `Request` and `Response`. An agent that connected a plain Node app had to write the conversion itself | Seen | `examples/app/server.js` has it, to copy |
+| I-26 | Tables, Whiteboard, Sites, Brain, Memory | Somebody who is signed in to Access still has to press **Sign in** once in each product, also when a link leads to one table | Seen | Nothing. The guides say so |
+| I-27 | Access | Signing out of an app leads to its `/`. If that page needs signing in, the person is signed in again at once | Seen | The guide says to keep `/` open |
 
 ## Enhancements
 
@@ -56,6 +59,9 @@ tried.
 | E-17 | Harness | Log and return the products that were left out, and why | I-20 |
 | E-18 | All | Read `ORIGIN` everywhere beside the old names, and answer `/healthz` everywhere | I-22 |
 | E-19 | All | **Done.** A prompt for your agent, with [a guide](https://github.com/levanify/agent-kit-demo-app/blob/main/SETUP.md) and a setup program (`kit/`) that needs only Node, pnpm, Git and, for two products, Docker. Not on npm yet, where `create-agent-kit` belongs to somebody else: publish it as `@levanify/create-agent-kit` | I-1, I-3, I-23 |
+| E-20 | Access | An adapter for Node's own server and Express in `@agent-access/client`, about ten lines | I-25 |
+| E-21 | All products | When Access is the only way to sign in, go there at once instead of showing a page with one button | I-26 |
+| E-22 | Access | Let an app say where signing out leads, or sign out of Access too | I-27 |
 
 ## What to do first
 

@@ -25,7 +25,7 @@ In a second terminal, in the same folder:
 pnpm agent-access connect
 ```
 
-It asks for the owner key and which product it is, and knows the addresses of all seven. Give the same as options to be asked nothing:
+It asks for the owner key and which product it is, and knows the usual addresses of the seven products that people sign in to. Give the same as options to be asked nothing:
 
 ```sh
 pnpm agent-access connect --server http://localhost:8788 \
@@ -68,7 +68,7 @@ The sign-in address is always the address with `/access/callback`.
 
 ::: warning Three things that go wrong here
 - **Sites needs `publish` too.** It is there when you choose Sites from the list. With options, add `--scopes read,write,publish`.
-- **`localhost` and `127.0.0.1` are different addresses** to a browser. Use the one in the table, everywhere.
+- **`localhost` and `127.0.0.1` are different addresses** to a browser. Use one of them everywhere. The setup program uses `localhost` for all, also for Brain and Memory. The table has what they use when you start them by hand.
 - **Set only one kind of sign-in.** A product with both `AGENT_ACCESS_…` and `OWNER_KEY` does not start.
 :::
 
@@ -82,7 +82,7 @@ Being in the same organization does not open anything by itself. People share a 
 
 ## Test it
 
-- Open two products. The second one must not ask you to sign in again.
+- Open two products. The second one must let you in when you press **Sign in**, without a password.
 - Share something with a second person, and open it as them.
 - Remove that person in Access. Within about a minute they must be out everywhere.
 
