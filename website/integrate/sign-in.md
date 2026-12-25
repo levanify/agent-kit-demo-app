@@ -1,8 +1,10 @@
 # 1. One sign-in for all
 
-Start Access, tell it about each product, and give each product three settings. About five minutes for the first product and one minute for each other.
+Agent Access signs people in to every product and to your app. Each of them has to be known there, and gets three settings.
 
-The demo does all of this by itself. Do it by hand when you build your own setup.
+::: tip Let your agent do it
+[One prompt](/start/set-up) does all of this page for you, and connects your app too. Read on to know what happens, or to do it yourself.
+:::
 
 ## Start Access
 
@@ -17,28 +19,38 @@ Open the address that it prints, [localhost:8788](http://localhost:8788). Choose
 
 ## Connect a product
 
-In Access open **Projects** and fill in **Connect a project**. This is Tables on your own computer:
+In a second terminal, in the same folder:
 
-| Field | Value |
+```sh
+pnpm agent-access connect
+```
+
+It asks for the owner key and which product it is, and knows the usual addresses of the seven products that people sign in to. Give the same as options to be asked nothing:
+
+```sh
+pnpm agent-access connect --server http://localhost:8788 \
+  --name Tables --url http://localhost:4500 --out ../agent-tables-sdk/tables.env
+```
+
+`--out` puts the three settings in a file. **The secret is given only once.** If it is lost, `pnpm agent-access new-secret` makes another, and the old one stops working.
+
+| | |
 | --- | --- |
-| Name | Agent Tables |
-| Address | `http://localhost:4500` |
-| Sign-in address | `http://localhost:4500/access/callback` |
-| MCP address | `http://localhost:4500/mcp` |
-| Agents may be allowed to | read, write |
+| `pnpm agent-access list` | What is connected |
+| `pnpm agent-access update` | Change an address, or what agents may do |
+| `pnpm agent-access disconnect` | Nobody can sign in there any more |
 
-Press **Connect**. It shows three settings. **The secret is shown only once**, so copy it now.
+For an Access on a server, give its address with `--server`. For scripts, put the owner key in `AGENT_ACCESS_OWNER_KEY`.
 
 ## Give the product its settings
 
 ```sh
-export AGENT_ACCESS_URL=http://localhost:8788
-export AGENT_ACCESS_ID=project_…
-export AGENT_ACCESS_SECRET=secret_…
-pnpm dev
+AGENT_ACCESS_URL=http://localhost:8788
+AGENT_ACCESS_ID=project_…
+AGENT_ACCESS_SECRET=secret_…
 ```
 
-Open the product. You go to Access and come back signed in.
+Start the product with these in its environment, and open it. You go to Access and come back signed in.
 
 ## The values for each product
 
@@ -55,8 +67,8 @@ The sign-in address is always the address with `/access/callback`.
 | Harness, or your own app with it | `http://localhost:4710` | **`/v1`** | read, write | `ORIGIN` |
 
 ::: warning Three things that go wrong here
-- **Tick `publish` for Sites.** It is off at first, and without it no agent can publish a site.
-- **`localhost` and `127.0.0.1` are different addresses** to a browser. Use the one in the table, everywhere.
+- **Sites needs `publish` too.** It is there when you choose Sites from the list. With options, add `--scopes read,write,publish`.
+- **`localhost` and `127.0.0.1` are different addresses** to a browser. Use one of them everywhere. The setup program uses `localhost` for all, also for Brain and Memory. The table has what they use when you start them by hand.
 - **Set only one kind of sign-in.** A product with both `AGENT_ACCESS_…` and `OWNER_KEY` does not start.
 :::
 
@@ -70,7 +82,7 @@ Being in the same organization does not open anything by itself. People share a 
 
 ## Test it
 
-- Open two products. The second one must not ask you to sign in again.
+- Open two products. The second one must let you in when you press **Sign in**, without a password.
 - Share something with a second person, and open it as them.
 - Remove that person in Access. Within about a minute they must be out everywhere.
 

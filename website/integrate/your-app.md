@@ -6,6 +6,8 @@ Do [step 1](./sign-in) first.
 
 ## Install the client
 
+If your agent followed [the guide](/start/set-up), this is done.
+
 `@agent-access/client` is not on npm yet. Pack it once, and commit the file to your repository:
 
 ```sh
@@ -20,7 +22,14 @@ It has no dependencies and works in Node, Workers and browsers.
 
 ## Connect your app to Access
 
-Under **Projects**, connect it like any product. If agents should not reach your app itself, leave the MCP address empty.
+If your agent or `pnpm run kit` [set it up](/start/set-up) with your app, this is done. Otherwise connect it like any product, in the folder of Access:
+
+```sh
+pnpm agent-access connect --server http://localhost:8788 \
+  --name "My app" --url http://localhost:3000 --agents none --out ../your-app/.env
+```
+
+`--agents none` is for an app that agents do not reach. Otherwise give its MCP address.
 
 ## Sign people in
 
@@ -31,7 +40,7 @@ import { readPeople } from "@agent-access/client";
 const people = readPeople(process.env, {
   project: "my-app", // Part of the names of cookies.
   origin: "http://localhost:3000",
-  resource: "http://localhost:3000/mcp",
+  resource: "http://localhost:3000/mcp", // Where agents reach your app. Any address if they cannot.
   scopes: ["read", "write"],
 });
 
@@ -45,6 +54,10 @@ export async function handle(request: Request): Promise<Response> {
 ```
 
 Ask `people.who` on every request and do not keep the answer. It is remembered for a minute, and that is how fast a removal reaches you.
+
+The client speaks `Request` and `Response`, as Hono, Next.js and Workers do. For Node's own server and Express, the end of [this example](https://github.com/levanify/agent-kit-demo-app/blob/main/examples/app/server.js) has the few lines between them.
+
+**Signing out** is a form that posts to `/access/signout` from your own page. It ends the session in your app only, and leads to `/`. Let `/` be a page that people can see without signing in. Otherwise they are sent to Access, which still knows them, and are signed in again at once.
 
 ## Ask for permission
 
@@ -61,15 +74,15 @@ Show the link as "Allow Tables". Access asks the person which organization it is
 
 ## Make the call
 
-This is the whole helper from the demo. It asks for a pass, sends the request, and says clearly what went wrong:
+This helper asks for a pass, sends the request, and says clearly what went wrong. It finds the address of each product by itself. Copy it into your app:
 
-<<< ../../server/reach.ts
+<<< ../../examples/app/products.js
 
 The pass lasts ten minutes. Ask for one before each request and do not store it. The client reuses one that is still good.
 
 ## Three real calls
 
-Here `products` is `reach(people)(who.person.id)` from above.
+Here `products` is `productsFor(people, who.person.id)` from above.
 
 **Make a base in Tables.** Everything in one batch happens, or nothing does.
 
@@ -107,10 +120,11 @@ const site = await products.tool("sites", "create_site", {
 const live = await products.tool("sites", "publish_site", { site: site.slug });
 ```
 
-For a longer example of each product, read [`server/story.ts`](https://github.com/levanify/agent-kit-demo-app/blob/main/server/story.ts).
+For a whole small app, read [`examples/app/server.js`](https://github.com/levanify/agent-kit-demo-app/blob/main/examples/app/server.js). For a longer example of each product, read [`server/story.ts`](https://github.com/levanify/agent-kit-demo-app/blob/main/server/story.ts).
 
 ## Good to know
 
+- **Check who sends a form.** A button of yours that works in a product must refuse a request whose `Origin` is not your app. Other sites can send forms too.
 - **An agent cannot do everything a person can.** It cannot share or delete for good, and it cannot make a brain. Let the person do that in the product.
 - **What an app makes belongs to the person it acts for.** They find it in the product at once.
 - **Send `revision` with a change.** If somebody changed the same thing since you read it, the change is refused. Read again and decide again.

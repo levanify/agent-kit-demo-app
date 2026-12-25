@@ -8,7 +8,7 @@ tried.
 
 | # | SDK | What happened | How sure | What this app does about it |
 | --- | --- | --- | --- | --- |
-| I-1 | Access | No API, command or file sets it up. Seven projects, an organization, an invitation and six permissions are all web forms, and each project's secret is shown once on a page | Seen | `server/access.ts` fills in the HTML forms and reads secrets out of `<pre>`. It breaks when the pages change |
+| I-1 | Access | No API, command or file sets it up. Seven projects, an organization, an invitation and six permissions are all web forms, and each project's secret is shown once on a page | Seen | **Solved** by E-1. Only the yes of a person and accepting an invitation are still done on pages, on purpose |
 | I-2 | Office, Sites, Tables, Whiteboard, Brain, Memory | None can be shown inside another app: Office sends `frame-ancestors 'self'` and the others `'none'`, with no setting for it | Seen | `server/proxy.ts` stands in front of each and changes that one header |
 | I-3 | All | None of the packages are on npm. Every product carries its own copy of `@agent-access/client` as a `.tgz` | Seen | Git submodules and `link:` |
 | I-4 | Office | The only one that needs Bun (exactly 1.5.0) and a Postgres server. The others run on Node with a database built in | Seen | Bun as a dev dependency, Postgres in Docker |
@@ -32,12 +32,15 @@ tried.
 | I-21 | Doc Parser | Models come from Hugging Face over its Xet protocol at first start. Behind a strict proxy that hangs, and the service stays "not ready" without a reason | Seen | `HF_HUB_DISABLE_XET=1` |
 | I-22 | All | Each has another name for its own address (`ORIGIN`, `APP_ORIGIN`, `OFFICE_ADDRESS`, `AGENT_BRAIN_ORIGIN`, `AGENT_MEMORY_ORIGIN`), and another way to ask whether it is up | Seen | `server/services.ts` has them all |
 | I-23 | All | The first run needs three tools: Node with pnpm, Bun, and Docker | Seen | Bun comes with `pnpm install` |
+| I-25 | Access | The client speaks `Request` and `Response`. An agent that connected a plain Node app had to write the conversion itself | Seen | `examples/app/server.js` has it, to copy |
+| I-26 | Tables, Whiteboard, Sites, Brain, Memory | Somebody who is signed in to Access still has to press **Sign in** once in each product, also when a link leads to one table | Seen | Nothing. The guides say so |
+| I-27 | Access | Signing out of an app leads to its `/`. If that page needs signing in, the person is signed in again at once | Seen | The guide says to keep `/` open |
 
 ## Enhancements
 
 | # | SDK | Idea | Solves |
 | --- | --- | --- | --- |
-| E-1 | Access | `agent-access apply kit.json`: projects, organizations, people and permissions from a file, writing one `.env` for each product. Safe to run twice | I-1 |
+| E-1 | Access | **Done.** An API for the operator and `pnpm agent-access connect`, and `agent-kit.json` for a whole kit, writing one `.env` for each product. Safe to run twice. A file cannot give a permission: each person does that | I-1 |
 | E-2 | All products | One shared setting, such as `FRAME_ANCESTORS=https://app.example.com`, read by `@agent-access/client` so that each product gets it for free | I-2 |
 | E-3 | All | Publish to npm, `@agent-access/client` first. Until then one release with all `.tgz` files | I-3 |
 | E-4 | Office | A build that runs on Node, or an embedded database (Memory and Brain use PGlite) for trying it out | I-4 |
@@ -55,14 +58,16 @@ tried.
 | E-16 | Tables, Whiteboard | Let live editors take the address of a server and a token, with a list of allowed pages as Office has | I-18 |
 | E-17 | Harness | Log and return the products that were left out, and why | I-20 |
 | E-18 | All | Read `ORIGIN` everywhere beside the old names, and answer `/healthz` everywhere | I-22 |
-| E-19 | All | One command to begin, such as `npx create-agent-kit`, made from this app: choose SDKs, get sign-in, a chat and running products | I-1, I-3, I-23 |
+| E-19 | All | **Done.** A prompt for your agent, with [a guide](https://github.com/levanify/agent-kit-demo-app/blob/main/SETUP.md) and a setup program (`kit/`) that needs only Node, pnpm, Git and, for two products, Docker. Not on npm yet, where `create-agent-kit` belongs to somebody else: publish it as `@levanify/create-agent-kit` | I-1, I-3, I-23 |
+| E-20 | Access | An adapter for Node's own server and Express in `@agent-access/client`, about ten lines | I-25 |
+| E-21 | All products | When Access is the only way to sign in, go there at once instead of showing a page with one button | I-26 |
+| E-22 | Access | Let an app say where signing out leads, or sign out of Access too | I-27 |
 
 ## What to do first
 
-1. **E-1, a file that sets up Access.** Every team that takes two SDKs needs it, and it is the longest part by hand.
-2. **E-3, packages on npm.** Nobody can use these SDKs in an app of their own today without a checkout.
-3. **E-2 and E-7, showing products inside an app and one consent for all.** They decide how the kit feels to a user.
-4. **E-13 and E-14.** Small changes. Without them, right data looks lost or wrong.
+1. **E-3, packages on npm.** Nobody can use these SDKs in an app of their own today without a checkout.
+2. **E-2 and E-7, showing products inside an app and one consent for all.** They decide how the kit feels to a user.
+3. **E-13 and E-14.** Small changes. Without them, right data looks lost or wrong.
 
 ## What went well
 

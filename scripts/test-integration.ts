@@ -13,6 +13,11 @@ const model = await startMockModel(key);
 const data = mkdtempSync(join(tmpdir(), "agent-kit-"));
 const port = "5400";
 const database = "agent-kit-demo-db-5420";
+/** A run that was stopped halfway leaves it, with another password. */
+const removeDatabase = () => {
+  if (!process.env.OFFICE_DATABASE) spawnSync("docker", ["rm", "--force", "--volumes", database]);
+};
+removeDatabase();
 const env = {
   ...process.env,
   ...{ DEMO_PORT: port, DEMO_DATA: data, ANTHROPIC_API_KEY: key, ANTHROPIC_URL: model.url },
@@ -37,8 +42,7 @@ try {
   demo.kill();
   await ended;
   model.close();
-  // Its database too: the next run has another password.
-  if (!process.env.OFFICE_DATABASE) spawnSync("docker", ["rm", "--force", "--volumes", database]);
+  removeDatabase();
   rmSync(data, { recursive: true, force: true });
 }
 process.exitCode = failed ? 1 : 0;

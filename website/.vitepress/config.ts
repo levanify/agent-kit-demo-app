@@ -14,7 +14,7 @@ export default defineConfig({
     search: { provider: "local" },
     outline: [2, 3],
     nav: [
-      { text: "Get started", link: "/start/quick-start" },
+      { text: "Get started", link: "/start/set-up" },
       { text: "Integrate", link: "/integrate/how-it-fits" },
       { text: "SDKs", link: "/sdks/" },
       { text: "Reference", link: "/reference/settings" },
@@ -23,6 +23,7 @@ export default defineConfig({
       {
         text: "Get started",
         items: [
+          { text: "Set it up with your agent", link: "/start/set-up" },
           { text: "Run the demo", link: "/start/quick-start" },
           { text: "Tour of the demo", link: "/start/tour" },
           { text: "Choose your SDKs", link: "/start/choose" },

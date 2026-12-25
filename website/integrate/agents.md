@@ -19,6 +19,8 @@ Start Claude Code, type `/mcp`, choose `agent-tables` and sign in. A page asks w
 | Brain | `http://127.0.0.1:4747/mcp` |
 | Memory | `http://127.0.0.1:7490/mcp` |
 
+If the setup program started them, use `localhost` for Brain and Memory too.
+
 In the demo the ports are 5201 to 5206. See [the list](/reference/settings#ports).
 
 ## Codex

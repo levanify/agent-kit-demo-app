@@ -19,9 +19,12 @@
     "test:integration": "node --env-file-if-exists=.env scripts/test-integration.ts",
     "docs": "pnpm --dir website dev",
     "docs:build": "pnpm --dir website build",
-    "docs:tools": "node scripts/list-tools.ts"
+    "docs:tools": "node scripts/list-tools.ts",
+    "kit": "node scripts/kit.ts",
+    "kit:build": "esbuild kit/src/main.ts --bundle --platform=node --target=node22 --format=esm --outfile=kit/dist/main.js"
   },
   "dependencies": {
+    "@agent-access/cli": "link:sdks/agent-access-sdk/packages/cli",
     "@agent-access/client": "link:sdks/agent-access-sdk/packages/client",
     "@agent-doc-parser/client": "link:sdks/agent-doc-parser-sdk/packages/client",
     "@fontsource-variable/schibsted-grotesk": "^5.3.1",
@@ -36,11 +39,13 @@
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
+    "@clack/prompts": "1.9.0",
     "@types/node": "^22.20.8",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
     "bun": "1.5.0",
+    "esbuild": "0.28.2",
     "typescript": "7.1.2",
     "vite": "8.4.5"
   },

@@ -1,19 +1,16 @@
 /**
- * Sets up Agent Access once: an operator, an organization, a colleague, every product as a project, and
- * leave for this app to work in each product for the operator.
- *
- * Agent Access has no API or command for this, so it fills in the forms that a person would.
+ * Sets up Agent Access: an organization, and this app and every product as a project. What only a person
+ * can do, it does once as the two made-up people of the demo: one allows this app to work in each product
+ * for them, and the other accepts an invitation.
  */
-import { accessUrl, appUrl, load, productOf, products, save } from "./settings.ts";
+import { connectOperator, type Settings } from "@agent-access/cli";
+import { projectFor } from "../kit/src/products.ts";
+import { setUp } from "../kit/src/setup.ts";
+import { accessUrl, appUrl, load, type ProductId, productOf, products, save } from "./settings.ts";
 
-export interface Settings {
-  AGENT_ACCESS_URL: string;
-  AGENT_ACCESS_ID: string;
-  AGENT_ACCESS_SECRET: string;
-}
 export interface Prepared {
   organization: string;
-  projects: Record<string, Settings>;
+  projects: Partial<Record<ProductId | "app", Settings>>;
   colleague: { name: string; email: string; password: string };
 }
 
@@ -68,11 +65,6 @@ export class Visitor {
     return response;
   }
 }
-const shownOnce = (page: string) => {
-  const text = /<pre>([^<]+)</.exec(page)?.[1];
-  if (!text) throw new Error("Agent Access did not show what was made.");
-  return text.replaceAll("&amp;", "&");
-};
 
 export async function signInAsOperator(ownerKey: string): Promise<Visitor> {
   const visitor = new Visitor();
@@ -81,48 +73,52 @@ export async function signInAsOperator(ownerKey: string): Promise<Visitor> {
 }
 
 export async function prepare(ownerKey: string, password: string): Promise<Prepared> {
-  const known = load("prepared.json");
-  if (known) return JSON.parse(known) as Prepared;
-
-  const mia = await signInAsOperator(ownerKey);
-  const made = await mia.submit("/", { do: "create", name: company });
-  const organization = /org_\w+/.exec(made.headers.get("location") ?? "")?.[0];
-  if (!organization) throw new Error("Agent Access did not say which organization it made.");
-
-  const connect = async (
-    name: string,
-    url: string,
-    resource: string,
-    scope: readonly string[],
-  ): Promise<Settings> => {
-    const callback = `${url}/access/callback`;
-    const form = { do: "connect", name, url, callback, resource, scope };
-    const text = shownOnce(await (await mia.submit("/server/projects", form)).text());
-    return Object.fromEntries(text.split("\n").map((line) => line.split("="))) as Settings;
+  const known = JSON.parse(load("prepared.json") ?? "null") as Prepared | null;
+  const prepared: Prepared = known ?? {
+    ...{ organization: "", projects: {}, colleague: { ...colleague, password } },
   };
-  const projects: Record<string, Settings> = {
-    app: await connect("Agent Kit Demo", appUrl, `${appUrl}/v1`, ["read", "write"]),
-  };
-  for (const { id, name, url, scopes } of products)
-    projects[id] = await connect(name, url, `${url}/mcp`, scopes);
-
-  // The person you sign in as has said yes already. Ben has not, and is asked in the app.
-  for (const { url, scopes } of products) {
-    const query = new URLSearchParams({
-      project: projects.app?.AGENT_ACCESS_ID ?? "",
-      resource: `${url}/mcp`,
-      return: `${appUrl}/`,
-    });
-    await mia.submit(`/agents/allow?${query}`, { do: "allow", organization, scope: scopes });
+  const operatorApi = connectOperator({ url: accessUrl, ownerKey });
+  await operatorApi.call("begin", operator);
+  // Each time, so that a product that is new in this version is connected too.
+  const { organization } = await setUp(
+    operatorApi,
+    {
+      organization: { id: prepared.organization, name: company },
+      projects: {
+        app: {
+          ...{ name: "Agent Kit Demo", url: appUrl, callback: `${appUrl}/access/callback` },
+          ...{ resource: `${appUrl}/v1`, scopes: ["read", "write"] },
+        },
+        ...(Object.fromEntries(
+          products.map(({ id, url }) => [id, projectFor(id, url)]),
+        ) as Record<ProductId, ReturnType<typeof projectFor>>),
+      },
+    },
+    {
+      settings: (key) => prepared.projects[key] ?? null,
+      keep(key, settings) {
+        prepared.projects[key] = settings;
+      },
+      replaceSecret: () => true,
+    },
+  );
+  prepared.organization = organization;
+  if (!known) {
+    // The person you sign in as has said yes already. Ben has not, and is asked in the app.
+    const mia = await signInAsOperator(ownerKey);
+    for (const { id, url } of products) {
+      const query = new URLSearchParams({
+        project: prepared.projects.app?.AGENT_ACCESS_ID ?? "",
+        resource: `${url}/mcp`,
+        return: `${appUrl}/`,
+      });
+      const { scopes } = projectFor(id, url);
+      await mia.submit(`/agents/allow?${query}`, { do: "allow", organization, scope: scopes });
+    }
+    const { email, name } = colleague;
+    const { url } = await operatorApi.call("invite", { organization, email, role: "member" });
+    await new Visitor().submit(url, { name, password });
   }
-
-  const invited = await mia.submit(`/organizations/${organization}/people`, {
-    ...{ do: "invite", email: colleague.email, role: "member" },
-  });
-  const link = shownOnce(await invited.text());
-  await new Visitor().submit(link, { name: colleague.name, password });
-
-  const prepared = { organization, projects, colleague: { ...colleague, password } };
   save("prepared.json", JSON.stringify(prepared, null, 2));
   return prepared;
 }

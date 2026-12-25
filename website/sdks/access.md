@@ -17,7 +17,7 @@ pnpm dev
 
 It prints [localhost:8788](http://localhost:8788) and an owner key. Choose **I run this server** and paste the key. You are now the **operator**, who connects products and sees all organizations.
 
-Then [connect your products](/integrate/sign-in).
+Then connect your products from the terminal, with `pnpm agent-access connect`: [One sign-in for all](/integrate/sign-in).
 
 ## What it knows
 
@@ -161,5 +161,4 @@ More in [Run it](https://github.com/levanify/agent-access-sdk/blob/main/docs/sel
 
 - One company sign-in for each server, not for each organization.
 - No SCIM and no SAML.
-- Projects are connected by hand, on a page. There is no command or API for it.
 - The database may still change in ways that need a fresh start.
