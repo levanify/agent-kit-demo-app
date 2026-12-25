@@ -220,11 +220,10 @@ export function createStory(options: {
                 ["Per bike", "", "", `=D${end + 1}/120`],
               ],
             },
-            { edit: "setSize", columns: "Sheet1!A:A", size: 24 },
-            { edit: "setSize", columns: "Sheet1!B:D", size: 13 },
             { edit: "setStyle", range: `C2:D${end + 2}`, numberFormat: "€#,##0.00" },
             { edit: "setStyle", range: "A1:D1", font: { bold: true } },
             { edit: "setStyle", range: `A${end + 1}:D${end + 1}`, font: { bold: true } },
+            { edit: "setSize", columns: "Sheet1!A:D", size: "fit" },
           ],
         });
         made.file = id;

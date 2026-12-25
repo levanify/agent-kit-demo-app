@@ -16,7 +16,10 @@
     "build": "vite build",
     "typecheck": "tsc -p .",
     "test": "node --test test/*.test.ts",
-    "test:integration": "node --env-file-if-exists=.env scripts/test-integration.ts"
+    "test:integration": "node --env-file-if-exists=.env scripts/test-integration.ts",
+    "docs": "pnpm --dir website dev",
+    "docs:build": "pnpm --dir website build",
+    "docs:tools": "node scripts/list-tools.ts"
   },
   "dependencies": {
     "@agent-access/client": "link:sdks/agent-access-sdk/packages/client",

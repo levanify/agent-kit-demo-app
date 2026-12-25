@@ -112,6 +112,8 @@ aside { min-width: 0; min-height: 0; }
 @media (max-width: 680px) {
   .app, .app[data-chat="closed"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   nav { flex-direction: row; align-items: center; padding: 8px; }
+  nav > button { white-space: nowrap; }
+  .app aside { top: 102px; width: 100vw; }
   nav .brand, nav small, nav hr, .person { display: none; }
   .story { padding: 28px 18px 60px; }
   .story > ol > li { grid-template-columns: minmax(0, 1fr); gap: 4px; }

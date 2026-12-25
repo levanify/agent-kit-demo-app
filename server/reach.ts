@@ -3,6 +3,11 @@ import type { People } from "@agent-access/client";
 import { mcpOf, type ProductId, productOf } from "./settings.ts";
 
 export class NotAllowed extends Error {}
+interface Tool {
+  name: string;
+  description?: string;
+  inputSchema: { properties?: Record<string, unknown>; required?: string[] };
+}
 
 export type Reach = ReturnType<typeof reach>;
 export function reach(people: People) {
@@ -38,6 +43,13 @@ export function reach(people: People) {
       /** The plain HTTP API. */
       // biome-ignore lint/suspicious/noExplicitAny: each product has its own shapes, and no shared types.
       http: (id: ProductId, path: string, body?: unknown): Promise<any> => send(id, `/v1${path}`, body),
+      /** What an agent can do there. */
+      async tools(id: ProductId): Promise<Tool[]> {
+        const { result } = await send(id, "/mcp", {
+          ...{ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} },
+        });
+        return result.tools;
+      },
       /** A tool over MCP, for what a product offers only there. */
       // biome-ignore lint/suspicious/noExplicitAny: as above.
       async tool(id: ProductId, name: string, input: object): Promise<any> {

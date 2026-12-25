@@ -25,7 +25,10 @@ export function App() {
   const [place, setPlace] = useState<Place>("story");
   /** What each frame shows. A product has a frame from its first visit on, so that nothing in it is lost. */
   const [frames, setFrames] = useState<Partial<Record<ProductId, { path: string; visit: number }>>>({});
-  const [chatOpen, setChatOpen] = useState(() => localStorage.getItem("chat") !== "closed");
+  const [chatOpen, setChatOpen] = useState(
+    // On a small screen it would cover the page.
+    () => innerWidth > 1080 && localStorage.getItem("chat") !== "closed",
+  );
   const [problem, setProblem] = useState<string>();
 
   useEffect(() => {
