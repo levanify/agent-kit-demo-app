@@ -1,29 +1,29 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { framedBy } from "../server/proxy.ts";
-import { readQuote, totalOf } from "../server/quote.ts";
+import { headroomOf, leverageOf, readReport } from "../server/report.ts";
 
-const text = `| Item | Quantity | Unit price | Amount |
-| - | - | - | - |
-| Pack, large | 1,200 | 345.00 | 414,000.00 |
-| Kit | 2 | 9.75 | 19.50 |
+const text = `| Year | Revenue | EBITDA | Free cash flow | Net debt |
+| - | - | - | - | - |
+| 2024 | 1,204.5 | 200.0 | 80.0 | 400.0 |
+| 2025 | 1,300.0 | 250.0 | 95.5 | 375.0 |
 
-Total: 414,019.50 EUR
+Net debt was 1.5 times EBITDA. It may not
+exceed 3.0 times EBITDA.`;
 
-This quote is valid until 15 January 2027.`;
-
-test("a quote is read with its thousands and decimals", () => {
-  const quote = readQuote(text);
-  assert.deepEqual(quote.lines, [
-    { item: "Pack, large", quantity: 1200, price: 345 },
-    { item: "Kit", quantity: 2, price: 9.75 },
-  ]);
-  assert.equal(quote.total, 414_019.5);
-  assert.equal(totalOf(quote.lines), quote.total);
-  assert.equal(quote.validUntil, "15 January 2027");
+test("a report is read with its thousands and decimals", () => {
+  const { years, leverage, limit } = readReport(text);
+  assert.deepEqual(years[0], { year: "2024", revenue: 1204.5, ebitda: 200, cash: 80, debt: 400 });
+  assert.equal(years.length, 2);
+  assert.deepEqual([leverage, limit], [1.5, 3]);
+  const last = years[1];
+  assert.ok(last);
+  assert.equal(leverageOf(last), 1.5);
+  // 375 / 3 = 125, and that is half of 250.
+  assert.equal(headroomOf(last, limit), 0.5);
 });
 test("a text without the table is refused", () => {
-  assert.throws(() => readQuote("Hello"), /no table/);
+  assert.throws(() => readReport("Hello"), /no table/);
 });
 test("only our app may frame a product, and the rest of its policy stays", () => {
   const headers = framedBy("http://localhost:5200", {

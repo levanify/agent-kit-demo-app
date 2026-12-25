@@ -1,6 +1,6 @@
 # Run the demo
 
-The demo starts all nine SDKs on your computer, signs you in once, and sends one supplier's quote through all of them. It takes about ten minutes, most of it waiting for downloads.
+The demo starts all nine SDKs on your computer, signs you in once, and takes an annual report through all of them. It takes about ten minutes, most of it waiting for downloads.
 
 ## What you need
 
@@ -11,7 +11,7 @@ The demo starts all nine SDKs on your computer, signs you in once, and sends one
 | [Docker](https://www.docker.com), running | Office's database, and Doc Parser | `docker info` |
 | About 8 GB of free memory | mostly for Doc Parser | |
 
-You do **not** need an AI key. Without one, everything works except the chat and the last step of the story.
+You do **not** need an AI key. Without one, everything works except the chat and the last step of the tour.
 
 ## 1. Get it
 
@@ -51,21 +51,23 @@ Open http://localhost:5200
 Stop with Ctrl+C.
 ```
 
-## 4. Sign in and run the story
+## 4. Sign in and take the tour
 
 1. Open [localhost:5200](http://localhost:5200).
-2. Choose **I run this server** and paste the owner key. You are Mia Holm of Halden Bikes, a made-up company.
-3. Press **Run the story**.
+2. Choose **I run this server** and paste the owner key. You are Mia Holm of Halden Capital, a made-up investment firm.
+3. Choose **Take the tour**, and press **Run the analysis**.
 
-Each step turns green when its result has been read back and checked. Press **Open the budget**, **Open the board** and so on to see what was made. [The tour](./tour) explains every step.
+Each step turns green when its result has been read back and checked. Choose a step to see what it made, and press **Open the model**, **Open the board** and so on to work in it. [The tour](./tour) explains every step.
 
 ## 5. Add a model (optional)
+
+Choose **Your kit** and save a key for Claude, GPT or Gemini. It is encrypted, and only you use it.
+
+To pay for everybody who signs in, put keys in `.env` and start again:
 
 ```sh
 cp .env.example .env
 ```
-
-Put one or more keys in `.env`, and start again:
 
 ```sh
 ANTHROPIC_API_KEY=…
@@ -73,7 +75,7 @@ OPENAI_API_KEY=…
 GEMINI_API_KEY=…
 ```
 
-The chat on the right can now work in all products for you. It asks before each thing it does.
+The chat can now work in all products for you. It asks before each thing it does.
 
 ::: tip Gemini needs one more step
 Install the program it runs in: `cd sdks/agent-harness-sdk && pnpm install-antigravity`
@@ -91,7 +93,7 @@ Something in the way? See [When something goes wrong](/integrate/troubleshooting
 
 ## Next
 
-- [Take the tour](./tour) to see what each SDK does in the story.
+- [Take the tour](./tour) to see what each SDK does with the report.
 - [Set up your own](./set-up) with your agent, and connect your app.
 - [Choose your SDKs](./choose) for your own app.
 - [Put them together](/integrate/how-it-fits) step by step.

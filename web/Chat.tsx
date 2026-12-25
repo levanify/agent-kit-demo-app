@@ -1,67 +1,113 @@
 import {
   type Answer,
-  createHarnessClient,
   type Model,
+  type Product,
   type Request as Asked,
   type ViewItem,
 } from "@levanify/harness-client";
 import { useConversation } from "@levanify/harness-client/react";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { api, type Me, type ProductId } from "./api.ts";
+import { client } from "./client.ts";
+import { Icon, Sign } from "./icons.tsx";
 
-const client = createHarnessClient({ baseUrl: location.origin });
-const instructions = `You work beside the user in one window, at a small company, Halden Bikes. The products there show your changes at once, so say briefly what you did.
+const instructions = `You work beside the user on Agent Kit, where their products are open next to this chat and show your changes at once. So say briefly what you did, and give the address of what you made.
 - brain: what the company knows. Look here before you answer questions about the company, and name the source.
 - tables: bases with records. office: spreadsheets, documents and slides. whiteboard: boards. sites: small websites.
-- memory: what you know about this user.`;
-const ideas = [
-  "Which lines of the Voltra quote cost the most? Add a chart to the Fjord budget.",
-  "Put the terms of the Voltra quote on the launch board as sticky notes.",
-  "Until when is the quote valid, and who decides?",
+- memory: what you know about this user.
+Use only those that are connected.`;
+const ideas: { of: ProductId; text: string }[] = [
+  { of: "tables", text: "Track our portfolio companies, with a form to add new ones" },
+  { of: "office", text: "Build a three-year model with a downside case, and chart it" },
+  { of: "whiteboard", text: "Draw our path from first call to investment committee" },
+  { of: "sites", text: "Publish a quarterly update for our investors" },
 ];
+interface Read {
+  name: string;
+  text: string;
+}
 
-export function Chat({ canChat, place }: { canChat: boolean; place: string }) {
-  const [models, setModels] = useState<readonly Model[]>([]);
-  const [model, setModel] = useState("");
-  const [id, setId] = useState(() => localStorage.getItem("conversation") ?? undefined);
+export function Chat(props: {
+  me: Me;
+  id: string | undefined;
+  models: readonly Model[];
+  plugs: Product[];
+  unplugged: string[];
+  shown: ProductId | undefined;
+  onPlug(name: string, on: boolean): void;
+  onStarted(id: string): void;
+  onOpen(product: ProductId, path?: string): void;
+  onPage(page: "tour" | "kit"): void;
+}) {
+  const { me, id, models, plugs, unplugged, shown, onPlug, onStarted, onOpen, onPage } = props;
+  const [model, setModel] = useState(() => localStorage.getItem("model") ?? "");
   const [text, setText] = useState("");
+  const [files, setFiles] = useState<Read[]>([]);
+  const [reading, setReading] = useState<string>();
   const [problem, setProblem] = useState<string>();
   const chat = useConversation(client, id);
   const thread = useRef<HTMLDivElement>(null);
+  const chosen = models.find((one) => one.id === model) ?? models[0];
+  /** Product by the name that a tool call has. */
+  const productOf = useMemo(() => {
+    const byName = new Map(plugs.map(({ name, url }) => [name, me.products.find((one) => url.startsWith(one.url))]));
+    return (server: string | undefined) => (server ? byName.get(server) : undefined);
+  }, [plugs, me]);
 
-  useEffect(() => {
-    if (!canChat) return;
-    client.models().then(
-      (offer) => {
-        setModels(offer.models);
-        setModel((now) => now || offer.models[0]?.id || "");
-      },
-      (error: Error) => setProblem(error.message),
-    );
-  }, [canChat]);
   useEffect(() => {
     thread.current?.scrollTo({ top: thread.current.scrollHeight });
   }, [chat.view]);
+  // Shows what the agent makes, while it works.
+  const made = chat.running ? madeIn(chat.view.turns.at(-1)?.items ?? [], productOf) : undefined;
+  useEffect(() => {
+    if (made) onOpen(made.product, made.path);
+  }, [made?.product, made?.path, onOpen]);
 
   async function send(words: string) {
-    if (!words.trim()) return;
+    if (!words.trim() && !files.length) return;
+    if (!chosen) return setProblem("Add a key for Claude, GPT or Gemini first. It takes a minute, under Your kit.");
     setProblem(undefined);
     try {
-      const target = id ?? (await client.createConversation({ instructions })).id;
-      const context = place === "story" ? undefined : `The user is looking at ${place}.`;
-      await client.send(target, { model, text: words, ...(context && { context }) });
+      const on = plugs.filter(({ name, allowed }) => allowed && !unplugged.includes(name)).map(({ name }) => name);
+      const own = id ? [] : (await client.connections()).map(({ name }) => name);
+      const target =
+        id ??
+        (
+          await client.createConversation({
+            ...{ instructions, connections: [...on, ...own] },
+            organization: me.organizations[0]?.id ?? null,
+          })
+        ).id;
+      const context = [
+        ...(shown ? [`The user is looking at ${shown}.`] : []),
+        ...files.map(({ name, text: inside }) => `The file ${name}, as text:\n${inside}`),
+      ].join("\n\n");
+      const added = files.map(({ name }) => `\n[File: ${name}]`).join("");
+      await client.send(target, { model: chosen.id, text: words + added, ...(context && { context }) });
       setText("");
-      localStorage.setItem("conversation", target);
-      setId(target);
+      setFiles([]);
+      if (!id) onStarted(target);
     } catch (error) {
       setProblem((error as Error).message);
     }
   }
-  const startOver = () => {
-    localStorage.removeItem("conversation");
-    setId(undefined);
-  };
+  async function add(list: FileList | null) {
+    setProblem(undefined);
+    for (const file of list ?? []) {
+      setReading(file.name);
+      const body = new FormData();
+      body.set("file", file);
+      try {
+        const read = await api<Read>("/read", "POST", body);
+        setFiles((all) => [...all, read]);
+      } catch (error) {
+        setProblem((error as Error).message);
+      }
+    }
+    setReading(undefined);
+  }
   const answer = (request: string, given: Answer) =>
     chat.answer(request, given).catch((error: Error) => setProblem(error.message));
   const submit = (event: FormEvent) => {
@@ -69,42 +115,155 @@ export function Chat({ canChat, place }: { canChat: boolean; place: string }) {
     void send(text);
   };
 
-  if (!canChat)
-    return (
-      <div className="nochat">
-        <h2>Chat needs a model</h2>
-        <p>
-          Put a key in <code>.env</code> and start again:
-        </p>
-        <pre>ANTHROPIC_API_KEY=…</pre>
-        <p>
-          <code>OPENAI_API_KEY</code> and <code>GEMINI_API_KEY</code> work too. With several, you can
-          switch models in the middle of a conversation.
-        </p>
-        <p>The story runs without one, up to its last step.</p>
+  const composer = (
+    <form className="composer" onSubmit={submit}>
+      {(files.length > 0 || reading) && (
+        <ul className="files">
+          {files.map(({ name }, at) => (
+            <li key={`${name}-${at}`}>
+              <Sign of="doc-parser" />
+              {name}
+              <button type="button" className="bare" aria-label={`Remove ${name}`} onClick={() => setFiles(files.filter((_, one) => one !== at))}>
+                <Icon of="close" />
+              </button>
+            </li>
+          ))}
+          {reading && (
+            <li className="now">
+              <Sign of="doc-parser" />
+              Reading {reading}…
+            </li>
+          )}
+        </ul>
+      )}
+      <textarea
+        aria-label="Message"
+        placeholder={id ? "Reply, or ask for something else" : "Ask for a model, a memo, a tracker, a page…"}
+        rows={id ? 1 : 2}
+        value={text}
+        onChange={({ target }) => setText(target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) submit(event);
+        }}
+      />
+      <div>
+        <label className="bare" title="Add a file. Doc Parser reads it">
+          <Icon of="attach" />
+          <input
+            type="file"
+            aria-label="Add a file"
+            multiple
+            onChange={({ target }) => {
+              void add(target.files);
+              target.value = "";
+            }}
+          />
+        </label>
+        {!id && (
+          <fieldset aria-label="Products in this chat">
+            {plugs.map(({ name, label, allowed, page }) => {
+              const product = productOf(name);
+              if (!product) return null;
+              const isOn = allowed !== null && !unplugged.includes(name);
+              return allowed ? (
+                <button key={name} type="button" aria-pressed={isOn} title={`${label} is ${isOn ? "on" : "off"}`} aria-label={label} onClick={() => onPlug(name, !isOn)}>
+                  <Sign of={product.id} />
+                </button>
+              ) : (
+                <a key={name} href={page} title={`Allow ${label}`} aria-label={`Allow ${label}`}>
+                  <Sign of={product.id} />
+                </a>
+              );
+            })}
+          </fieldset>
+        )}
+        <span className="space" />
+        {chosen ? (
+          <select
+            aria-label="Model"
+            value={chosen.id}
+            onChange={({ target }) => {
+              localStorage.setItem("model", target.value);
+              setModel(target.value);
+            }}
+          >
+            {models.map(({ id: one, label }) => (
+              <option key={one} value={one}>
+                {label}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <button type="button" className="plain" onClick={() => onPage("kit")}>
+            Add a model key
+          </button>
+        )}
+        {chat.running ? (
+          <button type="button" className="send" aria-label="Stop" onClick={() => chat.interrupt()}>
+            <Icon of="stop" />
+          </button>
+        ) : (
+          <button type="submit" className="send" aria-label="Send" disabled={(!text.trim() && !files.length) || reading !== undefined}>
+            <Icon of="send" />
+          </button>
+        )}
       </div>
-    );
-  return (
-    <div className="chat">
-      <div className="thread" ref={thread}>
-        {chat.view.turns.length === 0 && (
+    </form>
+  );
+  const failure = (problem ?? chat.error) && (
+    <p className="problem" role="alert">
+      {problem ?? chat.error?.message}
+    </p>
+  );
+
+  if (!id)
+    return (
+      <div className="home">
+        <div>
+          <h1>What are we working on, {me.person.name.split(" ")[0]}?</h1>
+          {composer}
+          {failure}
           <ul className="ideas">
-            {ideas.map((idea) => (
+            {ideas.map(({ of, text: idea }) => (
               <li key={idea}>
-                <button type="button" onClick={() => send(idea)}>
+                <button type="button" onClick={() => setText(idea)}>
+                  <Sign of={of} />
                   {idea}
                 </button>
               </li>
             ))}
           </ul>
-        )}
+          <button type="button" className="tour" onClick={() => onPage("tour")}>
+            See an annual report become an investment case
+          </button>
+        </div>
+        <Lines />
+      </div>
+    );
+  return (
+    <div className="chat">
+      <div className="thread" ref={thread}>
         {chat.view.turns.map((turn) => (
           <section key={turn.id}>
             {turn.items.map((item) => (
-              <Item key={item.id} item={item} />
+              <Item key={item.id} item={item} product={item.type === "tool" ? productOf(item.server) : undefined} />
+            ))}
+            {[...new Map(turn.items.flatMap((item) => madeIn([item], productOf) ?? []).map((one) => [one.product, one])).values()].map(({ product, path }) => (
+              <button key={product} type="button" className="made" onClick={() => onOpen(product, path)}>
+                <Sign of={product} />
+                <span>
+                  <b>{me.products.find((one) => one.id === product)?.name}</b>
+                  Open what it made
+                </span>
+              </button>
             ))}
             {turn.requests.map((request) => (
-              <Ask key={request.id} request={request} onAnswer={(given) => answer(request.id, given)} />
+              <Ask
+                key={request.id}
+                request={request}
+                product={request.type === "question" ? undefined : productOf(request.server)}
+                onAnswer={(given) => answer(request.id, given)}
+              />
             ))}
             {!turn.result && turn.requests.length === 0 && <p className="now">Working…</p>}
             {turn.result?.status === "failed" && (
@@ -115,54 +274,64 @@ export function Chat({ canChat, place }: { canChat: boolean; place: string }) {
           </section>
         ))}
       </div>
-      {(problem ?? chat.error) && (
-        <p className="problem" role="alert">
-          {problem ?? chat.error?.message}
-        </p>
-      )}
-      <form onSubmit={submit}>
-        <textarea
-          aria-label="Message"
-          placeholder="Ask for something across your products"
-          rows={3}
-          value={text}
-          onChange={({ target }) => setText(target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) submit(event);
-          }}
-        />
-        <div className="actions">
-          <select aria-label="Model" value={model} onChange={({ target }) => setModel(target.value)}>
-            {models.map(({ id: one, label }) => (
-              <option key={one} value={one}>
-                {label}
-              </option>
-            ))}
-          </select>
-          {id && (
-            <button type="button" className="quiet" onClick={startOver}>
-              New chat
-            </button>
-          )}
-          {chat.running ? (
-            <button type="button" onClick={() => chat.interrupt()}>
-              Stop
-            </button>
-          ) : (
-            <button type="submit" className="main" disabled={!text.trim()}>
-              Send
-            </button>
-          )}
-        </div>
-      </form>
+      {failure}
+      {composer}
     </div>
   );
 }
 
-function Item({ item }: { item: ViewItem }) {
+type Found = Me["products"][number] | undefined;
+/** The last thing with an address of its own that a tool gave back. */
+function madeIn(items: readonly ViewItem[], productOf: (server: string | undefined) => Found) {
+  for (const item of items.toReversed()) {
+    if (item.type !== "tool" || item.status !== "completed" || !item.output) continue;
+    const product = productOf(item.server);
+    const at = product ? item.output.indexOf(`${product.url}/`) : -1;
+    if (!product || at < 0) continue;
+    const [address = ""] = item.output.slice(at).split(/["'\s\\<>)]/);
+    const path = address.slice(product.url.length);
+    if (path.length > 1) return { product: product.id, path };
+  }
+  return undefined;
+}
+
+/** What the user wrote, with the files that they added below it. */
+function Asked({ text }: { text: string }) {
+  const files = [...text.matchAll(/\n\[File: (.+)\]/g)].flatMap(([, name]) => name ?? []);
+  return (
+    <div className="asked">
+      {text.replace(/\n\[File: .+\]/g, "")}
+      {files.length > 0 && (
+        <ul className="files">
+          {files.map((name) => (
+            <li key={name}>
+              <Sign of="doc-parser" />
+              {name}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+const lines = Array.from({ length: 16 }, (_, at) => {
+  const y = (x: number) =>
+    250 - x * 0.09 - at * 7 + Math.sin(x / 170 + at * 0.16) * (34 - at) + Math.sin(x / 61 + at * 0.3) * 9;
+  return Array.from({ length: 81 }, (_, step) => `${step ? "L" : "M"}${step * 18} ${y(step * 18).toFixed(1)}`).join("");
+});
+const Lines = () => (
+  <svg className="lines" viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true">
+    {lines.map((path) => (
+      <path key={path} d={path} pathLength={1} />
+    ))}
+  </svg>
+);
+
+const words = (name: string) => name.replaceAll("_", " ").replace(/^\w/, (first) => first.toUpperCase());
+function Item({ item, product }: { item: ViewItem; product: Found }) {
   if (item.type === "message")
     return item.role === "user" ? (
-      <p className="asked">{item.text}</p>
+      <Asked text={item.text} />
     ) : (
       <div className="said">
         <Markdown remarkPlugins={[remarkGfm]}>{item.text}</Markdown>
@@ -170,11 +339,13 @@ function Item({ item }: { item: ViewItem }) {
     );
   if (item.type !== "tool") return null;
   return (
-    <details className="tool">
+    <details className="tool" data-status={item.status}>
       <summary>
-        {item.server ? `${item.server}: ` : ""}
-        {item.name}
-        {item.status === "running" ? " …" : item.status === "completed" ? "" : ` (${item.status})`}
+        {product ? <Sign of={product.id} /> : <Icon of="kit" />}
+        {words(item.name)}
+        <small>
+          {item.status === "running" ? "Working…" : item.status === "completed" ? "" : item.status}
+        </small>
       </summary>
       <pre>{JSON.stringify(item.input, null, 2)}</pre>
       {item.output && <pre>{item.output}</pre>}
@@ -182,7 +353,7 @@ function Item({ item }: { item: ViewItem }) {
   );
 }
 
-function Ask({ request, onAnswer }: { request: Asked; onAnswer(answer: Answer): void }) {
+function Ask({ request, product, onAnswer }: { request: Asked; product: Found; onAnswer(answer: Answer): void }) {
   const [chosen, setChosen] = useState<Record<string, string[]>>({});
   if (request.type === "question")
     return (
@@ -192,17 +363,13 @@ function Ask({ request, onAnswer }: { request: Asked; onAnswer(answer: Answer): 
             <legend>{text}</legend>
             {options.map(({ label }) => (
               <label key={label}>
-                <input
-                  type="radio"
-                  name={id}
-                  onChange={() => setChosen((all) => ({ ...all, [id]: [label] }))}
-                />
+                <input type="radio" name={id} onChange={() => setChosen((all) => ({ ...all, [id]: [label] }))} />
                 {label}
               </label>
             ))}
           </fieldset>
         ))}
-        <button type="button" onClick={() => onAnswer({ type: "question", answers: chosen })}>
+        <button type="button" className="main" onClick={() => onAnswer({ type: "question", answers: chosen })}>
           Answer
         </button>
       </div>
@@ -212,8 +379,11 @@ function Ask({ request, onAnswer }: { request: Asked; onAnswer(answer: Answer): 
   return (
     <div className="ask">
       <p>
-        Use <b>{name}</b>
-        {server && ` in ${server}`}?
+        {product && <Sign of={product.id} />}
+        <span>
+          <b>{words(name)}</b>
+          {(product || server) && ` in ${product?.name ?? server}`}?
+        </span>
       </p>
       <details>
         <summary>With what</summary>

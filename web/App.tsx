@@ -1,34 +1,41 @@
-import { useCallback, useEffect, useState } from "react";
+import type { ClientConversation, Model, Product, SavedKey } from "@levanify/harness-client";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, type Health, type Me, type ProductId } from "./api.ts";
 import { Chat } from "./Chat.tsx";
+import { client } from "./client.ts";
+import { Icon, Sign } from "./icons.tsx";
+import { Kit } from "./Kit.tsx";
 import { Story } from "./Story.tsx";
+import { Workspace } from "./Workspace.tsx";
 
-type Place = "story" | ProductId;
 export interface Goal {
   product: ProductId;
   path: string;
 }
-
-const about: Record<ProductId, string> = {
-  tables: "Records, views and forms",
-  office: "Spreadsheets, documents, slides",
-  whiteboard: "Boards to draw on together",
-  sites: "Small websites with data",
-  brain: "What the company knows",
-  memory: "What agents know about you",
-};
+type Page = "chat" | "tour" | "kit";
 const order: ProductId[] = ["tables", "office", "whiteboard", "sites", "brain", "memory"];
+/** Which keys can pay for the models of a lab. */
+const keysFor = { claude: ["anthropic", "bedrock"], codex: ["openai"], antigravity: ["gemini"] };
+
+const read = () => {
+  const [page, id] = location.hash.slice(1).split("/");
+  return { page: (page === "tour" || page === "kit" ? page : "chat") as Page, id: page === "chat" ? id : undefined };
+};
 
 export function App() {
   const [me, setMe] = useState<Me>();
   const [health, setHealth] = useState<Health[]>([]);
-  const [place, setPlace] = useState<Place>("story");
-  /** What each frame shows. A product has a frame from its first visit on, so that nothing in it is lost. */
+  const [place, setPlace] = useState(read);
+  const [conversations, setConversations] = useState<ClientConversation[]>([]);
+  const [models, setModels] = useState<readonly Model[]>([]);
+  const [keys, setKeys] = useState<SavedKey[]>([]);
+  /** As Harness knows them, with the names that a conversation connects them by. */
+  const [plugs, setPlugs] = useState<Product[]>([]);
+  const [unplugged, setUnplugged] = useState<string[]>(() => JSON.parse(localStorage.getItem("unplugged") ?? "[]"));
+  /** A product has a frame from its first visit on, so that nothing in it is lost. */
   const [frames, setFrames] = useState<Partial<Record<ProductId, { path: string; visit: number }>>>({});
-  const [chatOpen, setChatOpen] = useState(
-    // On a small screen it would cover the page.
-    () => innerWidth > 1080 && localStorage.getItem("chat") !== "closed",
-  );
+  const [shown, setShown] = useState<ProductId>();
+  const [menuOpen, setMenuOpen] = useState(false);
   const [problem, setProblem] = useState<string>();
 
   useEffect(() => {
@@ -39,65 +46,112 @@ export function App() {
       );
     void look();
     const timer = setInterval(look, 15_000);
-    return () => clearInterval(timer);
+    const onHash = () => setPlace(read());
+    addEventListener("hashchange", onHash);
+    return () => {
+      clearInterval(timer);
+      removeEventListener("hashchange", onHash);
+    };
   }, []);
+  const refresh = useCallback(async () => {
+    const [kept, offer, saved, products] = await Promise.all([
+      client.conversations(),
+      client.models(),
+      client.keys(),
+      client.products(location.href),
+    ]);
+    setConversations(kept);
+    setModels(offer.models);
+    setKeys(saved);
+    // In the order of the menu.
+    const at = ({ label }: Product) => order.indexOf(label.toLowerCase() as ProductId);
+    setPlugs(products.toSorted((a, b) => at(a) - at(b)));
+  }, []);
+  useEffect(() => void refresh().catch((error: Error) => setProblem(error.message)), [refresh]);
 
+  const go = useCallback((page: Page, id?: string) => {
+    location.hash = id ? `${page}/${id}` : page;
+    setMenuOpen(false);
+  }, []);
   const visit = useCallback((product: ProductId, path?: string) => {
-    setPlace(product);
+    setShown(product);
+    setMenuOpen(false);
     setFrames((all) => {
       const now = all[product];
-      if (now && path === undefined) return all;
+      if (now && (path === undefined || path === now.path)) return all;
       return { ...all, [product]: { path: path ?? "/", visit: (now?.visit ?? 0) + 1 } };
     });
   }, []);
-  const toggleChat = () => {
-    localStorage.setItem("chat", chatOpen ? "closed" : "open");
-    setChatOpen(!chatOpen);
+  const plug = (name: string, on: boolean) => {
+    const next = on ? unplugged.filter((one) => one !== name) : [...unplugged, name];
+    localStorage.setItem("unplugged", JSON.stringify(next));
+    setUnplugged(next);
+  };
+  const usable = useMemo(() => {
+    const types = new Set<string>([...(me?.sharedKeys ?? []), ...keys.map(({ type }) => type)]);
+    return models.filter(({ harness }) => keysFor[harness].some((type) => types.has(type)));
+  }, [me, keys, models]);
+
+  if (!me) return <p className="starting">{problem ?? <Sign of="harness" />}</p>;
+  const isUp = (id: string) => health.find((one) => one.id === id)?.up ?? true;
+  const remove = async (id: string, title: string) => {
+    if (!confirm(`Delete "${title}"? It cannot be brought back.`)) return;
+    await client.deleteConversation(id);
+    if (place.id === id) go("chat");
+    await refresh();
   };
 
-  if (!me)
-    return <p className="starting">{problem ?? "Opening…"}</p>;
-  const isUp = (id: string) => health.find((one) => one.id === id)?.up ?? true;
-  const missing = me.products.filter(({ allowed }) => !allowed);
-
   return (
-    <div className="app" data-chat={chatOpen ? "open" : "closed"}>
-      <nav aria-label="Products">
-        <p className="brand">Agent Kit</p>
-        <button
-          type="button"
-          aria-current={place === "story" ? "page" : undefined}
-          onClick={() => setPlace("story")}
-        >
-          The story
-          <small>One quote, nine SDKs</small>
+    <div className="app" data-workspace={shown !== undefined} data-menu={menuOpen}>
+      <nav aria-label="Agent Kit">
+        <p className="brand">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M4 4h11v11H4zM17 4h11v11H17zM4 17h11v11H4z" />
+            <circle cx="22.5" cy="22.5" r="5.5" />
+          </svg>
+          Agent Kit
+        </p>
+        <button type="button" className="new" onClick={() => go("chat")}>
+          <Icon of="new" /> New chat
         </button>
-        <hr />
-        {order.map((id) => {
-          const product = me.products.find((one) => one.id === id);
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-current={place === id ? "page" : undefined}
-              onClick={() => visit(id)}
-            >
-              <span>
-                {product?.name}
-                {!isUp(id) && <em>Not running</em>}
-              </span>
-              <small>{about[id]}</small>
-            </button>
-          );
-        })}
+        <button type="button" aria-current={place.page === "tour" ? "page" : undefined} onClick={() => go("tour")}>
+          <Icon of="tour" /> Take the tour
+        </button>
+        <button type="button" aria-current={place.page === "kit" ? "page" : undefined} onClick={() => go("kit")}>
+          <Icon of="kit" /> Your kit
+        </button>
+        <h2>Products</h2>
+        {order.map((id) => (
+          <button key={id} type="button" aria-pressed={shown === id} onClick={() => visit(id)}>
+            <Sign of={id} />
+            {me.products.find((one) => one.id === id)?.name}
+            {!isUp(id) && <em>Not running</em>}
+          </button>
+        ))}
+        <h2>Chats</h2>
+        <ul className="chats">
+          {conversations.map(({ id, title }) => (
+            <li key={id}>
+              <button type="button" aria-current={place.id === id ? "page" : undefined} onClick={() => go("chat", id)}>
+                <span>{title || "Untitled"}</span>
+              </button>
+              <button type="button" className="bare" aria-label={`Delete ${title || "this chat"}`} onClick={() => remove(id, title || "Untitled")}>
+                <Icon of="bin" />
+              </button>
+            </li>
+          ))}
+          {conversations.length === 0 && <li className="none">Your chats will be here.</li>}
+        </ul>
         <div className="person">
-          <b>{me.person.name}</b>
-          <small>{me.organizations.map(({ name }) => name).join(", ")}</small>
-          <a href={me.accessUrl} target="_blank" rel="noreferrer">
-            People and agents
-          </a>
+          <span className="avatar">{me.person.name.replace(/(\w)\w*\s*/g, "$1").slice(0, 2)}</span>
+          <p>
+            <b>{me.person.name}</b>
+            <a href={me.accessUrl} target="_blank" rel="noreferrer">
+              {me.organizations[0]?.name ?? "Account"}
+            </a>
+          </p>
           <form method="post" action="/access/signout">
-            <button type="submit" className="plain">
+            <button type="submit" className="bare">
               Sign out
             </button>
           </form>
@@ -105,58 +159,50 @@ export function App() {
       </nav>
 
       <main>
-        <header>
-          <p>{place === "story" ? "The story" : me.products.find(({ id }) => id === place)?.name}</p>
-          {place !== "story" && (
-            <a href={me.products.find(({ id }) => id === place)?.url} target="_blank" rel="noreferrer">
-              Open in a tab
-            </a>
-          )}
-          <button type="button" className="quiet" aria-expanded={chatOpen} onClick={toggleChat}>
-            {chatOpen ? "Hide chat" : "Show chat"}
-          </button>
-        </header>
+        <button type="button" className="bare menu" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+          <Icon of="menu" />
+        </button>
         {problem && (
           <p className="problem" role="alert">
             {problem}
           </p>
         )}
-        {missing.length > 0 && (
-          <section className="allow">
-            <p>
-              This app works in the other products as your agent, and only where you say yes. You can
-              take it back under <i>People and agents</i>.
-            </p>
-            <ul>
-              {missing.map(({ id, name, allowPage }) => (
-                <li key={id}>{allowPage && <a href={allowPage}>Allow {name}</a>}</li>
-              ))}
-            </ul>
-          </section>
+        {place.page === "chat" && (
+          <Chat
+            key={place.id ?? "new"}
+            me={me}
+            id={place.id}
+            models={usable}
+            plugs={plugs}
+            unplugged={unplugged}
+            shown={shown}
+            onPlug={plug}
+            onStarted={(id) => {
+              go("chat", id);
+              void refresh();
+            }}
+            onOpen={visit}
+            onPage={go}
+          />
         )}
-        <div className="pane" hidden={place !== "story"}>
-          <Story parserUp={isUp("doc-parser")} onOpen={({ product, path }) => visit(product, path)} />
+        {place.page === "kit" && (
+          <Kit
+            me={me}
+            health={health}
+            keys={keys}
+            plugs={plugs}
+            unplugged={unplugged}
+            onPlug={plug}
+            onChanged={refresh}
+            onOpen={visit}
+          />
+        )}
+        {/* Stays, so that it goes on while somebody looks elsewhere. */}
+        <div className="pane" hidden={place.page !== "tour"}>
+          <Story parserUp={isUp("doc-parser")} onOpen={({ product, path }) => visit(product, path)} onKeys={() => go("kit")} />
         </div>
-        {order.map((id) => {
-          const frame = frames[id];
-          const product = me.products.find((one) => one.id === id);
-          if (!frame || !product) return null;
-          // Through the product's sign-in: already signed in to Agent Access, nobody sees it.
-          const address = `${product.url}/access/signin?return=${encodeURIComponent(frame.path)}`;
-          return (
-            <iframe
-              key={`${id}-${frame.visit}`}
-              title={product.name}
-              src={address}
-              hidden={place !== id}
-              allow="clipboard-read; clipboard-write; fullscreen"
-            />
-          );
-        })}
       </main>
-      <aside aria-label="Chat" hidden={!chatOpen}>
-        <Chat canChat={me.canChat} place={place} />
-      </aside>
+      <Workspace products={me.products} frames={frames} shown={shown} onShow={visit} onClose={() => setShown(undefined)} />
     </div>
   );
 }

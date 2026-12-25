@@ -73,6 +73,6 @@ tried.
 
 - One sign-in works in all six products, also inside frames, without a second prompt.
 - A person who is taken off a base, and an app whose permission is taken back, are out at once.
-- The same quote gives the same total in Doc Parser, Tables and Office.
+- The same annual report gives the same leverage in Doc Parser, Tables and Office.
 - Harness finds the products that a person allowed without a line of code.
 - A fresh start of everything takes under a minute once the images are there.

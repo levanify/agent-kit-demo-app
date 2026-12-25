@@ -27,7 +27,7 @@
     "@agent-access/cli": "link:sdks/agent-access-sdk/packages/cli",
     "@agent-access/client": "link:sdks/agent-access-sdk/packages/client",
     "@agent-doc-parser/client": "link:sdks/agent-doc-parser-sdk/packages/client",
-    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
+    "@fontsource-variable/geist": "^6.0.0",
     "@hono/node-server": "2.1.13",
     "@levanify/harness-client": "link:sdks/agent-harness-sdk/packages/client",
     "@levanify/harness-core": "link:sdks/agent-harness-sdk/packages/core",

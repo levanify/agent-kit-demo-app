@@ -1,36 +1,45 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type Result, type Step } from "./api.ts";
 import type { Goal } from "./App.tsx";
+import { Sign } from "./icons.tsx";
+import { names, steps } from "./names.ts";
+import { Picture } from "./Picture.tsx";
 
-/** What each step takes from the one before, in the words of somebody who has not seen the kit. */
-const parts: { step: Step; sdk: string; does: string }[] = [
-  { step: "access", sdk: "Access", does: "You signed in once. Every product here knows who you are, and what you let this app do." },
-  { step: "doc-parser", sdk: "Doc Parser", does: "Reads the supplier's PDF, table and all." },
-  { step: "brain", sdk: "Brain", does: "Keeps the quote where the whole company can ask about it." },
-  { step: "tables", sdk: "Tables", does: "Turns its lines into records, and adds a launch plan." },
-  { step: "office", sdk: "Office", does: "Builds a budget from those records, with live formulas." },
-  { step: "whiteboard", sdk: "Whiteboard", does: "Draws the launch plan from the same records." },
-  { step: "sites", sdk: "Sites", does: "Publishes the dates as a page for the team." },
-  { step: "memory", sdk: "Memory", does: "Remembers how you like your answers." },
-  { step: "harness", sdk: "Harness", does: "Lets Claude, GPT or Gemini answer from all of it, on its own." },
-];
+/** What each does with the report, in the words of somebody who has not seen the kit. */
+const does: Record<Step, string> = {
+  access: "One sign-in for every product, and a say in what each agent may do.",
+  "doc-parser": "Reads the annual report, its tables too.",
+  brain: "Answers from the report for the whole firm, and names the source.",
+  tables: "Keeps the figures and the diligence tasks as records.",
+  office: "Builds the model from those records, with live formulas.",
+  whiteboard: "Draws the path to the investment committee.",
+  sites: "Publishes the case as a private page for the committee.",
+  memory: "Remembers how you like your figures.",
+  harness: "Lets Claude, GPT or Gemini work in all of them.",
+};
 const button: Partial<Record<Step, string>> = {
-  brain: "Open in Brain",
+  brain: "Open Brain",
   tables: "Open the base",
-  office: "Open the budget",
+  office: "Open the model",
   whiteboard: "Open the board",
-  sites: "Open in Sites",
+  sites: "Open Sites",
   memory: "Open Memory",
 };
 
-export function Story({ parserUp, onOpen }: { parserUp: boolean; onOpen(goal: Goal): void }) {
+export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKeys(): void }) {
+  const { parserUp, onOpen, onKeys } = props;
   const [results, setResults] = useState<Partial<Record<Step, Result>>>({});
   const [running, setRunning] = useState<Step>();
+  const [chosen, setChosen] = useState<Step>("doc-parser");
   const [problem, setProblem] = useState<string>();
+  const list = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
     api<Result[]>("/story").then(
-      (all) => setResults(Object.fromEntries(all.map((one) => [one.step, one]))),
+      (all) => {
+        setResults(Object.fromEntries(all.map((one) => [one.step, one])));
+        if (all.some(({ step }) => step === "office")) setChosen("office");
+      },
       (error: Error) => setProblem(error.message),
     );
   }, []);
@@ -40,9 +49,14 @@ export function Story({ parserUp, onOpen }: { parserUp: boolean; onOpen(goal: Go
     try {
       for (const step of wanted) {
         setRunning(step);
+        setChosen(step);
+        list.current?.querySelector(`[data-step="${step}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
         const result = await api<Result>(`/story/${step}`, "POST");
         setResults((all) => ({ ...all, [step]: result }));
+        setRunning(undefined);
         if (result.status === "failed") break;
+        // Most take a tenth of a second, and nobody would see what they made.
+        if (step !== wanted.at(-1)) await new Promise((ready) => setTimeout(ready, 1_300));
       }
     } catch (error) {
       setProblem((error as Error).message);
@@ -50,89 +64,109 @@ export function Story({ parserUp, onOpen }: { parserUp: boolean; onOpen(goal: Go
       setRunning(undefined);
     }
   }
-  async function runAll() {
-    await api("/story/restart", "POST");
-    setResults({});
-    await run(parts.map(({ step }) => step));
+  const [isBusy, setBusy] = useState(false);
+  async function start(wanted: readonly Step[]) {
+    setBusy(true);
+    if (wanted.length > 1) {
+      await api("/story/restart", "POST");
+      setResults({});
+    }
+    await run(wanted);
+    setBusy(false);
   }
 
-  const done = Object.values(results).filter(({ status }) => status === "done").length;
+  const done = steps.filter((step) => results[step]).length;
+  const result = running === chosen ? undefined : results[chosen];
+  const { show, open } = result ?? {};
   return (
     <div className="story">
-      <div className="lead">
-        <h1>A supplier sends a quote. By the time you finish reading, it is a plan.</h1>
-        <p>
-          Halden Bikes wants to launch the Fjord cargo bike.{" "}
-          <a href="/api/sample.pdf" target="_blank" rel="noreferrer">
-            The parts quote
-          </a>{" "}
-          goes through all nine SDKs. Each step uses what an earlier one made, and checks it.
-        </p>
-        <div className="actions">
-          <button type="button" className="main" disabled={running !== undefined} onClick={runAll}>
-            {running ? "Running…" : done > 0 ? "Run it again" : "Run the story"}
-          </button>
-          {!parserUp && <p>Doc Parser is not ready yet. The first start takes a few minutes.</p>}
-        </div>
-        {problem && (
-          <p className="problem" role="alert">
-            {problem}
+      <header>
+        <div>
+          <h1>From annual report to investment case</h1>
+          <p>
+            Halden Capital looks at Nordvik Marine.{" "}
+            <a href="/api/sample.pdf" target="_blank" rel="noreferrer">
+              Its annual report
+            </a>{" "}
+            goes through nine SDKs. Each uses what the last one made, and checks it.
           </p>
-        )}
+        </div>
+        <button type="button" className="main" disabled={isBusy} onClick={() => start(steps)}>
+          {isBusy ? "Running…" : done > 0 ? "Run it again" : "Run the analysis"}
+        </button>
+      </header>
+      {!parserUp && <p>Doc Parser is not ready yet. The first start takes a few minutes.</p>}
+      {problem && (
+        <p className="problem" role="alert">
+          {problem}
+        </p>
+      )}
+      <div className="desk">
+        <ol className="steps" ref={list}>
+          {steps.map((step) => {
+            const state = running === step ? "running" : (results[step]?.status ?? "waiting");
+            return (
+              <li key={step} data-step={step} data-state={state}>
+                <button type="button" aria-pressed={chosen === step} onClick={() => setChosen(step)}>
+                  <Sign of={step} />
+                  <span>{names[step]}</span>
+                  <small>{state === "done" ? `${((results[step]?.milliseconds ?? 0) / 1000).toFixed(1)} s` : state === "running" ? "Working" : state === "skipped" ? "Needs a key" : state === "failed" ? "Failed" : ""}</small>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        <section className="stage" aria-live="polite" data-of={chosen}>
+          <header>
+            <h2>{names[chosen]}</h2>
+            <p>{does[chosen]}</p>
+          </header>
+          <div className="picture" key={`${chosen}-${result?.milliseconds}`}>
+            {show ? (
+              <Picture show={show} />
+            ) : (
+              <p className="empty">
+                {result ? result.says : running === chosen ? <span className="working">Working</span> : "Run the analysis to see what it makes."}
+              </p>
+            )}
+          </div>
+          <footer>
+            <ul className="checks">
+              {result?.checks.map(({ says, ok }) => (
+                <li key={says} data-ok={ok}>
+                  <span className="mark">{ok ? "✓" : "✗"}</span>
+                  <span>
+                    {says}
+                    {!ok && " (this is not so)"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div className="actions">
+              {result && result.status !== "done" && (
+                <button type="button" disabled={isBusy} onClick={() => start([chosen])}>
+                  Try this step again
+                </button>
+              )}
+              {result?.status === "skipped" && (
+                <button type="button" className="main" onClick={onKeys}>
+                  Add a key
+                </button>
+              )}
+              {show?.kind === "site" && (
+                <a href={show.url} target="_blank" rel="noreferrer">
+                  See the page
+                </a>
+              )}
+              {open && (
+                <button type="button" className="main" onClick={() => onOpen(open)}>
+                  {button[chosen]}
+                </button>
+              )}
+            </div>
+          </footer>
+        </section>
       </div>
-      <ol>
-        {parts.map(({ step, sdk, does }) => {
-          const result = results[step];
-          const state = running === step ? "running" : (result?.status ?? "waiting");
-          const { open } = result ?? {};
-          return (
-            <li key={step} data-state={state} data-step={step}>
-              <h2>{sdk}</h2>
-              <div>
-                <p>{does}</p>
-                {running === step && <p className="now">Working…</p>}
-                {result && running !== step && (
-                  <>
-                    <p className="says">{result.says}</p>
-                    {result.checks.length > 0 && (
-                      <ul className="checks">
-                        {result.checks.map(({ says, ok }) => (
-                          <li key={says} data-ok={ok}>
-                            <span className="mark">{ok ? "✓" : "✗"}</span>
-                            <span>
-                              {says}
-                              {!ok && " (this is not so)"}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    {result.text && (
-                      <details>
-                        <summary>Show what it gave</summary>
-                        <pre>{result.text}</pre>
-                      </details>
-                    )}
-                    <div className="actions">
-                      {open && (
-                        <button type="button" onClick={() => onOpen(open)}>
-                          {button[step]}
-                        </button>
-                      )}
-                      {result.status !== "done" && (
-                        <button type="button" disabled={running !== undefined} onClick={() => run([step])}>
-                          Try this step again
-                        </button>
-                      )}
-                      <small>{(result.milliseconds / 1000).toFixed(1)} s</small>
-                    </div>
-                  </>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ol>
     </div>
   );
 }
