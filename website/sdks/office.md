@@ -54,7 +54,7 @@ office edit '{
 - `KEY` is under **Settings**, then **Agents and apps**.
 - `changeId` begins with `g1-` on a new server, and is different each time.
 - A text that begins with `=` is a formula.
-- `setSize` takes points or `"fit"`, and not characters as in Excel.
+- `setSize` takes points or `"fit"`, and not characters as in Excel. Give points for a column of new formulas, because `"fit"` makes it too narrow.
 
 Read results with `{"what": "content", "place": "Sheet1!A1:B3"}`. A cell says whether it is `typed`, `calculated` or `empty`, so an old number never looks like a current one.
 

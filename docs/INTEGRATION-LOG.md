@@ -24,7 +24,8 @@ tried.
 | I-14 | Doc Parser | A client whose service is still loading models waits and then says `did not finish in time: fetch failed`. That does not say whether to wait longer | Seen | The app shows whether the parser is ready |
 | I-15 | Memory | An app saves a fact for a person in their organization. The person opens Memory and reads **Nothing remembered yet**: the page opens on "Only me", says nothing about the other memory, and no link can choose it (the choice is only in the browser's storage) | Seen | The story says where to look |
 | I-16 | Tables | A number shows without decimals unless the field says otherwise: 118.50 is shown as 119 and 9.75 as 10. For a price that looks like wrong data, also to an agent's person who did not choose it | Seen | `format: "money", decimals: 2` |
-| I-17 | Office | `setSize` counts in points. Whoever knows Excel sends characters and gets columns of a few pixels full of `#`. The edit is accepted without a note | Seen | `"size": "fit"`, found only in the source |
+| I-17 | Office | `setSize` counts in points. Whoever knows Excel sends characters and gets columns of a few pixels full of `#`. The edit is accepted without a note | Seen | `"size": "fit"` for typed cells, found only in the source |
+| I-24 | Office | `"size": "fit"` in the same request as new formulas makes their column too narrow: the results show as `#######` | Seen | 80 points for that column |
 | I-18 | Tables, Whiteboard | The live editors for React work only on a page from the same address as their server. Together with Access, an app cannot have them as components of its own page | Read | Frames |
 | I-19 | Office | Started through the `bun` of the npm package, a stop signal ends the launcher and leaves the server running on its port | Seen | Starts `bun/bin/bun.exe` itself |
 | I-20 | Harness | Products on `localhost` or a private network are silently left out unless `trustedHosts` names them | Read | All six are named |
@@ -50,7 +51,7 @@ tried.
 | E-12 | Doc Parser | Say `starting` while models load, and give `ready()` a reason | I-14 |
 | E-13 | Memory | Say "2 facts in Halden Bikes" when "Only me" is empty, and take `?organization=` in the address | I-15 |
 | E-14 | Tables | Show as many decimals as a number has until somebody chooses | I-16 |
-| E-15 | Office | Use `"size": "fit"` in the example that agents copy, and remark on a column that shows only `#` | I-17 |
+| E-15 | Office | Use `"size": "fit"` in the example that agents copy, fit after formulas are calculated, and remark on a column that shows only `#` | I-17, I-24 |
 | E-16 | Tables, Whiteboard | Let live editors take the address of a server and a token, with a list of allowed pages as Office has | I-18 |
 | E-17 | Harness | Log and return the products that were left out, and why | I-20 |
 | E-18 | All | Read `ORIGIN` everywhere beside the old names, and answer `/healthz` everywhere | I-22 |

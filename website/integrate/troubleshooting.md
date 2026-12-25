@@ -41,7 +41,7 @@ Each product writes to its own file in `data/logs`.
 
 **Tables shows 119 where you wrote 118.50.** The number is right, and shown without decimals. Set `decimals: 2` on the field, or `format: "money"`.
 
-**An Office column is very narrow.** `setSize` counts in points, and not in characters as Excel does. `"size": "fit"` fits the column to what it holds.
+**An Office column is very narrow.** `setSize` counts in points, and not in characters as Excel does. `"size": "fit"` fits a column to what was typed in it. For formulas that you write in the same request, give points, such as 80.
 
 **A change is refused because something changed.** Somebody edited the same place since you read it. Read again, and send the change with the new `revision`.
 

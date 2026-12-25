@@ -223,7 +223,9 @@ export function createStory(options: {
             { edit: "setStyle", range: `C2:D${end + 2}`, numberFormat: "€#,##0.00" },
             { edit: "setStyle", range: "A1:D1", font: { bold: true } },
             { edit: "setStyle", range: `A${end + 1}:D${end + 1}`, font: { bold: true } },
-            { edit: "setSize", columns: "Sheet1!A:D", size: "fit" },
+            { edit: "setSize", columns: "Sheet1!A:C", size: "fit" },
+            // In points. "fit" is too narrow for formulas that are written in the same request.
+            { edit: "setSize", columns: "Sheet1!D:D", size: 80 },
           ],
         });
         made.file = id;
