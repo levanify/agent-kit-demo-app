@@ -34,7 +34,8 @@ export async function startAccess(): Promise<string> {
 }
 
 /** The model that Brain and Memory use to sort what they are given. */
-const smallModel = env.anthropic
+// A gateway (ANTHROPIC_URL) is for the chat only: these two know no such setting.
+const smallModel = env.anthropic && !env.anthropicUrl
   ? { ANTHROPIC_API_KEY: env.anthropic, model: "anthropic/claude-haiku-5-5" }
   : undefined;
 

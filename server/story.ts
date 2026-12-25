@@ -59,6 +59,8 @@ interface State {
 }
 
 export const sample = () => readFile(join(root, "samples/voltra-quote.pdf"));
+/** How Tables shows money. Without decimals it would show 118.50 as 119. */
+const euro = { format: "money", symbol: "€", decimals: 2 };
 const same = (a: number, b: number) => Math.abs(a - b) < 0.005;
 const pathOf = (address: string) => {
   const { pathname, search, hash } = new URL(address);
@@ -150,8 +152,8 @@ export function createStory(options: {
               fields: [
                 { name: "Item", kind: "text" },
                 { name: "Quantity", kind: "number" },
-                { name: "Unit price", kind: "number" },
-                { name: "Amount", kind: "formula", formula: "{Quantity} * {Unit price}" },
+                { name: "Unit price", kind: "number", ...euro },
+                { name: "Amount", kind: "formula", formula: "{Quantity} * {Unit price}", ...euro },
               ],
             },
             {
@@ -218,6 +220,9 @@ export function createStory(options: {
                 ["Per bike", "", "", `=D${end + 1}/120`],
               ],
             },
+            { edit: "setSize", columns: "Sheet1!A:A", size: 24 },
+            { edit: "setSize", columns: "Sheet1!B:D", size: 13 },
+            { edit: "setStyle", range: `C2:D${end + 2}`, numberFormat: "€#,##0.00" },
             { edit: "setStyle", range: "A1:D1", font: { bold: true } },
             { edit: "setStyle", range: `A${end + 1}:D${end + 1}`, font: { bold: true } },
           ],
@@ -303,7 +308,7 @@ export function createStory(options: {
           ...{ query: "How should totals be written?", mode: "search" },
         });
         return {
-          says: `Remembered how ${who.person.name} likes answers. Every agent that uses this memory will know it, and nobody else will.`,
+          says: `Remembered how ${who.person.name} likes answers. It is in the memory for Halden Bikes: choose that at the top right of Memory.`,
           text: recalled.text,
           checks: [
             {
