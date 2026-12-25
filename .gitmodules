@@ -1,0 +1,27 @@
+[submodule "sdks/agent-access-sdk"]
+	path = sdks/agent-access-sdk
+	url = https://github.com/levanify/agent-access-sdk.git
+[submodule "sdks/agent-brain-sdk"]
+	path = sdks/agent-brain-sdk
+	url = https://github.com/levanify/agent-brain-sdk.git
+[submodule "sdks/agent-doc-parser-sdk"]
+	path = sdks/agent-doc-parser-sdk
+	url = https://github.com/levanify/agent-doc-parser-sdk.git
+[submodule "sdks/agent-harness-sdk"]
+	path = sdks/agent-harness-sdk
+	url = https://github.com/levanify/agent-harness-sdk.git
+[submodule "sdks/agent-memory-sdk"]
+	path = sdks/agent-memory-sdk
+	url = https://github.com/levanify/agent-memory-sdk.git
+[submodule "sdks/agent-office-sdk"]
+	path = sdks/agent-office-sdk
+	url = https://github.com/levanify/agent-office-sdk.git
+[submodule "sdks/agent-sites-sdk"]
+	path = sdks/agent-sites-sdk
+	url = https://github.com/levanify/agent-sites-sdk.git
+[submodule "sdks/agent-tables-sdk"]
+	path = sdks/agent-tables-sdk
+	url = https://github.com/levanify/agent-tables-sdk.git
+[submodule "sdks/agent-whiteboard-sdk"]
+	path = sdks/agent-whiteboard-sdk
+	url = https://github.com/levanify/agent-whiteboard-sdk.git

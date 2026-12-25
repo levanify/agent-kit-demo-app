@@ -1,0 +1,50 @@
+{
+  "name": "agent-kit-demo-app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.ts",
+    "start": "node --env-file-if-exists=.env server/main.ts",
+    "dev": "node --env-file-if-exists=.env server/main.ts --dev",
+    "reset": "node scripts/reset.ts",
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "node --test --test-concurrency=1 test/*.test.ts",
+    "test:integration": "node --env-file-if-exists=.env --test --test-concurrency=1 test/integration/*.test.ts"
+  },
+  "dependencies": {
+    "@agent-access/client": "link:sdks/agent-access-sdk/packages/client",
+    "@agent-doc-parser/client": "link:sdks/agent-doc-parser-sdk/packages/client",
+    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
+    "@hono/node-server": "2.1.13",
+    "@levanify/harness-client": "link:sdks/agent-harness-sdk/packages/client",
+    "@levanify/harness-core": "link:sdks/agent-harness-sdk/packages/core",
+    "@levanify/harness-server": "link:sdks/agent-harness-sdk/packages/server",
+    "hono": "5.0.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "bun": "1.5.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "bun",
+      "esbuild"
+    ]
+  }
+}
