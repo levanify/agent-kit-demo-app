@@ -9,6 +9,9 @@ hero:
     alt: The demo app after its story ran, with each SDK and what it checked
   actions:
     - theme: brand
+      text: Set it up with your agent
+      link: /start/set-up
+    - theme: alt
       text: Run the demo
       link: /start/quick-start
     - theme: alt

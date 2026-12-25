@@ -6,7 +6,20 @@ All nine Agent Kit SDKs in one app, with one sign-in. A supplier's quote arrives
 
 **[Documentation](https://levanify.github.io/agent-kit-demo-app/)**: getting started, integration step by step, and a page for each SDK.
 
-## Run it
+## Use it for your own app
+
+Give this to Claude Code, Codex, Cursor or another agent that can run commands:
+
+```txt
+Set up Agent Kit for me. Read
+https://raw.githubusercontent.com/levanify/agent-kit-demo-app/main/SETUP.md
+and follow it. Ask me which products I want before you start.
+If there is an app in this folder, connect it too, so that people sign in once for everything.
+```
+
+It asks a few questions, starts the products you want and connects your app. [More prompts, and how to do it without an agent](https://levanify.github.io/agent-kit-demo-app/start/set-up).
+
+## Run the demo
 
 You need Node 22.19 or later, pnpm 10 and Docker, with about 8 GB of free memory. No AI key is needed, except for the chat and the last step.
 
@@ -52,6 +65,6 @@ For the chat, copy `.env.example` to `.env` and put in a key for Claude, GPT or 
 | `pnpm docs:tools` | Reads the list of agent tools again from the running demo |
 | `pnpm run reset` | Deletes all data of the demo |
 
-The SDKs are submodules in `sdks/`, each at one commit. `server/` starts them and has the app, `web/` is its page, and `website/` the documentation.
+The SDKs are submodules in `sdks/`, each at one commit. `kit/` is the setup program, and [SETUP.md](SETUP.md) the guide that agents follow with it. `server/` has the demo, `web/` is its page, and `website/` the documentation.
 
 This is a demo for your own computer. It keeps its secrets in `data/`, and prints an owner key.

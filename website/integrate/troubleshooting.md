@@ -18,7 +18,7 @@ Each product writes to its own file in `data/logs`.
 | You see | Why |
 | --- | --- |
 | You sign in, and are asked again | The address in the browser is not the one in the product's settings. `localhost` and `127.0.0.1` are different |
-| Access says that the address is not known | The sign-in address must end in `/access/callback` and be exactly the same in **Projects** |
+| Access says that the address is not known | The sign-in address must end in `/access/callback` and be exactly the same as what was connected. `pnpm agent-access list` shows it, and `update` changes it |
 | The product does not start: more than one kind of sign-in | Set only one of `AGENT_ACCESS_…`, `HOST_APP_…` and `OWNER_KEY` |
 | Your old files are gone after you changed the sign-in | People have other IDs now. Change back to see them |
 | Signing out is refused | Your page sends `Referrer-Policy: no-referrer`. Use `same-origin` |
@@ -31,7 +31,7 @@ Each product writes to its own file in `data/logs`.
 | `people.passes.get` gives `null` | The person has not allowed your app in that product. Send them to `people.passes.page(…)` |
 | Everything is empty for the agent | It was allowed for another organization, or for "Only me" |
 | `403 An agent cannot make a brain` | Only a person can. Make it in Brain's own page, then share it |
-| An agent cannot publish a site | `publish` was not ticked for Sites in **Projects**, or the person did not allow it |
+| An agent cannot publish a site | Sites was connected without `--scopes read,write,publish`, or the person did not allow it |
 | The model does not see your products | Name them in Harness's `HARNESS_TRUSTED_HOSTS`, as `localhost:4500` |
 | `404` for something that you know is there | It is not shared with this person. Products do not say more, on purpose |
 

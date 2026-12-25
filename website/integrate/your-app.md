@@ -20,7 +20,14 @@ It has no dependencies and works in Node, Workers and browsers.
 
 ## Connect your app to Access
 
-Under **Projects**, connect it like any product. If agents should not reach your app itself, leave the MCP address empty.
+If your agent or `pnpm run kit` [set it up](/start/set-up) with your app, this is done. Otherwise connect it like any product, in the folder of Access:
+
+```sh
+pnpm agent-access connect --server http://localhost:8788 \
+  --name "My app" --url http://localhost:3000 --agents none --out ../your-app/.env
+```
+
+`--agents none` is for an app that agents do not reach. Otherwise give its MCP address.
 
 ## Sign people in
 

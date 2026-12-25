@@ -1,0 +1,15 @@
+{
+  "name": "@levanify/create-agent-kit",
+  "version": "0.1.0",
+  "description": "Sets up Agent Kit: asks a few questions, then connects and starts the products you want.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": "github:levanify/agent-kit-demo-app",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "bin": "dist/main.js",
+  "files": [
+    "dist"
+  ]
+}

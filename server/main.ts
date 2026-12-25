@@ -5,10 +5,9 @@ import { getRequestListener } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { createApp } from "./app.ts";
 import { prepare, prepareBrain } from "./access.ts";
-import { stopAll } from "./processes.ts";
 import { startProxy } from "./proxy.ts";
 import { appUrl, kept, products, root } from "./settings.ts";
-import { startAccess, startDocParser, startProduct } from "./services.ts";
+import { startAccess, startDocParser, startProduct, stopAll } from "./services.ts";
 
 const isDev = process.argv.includes("--dev");
 const stop = () => {
@@ -38,11 +37,11 @@ started.forEach((one, at) => {
   problems[id] = (one.reason as Error).message;
   console.error(`! ${problems[id]}`);
 });
-const parserProblem = startDocParser();
-if (parserProblem) {
-  problems["doc-parser"] = parserProblem;
-  console.error(`! Doc Parser: ${parserProblem}`);
-}
+void startDocParser().then((problem) => {
+  if (!problem) return;
+  problems["doc-parser"] = problem;
+  console.error(`! Doc Parser: ${problem}`);
+});
 
 const brain = problems.brain
   ? undefined

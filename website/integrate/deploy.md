@@ -30,7 +30,15 @@ Add Google or your company accounts: [settings of Access](/sdks/access#settings)
 
 ## Then each product
 
-Connect it in Access with its `https` address, and give it four settings. For Tables:
+[The setup program](/start/set-up) connects all of them at once and writes a file with settings for each:
+
+```sh
+pnpm run kit ../agent-kit --organization "Acme Bikes" --products tables,brain \
+  --access https://access.example.com \
+  --addresses tables=https://tables.example.com,brain=https://brain.example.com
+```
+
+It asks for the owner key, and starts nothing. The file for Tables has these four settings:
 
 ```sh
 ORIGIN=https://tables.example.com

@@ -92,5 +92,6 @@ Something in the way? See [When something goes wrong](/integrate/troubleshooting
 ## Next
 
 - [Take the tour](./tour) to see what each SDK does in the story.
+- [Set up your own](./set-up) with your agent, and connect your app.
 - [Choose your SDKs](./choose) for your own app.
 - [Put them together](/integrate/how-it-fits) step by step.
