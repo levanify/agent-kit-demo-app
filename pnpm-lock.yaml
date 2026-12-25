@@ -17,9 +17,9 @@ importers:
       '@agent-doc-parser/client':
         specifier: link:sdks/agent-doc-parser-sdk/packages/client
         version: link:sdks/agent-doc-parser-sdk/packages/client
-      '@fontsource-variable/schibsted-grotesk':
-        specifier: ^5.3.1
-        version: 5.3.1
+      '@fontsource-variable/geist':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@hono/node-server':
         specifier: 2.1.13
         version: 2.1.13(hono@5.0.5)
@@ -242,8 +242,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@fontsource-variable/schibsted-grotesk@5.3.1':
-    resolution: {integrity: sha512-DGwLap+tg8ssTRMU7ih/qbg9HKKWTe9AXGTbrJS9ikk/6YWUpSSiWPhTK0DpaQoTAuMlPoJEmn9RKP7fioBgSQ==}
+  '@fontsource-variable/geist@6.0.0':
+    resolution: {integrity: sha512-c4kbxQHB3wrKnYqGk1TiaSLDe6UifVRBAEGjAYRHBBqNdTQDjC2CMbC7YWqkvpXh04NjxXfNAV1/8SoQZ0gQQg==}
 
   '@hono/node-server@2.1.13':
     resolution: {integrity: sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw==}
@@ -1187,7 +1187,7 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@fontsource-variable/schibsted-grotesk@5.3.1': {}
+  '@fontsource-variable/geist@6.0.0': {}
 
   '@hono/node-server@2.1.13(hono@5.0.5)':
     dependencies:

@@ -5,7 +5,7 @@ import { createHarnessClient } from "@levanify/harness-client";
 import { applyEvent, emptyView } from "@levanify/harness-core";
 import { type Prepared, signInAsOperator, Visitor } from "../../server/access.ts";
 import { accessUrl, appUrl, kept, load, productOf, products } from "../../server/settings.ts";
-import { type Result, steps } from "../../server/story.ts";
+import { type Result, sample, steps } from "../../server/story.ts";
 
 const prepared = JSON.parse(load("prepared.json") ?? "{}") as Prepared;
 let mia: Visitor;
@@ -82,8 +82,8 @@ describe("a colleague", () => {
 
   test("sees what the company knows, and nothing of Mia's own", async () => {
     const brain = `${productOf("brain").url}/v1/brains/${load("brain-id")}/search`;
-    const found = await (await post(ben, brain, { query: "Voltra quote" })).json();
-    assert.equal(found.passages[0]?.title, "Voltra quote Q-2027-014");
+    const found = await (await post(ben, brain, { query: "Nordvik Marine" })).json();
+    assert.equal(found.passages[0]?.title, "Nordvik Marine, annual report 2025");
 
     const { organization } = prepared;
     const facts = `${productOf("memory").url}/v1/facts?organization=${organization}`;
@@ -116,6 +116,22 @@ describe("a colleague", () => {
   });
 });
 
+describe("a file for the chat", () => {
+  const read = (who: Visitor, name: string, content: BlobPart) => {
+    const body = new FormData();
+    body.set("file", new File([content], name));
+    return who.send(`${appUrl}/api/read`, { method: "POST", headers: { origin: appUrl }, body });
+  };
+  test("comes back as text", async () => {
+    const answer = await (await read(ben, "report.pdf", new Uint8Array(await sample()))).json();
+    assert.equal(answer.name, "report.pdf");
+    assert.match(answer.text, /159\.4/);
+  });
+  test("is only read for somebody who is signed in", async () => {
+    assert.equal((await read(new Visitor(), "a.txt", "Hello")).status, 401);
+  });
+});
+
 describe("the chat", () => {
   const clientOf = (who: Visitor) =>
     createHarnessClient({
@@ -140,8 +156,8 @@ describe("the chat", () => {
   }
 
   for (const [product, tool, input, expected] of [
-    ["tables", "list_bases", "{}", "Fjord launch"],
-    ["brain", "search", '{"query":"Voltra quote valid"}', "15 January 2027"],
+    ["tables", "list_bases", "{}", "Nordvik Marine"],
+    ["brain", "search", '{"query":"Nordvik debt may not exceed"}', "3.0 times EBITDA"],
   ] as const)
     test(`uses ${product} as the person who asks`, { timeout: 55_000 }, async () => {
       const { turn: done } = await turn(mia, `mcp ${product}/${tool} ${input}`);

@@ -2,7 +2,9 @@ import { join } from "node:path";
 import { type Identity, readPeople } from "@agent-access/client";
 import { createHarnessServer, projectOf } from "@levanify/harness-server";
 import type { ApiKey } from "@levanify/harness-core";
+import { docParser } from "@agent-doc-parser/client";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import type { Prepared } from "./access.ts";
 import { docParser as parserSettings } from "./services.ts";
 import { accessUrl, appUrl, data, env, kept, products } from "./settings.ts";
@@ -48,7 +50,7 @@ export async function createApp(
     harness: harness.app,
     organization: prepared.organization,
     brain,
-    canChat: sharedKeys.length > 0,
+    sharedKeys: sharedKeys.map(({ type }) => type),
   });
 
   const app = new Hono<{ Variables: { who: Identity } }>();
@@ -75,7 +77,7 @@ export async function createApp(
       person: { id: person.id, name: person.name, email: person.email },
       organizations: organizations.map(({ id, name, role }) => ({ id, name, role })),
       accessUrl,
-      canChat: sharedKeys.length > 0,
+      sharedKeys: sharedKeys.map(({ type }) => type),
       products: products.map(({ id, name, url }) => {
         const resource = `${url}/mcp`;
         const found = reachable.find((one) => one.resource === resource);
@@ -110,6 +112,14 @@ export async function createApp(
     );
   });
   app.get("/api/sample.pdf", async () => new Response(await sample(), { headers: { "content-type": "application/pdf" } }));
+  /** What somebody adds to a message. Nothing of it is kept here: the text goes back to the page. */
+  app.post("/api/read", bodyLimit({ maxSize: 25_000_000 }), async (c) => {
+    const file = (await c.req.formData()).get("file");
+    if (!(file instanceof File)) return c.json({ error: { message: "Choose a file." } }, 400);
+    const parser = docParser({ ...parserSettings, timeoutMs: 180_000 });
+    const { text } = await parser.parse(file.name, new Uint8Array(await file.arrayBuffer()));
+    return c.json({ name: file.name, text });
+  });
   app.get("/api/story", (c) => c.json(story.of(c.var.who.person.id)));
   app.post("/api/story/restart", (c) => c.json(story.restart(c.var.who.person.id)));
   app.post("/api/story/:step", async (c) => {

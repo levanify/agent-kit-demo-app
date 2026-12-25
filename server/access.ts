@@ -14,7 +14,7 @@ export interface Prepared {
   colleague: { name: string; email: string; password: string };
 }
 
-export const company = "Halden Bikes";
+export const company = "Halden Capital";
 export const operator = { name: "Mia Holm", email: "mia@halden.example" };
 const colleague = { name: "Ben Aas", email: "ben@halden.example" };
 

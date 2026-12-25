@@ -9,7 +9,12 @@
     "preview": "vitepress preview"
   },
   "devDependencies": {
+    "@fontsource-variable/geist": "6.0.0",
     "vitepress": "1.6.4"
   },
-  "pnpm": { "onlyBuiltDependencies": ["esbuild"] }
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
 }

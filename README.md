@@ -1,8 +1,8 @@
 # Agent Kit Demo
 
-All nine Agent Kit SDKs in one app, with one sign-in. A supplier's quote arrives as a PDF, and becomes something the company knows, a table, a budget, a drawn plan and a team website. Every step uses what an earlier one made and checks it.
+An AI workspace that you run yourself: a chat with Claude, GPT or Gemini, and the products it works in. Everything in it is one of nine open-source SDKs, and each can be plugged in, taken out, or used alone.
 
-![The demo after its story ran](website/public/story.png)
+![The tour: an annual report has become an investment case](website/public/story.png)
 
 **[Documentation](https://levanify.github.io/agent-kit-demo-app/)**: getting started, integration step by step, and a page for each SDK.
 
@@ -33,23 +33,23 @@ pnpm run build
 pnpm start
 ```
 
-Open http://localhost:5200, choose **I run this server**, and paste the owner key from the terminal. Then press **Run the story**.
+Open http://localhost:5200, choose **I run this server**, and paste the owner key from the terminal. Then choose **Take the tour**, and press **Run the analysis**.
 
-For the chat, copy `.env.example` to `.env` and put in a key for Claude, GPT or Gemini.
+For the chat, save a key for Claude, GPT or Gemini under **Your kit**. To pay for everybody, put it in `.env`: `.env.example` shows how.
 
 ## What each SDK does here
 
-| SDK | In the story |
+| SDK | In the tour, with one annual report |
 | --- | --- |
 | [Access](https://github.com/levanify/agent-access-sdk) | One sign-in, and what the app may do for each person |
-| [Doc Parser](https://github.com/levanify/agent-doc-parser-sdk) | Reads the PDF, table and all |
-| [Brain](https://github.com/levanify/agent-brain-sdk) | Keeps the quote for the whole company to ask about |
-| [Tables](https://github.com/levanify/agent-tables-sdk) | Turns its lines into records, beside a launch plan |
-| [Office](https://github.com/levanify/agent-office-sdk) | Builds a budget with formulas from those records |
-| [Whiteboard](https://github.com/levanify/agent-whiteboard-sdk) | Draws the plan |
-| [Sites](https://github.com/levanify/agent-sites-sdk) | Publishes the dates for the team |
+| [Doc Parser](https://github.com/levanify/agent-doc-parser-sdk) | Reads the PDF, and every file you add to a chat |
+| [Brain](https://github.com/levanify/agent-brain-sdk) | Answers from the report for the whole firm, with its source |
+| [Tables](https://github.com/levanify/agent-tables-sdk) | Keeps its figures as records, beside the diligence tasks |
+| [Office](https://github.com/levanify/agent-office-sdk) | Builds a model with live formulas from those records |
+| [Whiteboard](https://github.com/levanify/agent-whiteboard-sdk) | Draws the path to the investment committee |
+| [Sites](https://github.com/levanify/agent-sites-sdk) | Publishes the case for the committee |
 | [Memory](https://github.com/levanify/agent-memory-sdk) | Remembers how you like your answers |
-| [Harness](https://github.com/levanify/agent-harness-sdk) | Lets Claude, GPT or Gemini use all of it, in the chat |
+| [Harness](https://github.com/levanify/agent-harness-sdk) | Runs the chat, with Claude, GPT or Gemini |
 
 ## What we learned
 

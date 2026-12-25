@@ -1,16 +1,19 @@
 import { defineConfig } from "vitepress";
 
 const sdk = (text: string, name: string) => ({ text, link: `/sdks/${name}` });
+/** The address on GitHub Pages is https://<owner>.github.io/<repository>/. */
+const base = process.env.DOCS_BASE ?? "/agent-kit-demo-app/";
 export default defineConfig({
   title: "Agent Kit",
   description: "Nine open-source SDKs for apps that people and AI agents work in together.",
-  // The address on GitHub Pages is https://<owner>.github.io/<repository>/.
-  base: process.env.DOCS_BASE ?? "/agent-kit-demo-app/",
+  base,
   cleanUrls: true,
   lastUpdated: true,
   // Links to a program on the reader's own computer.
   ignoreDeadLinks: [/^https?:\/\/(localhost|127\.0\.0\.1)/],
+  head: [["link", { rel: "icon", type: "image/svg+xml", href: `${base}logo.svg` }]],
   themeConfig: {
+    logo: { light: "/logo.svg", dark: "/logo-dark.svg" },
     search: { provider: "local" },
     outline: [2, 3],
     nav: [
