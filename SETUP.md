@@ -42,11 +42,12 @@ Put it beside their project and not inside it:
 ```sh
 git clone --depth 1 https://github.com/levanify/agent-kit-demo-app.git ../agent-kit-demo-app
 pnpm --dir ../agent-kit-demo-app install
+git clone --depth 1 https://github.com/levanify/agent-kit-docs.git ../agent-kit-docs
 ```
 
 Do not use `create-agent-kit` from npm. That is somebody else's package.
 
-All documentation is now on this computer, in `../agent-kit-demo-app/website`.
+All documentation is now on this computer, in `../agent-kit-docs`.
 
 ## 3. Run it on this computer
 
@@ -76,7 +77,7 @@ Run it again at any time. It changes only what differs:
 
 ## 3b. Or connect products on a server
 
-Agent Access must run there already: `../agent-kit-demo-app/website/integrate/deploy.md`. The person puts its owner key in the variable `AGENT_ACCESS_OWNER_KEY` where you run commands. Then:
+Agent Access must run there already: `../agent-kit-docs/integrate/deploy.md`. The person puts its owner key in the variable `AGENT_ACCESS_OWNER_KEY` where you run commands. Then:
 
 ```sh
 pnpm --dir ../agent-kit-demo-app run kit "$(cd .. && pwd)/agent-kit" \
@@ -100,10 +101,10 @@ pnpm --dir ../agent-kit/.agent-kit/sdks/agent-access-sdk --filter @agent-access/
 
 Install the `.tgz` with the package manager of their project. Then follow the way their app is built, with these:
 
-- `../agent-kit-demo-app/examples/app/server.js`: a whole app with sign-in and a button that works in Tables. It shows how to use the client with Node's own server or Express
-- `../agent-kit-demo-app/examples/app/products.js`: copy this to work in the products for a person
-- `../agent-kit-demo-app/website/integrate/your-app.md`: the same, explained. You have installed the client already
-- `../agent-kit-demo-app/website/sdks/<id>.md` for each product, and `website/reference/tools.md` there for every tool that agents have
+- `../agent-kit-docs/examples/app/server.js`: a whole app with sign-in and a button that works in Tables. It shows how to use the client with Node's own server or Express
+- `../agent-kit-docs/examples/app/products.js`: copy this to work in the products for a person
+- `../agent-kit-docs/integrate/your-app.md`: the same, explained. You have installed the client already
+- `../agent-kit-docs/sdks/<id>.md` for each product, and `reference/tools.md` there for every tool that agents have
 - `../agent-kit/.agent-kit/sdks/agent-access-sdk/docs/connect.md`: only if their app has items that people share with each other
 
 **Another language, or an app that signs people in with OpenID Connect already.** Agent Access is an OpenID Connect provider. The issuer is `AGENT_ACCESS_URL`, with the id and secret above. The address to come back to is the app's address with `/access/callback`.
@@ -136,5 +137,5 @@ You cannot check signing in, because that needs the owner key. Ask the person to
 
 - Each product writes to `<folder>/.agent-kit/logs/<product>.log`.
 - **"Something else already answers"**: another program uses that port. Stop it, or change the port of that product in `agent-kit.json` and start again.
-- More in `../agent-kit-demo-app/website/integrate/troubleshooting.md`.
+- More in `../agent-kit-docs/integrate/troubleshooting.md`.
 - If a product itself is broken, say so with the lines from its log. Do not change the code in `.agent-kit/sdks`: it is replaced with the next version.
