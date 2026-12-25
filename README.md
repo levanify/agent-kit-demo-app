@@ -2,9 +2,9 @@
 
 An AI workspace that you run yourself: a chat with Claude, GPT or Gemini, and the products it works in. Everything in it is one of nine open-source SDKs, and each can be plugged in, taken out, or used alone.
 
-![The tour: an annual report has become an investment case](website/public/story.png)
+![The tour: an annual report has become an investment case](https://raw.githubusercontent.com/levanify/agent-kit-docs/main/public/story.png)
 
-**[Documentation](https://levanify.github.io/agent-kit-demo-app/)**: getting started, integration step by step, and a page for each SDK.
+**[Documentation](https://levanify.github.io/agent-kit-docs/)**: getting started, integration step by step, and a page for each SDK.
 
 ## Use it for your own app
 
@@ -18,7 +18,7 @@ If there is an app in this folder, connect it too,
 so that people sign in once for everything.
 ```
 
-It asks a few questions, starts the products you want and connects your app. [More prompts, and how to do it without an agent](https://levanify.github.io/agent-kit-demo-app/start/set-up).
+It asks a few questions, starts the products you want and connects your app. [More prompts, and how to do it without an agent](https://levanify.github.io/agent-kit-docs/start/set-up).
 
 ## Run the demo
 
@@ -53,7 +53,7 @@ For the chat, save a key for Claude, GPT or Gemini under **Your kit**. To pay fo
 
 ## What we learned
 
-[Known issues and ideas](docs/INTEGRATION-LOG.md) lists what got in the way while putting the SDKs together, what would make it smoother, and what to do first.
+[Known issues and ideas](https://levanify.github.io/agent-kit-docs/project/issues-and-ideas) lists what got in the way while putting the SDKs together, what would make it smoother, and what to do first.
 
 ## Work on it
 
@@ -62,10 +62,9 @@ For the chat, save a key for Claude, GPT or Gemini under **Your kit**. To pay fo
 | `pnpm dev` | The same, and the page follows your changes |
 | `pnpm run typecheck`, `pnpm test` | Types and unit tests |
 | `pnpm test:integration` | Starts a second, empty copy on other ports, and tests it with two people and a scripted model. Set `DOC_PARSER_URL` and `DOC_PARSER_KEY` to one that runs |
-| `pnpm run docs` | The documentation, with live changes |
-| `pnpm docs:tools` | Reads the list of agent tools again from the running demo |
+| `pnpm docs:tools` | Reads the list of agent tools again from the running demo, into `../agent-kit-docs` |
 | `pnpm run reset` | Deletes all data of the demo |
 
-The SDKs are submodules in `sdks/`, each at one commit. `kit/` is the setup program, and [SETUP.md](SETUP.md) the guide that agents follow with it. `server/` has the demo, `web/` is its page, and `website/` the documentation.
+The SDKs are submodules in `sdks/`, each at one commit. `kit/` is the setup program, and [SETUP.md](SETUP.md) the guide that agents follow with it. `server/` has the demo, `web/` is its page. The documentation is in [agent-kit-docs](https://github.com/levanify/agent-kit-docs).
 
 This is a demo for your own computer. It keeps its secrets in `data/`, and prints an owner key.

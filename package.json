@@ -17,8 +17,6 @@
     "typecheck": "tsc -p .",
     "test": "node --test test/*.test.ts",
     "test:integration": "node --env-file-if-exists=.env scripts/test-integration.ts",
-    "docs": "pnpm --dir website dev",
-    "docs:build": "pnpm --dir website build",
     "docs:tools": "node scripts/list-tools.ts",
     "kit": "node scripts/kit.ts",
     "kit:build": "esbuild kit/src/main.ts --bundle --platform=node --target=node22 --format=esm --outfile=kit/dist/main.js"

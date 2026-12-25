@@ -1,5 +1,5 @@
 /**
- * Writes `website/reference/tools.md` from what the products of a running demo say about themselves.
+ * Writes `reference/tools.md` of agent-kit-docs, which is expected beside this folder, from what the products of a running demo say about themselves.
  * Run it after an SDK was updated: `pnpm start`, then `pnpm docs:tools`.
  */
 import { writeFileSync } from "node:fs";
@@ -33,13 +33,13 @@ const sections = await Promise.all(
   }),
 );
 writeFileSync(
-  join(root, "website/reference/tools.md"),
+  join(root, "../agent-kit-docs/reference/tools.md"),
   `# Every agent tool
 
-What an agent can do in each product over MCP, in the words of the product. This list was read from the running servers by \`scripts/list-tools.ts\`. **Bold** inputs are needed.
+What an agent can do in each product over MCP, in the words of the product. This list was read from the running servers by \`scripts/list-tools.ts\` of the demo. **Bold** inputs are needed.
 
 An agent that may only read is not offered some of these, and never does more than its person can.
 
 ${sections.join("\n")}`,
 );
-console.log("Wrote website/reference/tools.md");
+console.log("Wrote ../agent-kit-docs/reference/tools.md");

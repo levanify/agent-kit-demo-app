@@ -5,7 +5,7 @@ import { client } from "./client.ts";
 import { Sign } from "./icons.tsx";
 import { names } from "./names.ts";
 
-const docs = "https://levanify.github.io/agent-kit-demo-app";
+const docs = "https://levanify.github.io/agent-kit-docs";
 const adds: Record<Step, string> = {
   tables: "Bases with records, views, forms and workflows",
   office: "Spreadsheets, documents and slides",

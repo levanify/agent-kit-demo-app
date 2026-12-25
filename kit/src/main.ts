@@ -66,7 +66,7 @@ ANTHROPIC_API_KEY, OPENAI_API_KEY or GEMINI_API_KEY.`;
 const isAsking = Boolean(process.stdin.isTTY && process.stdout.isTTY);
 const text = { type: "string" } as const;
 const flag = { type: "boolean" } as const;
-const DOCS = "https://levanify.github.io/agent-kit-demo-app";
+const DOCS = "https://levanify.github.io/agent-kit-docs";
 
 const labelOf = (id: ProductId) => (id === "harness" ? "AI chat" : PRODUCTS[id].name);
 
