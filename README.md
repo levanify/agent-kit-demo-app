@@ -2,7 +2,7 @@
 
 An AI workspace that you run yourself: a chat with Claude, GPT or Gemini, and the products it works in. Everything in it is one of nine open-source SDKs, and each can be plugged in, taken out, or used alone.
 
-![The tour: an annual report has become an investment case](https://raw.githubusercontent.com/levanify/agent-kit-docs/main/public/story.png)
+[![Watch the film: Agent Kit in 99 seconds](https://raw.githubusercontent.com/levanify/agent-kit-docs/main/public/film-link.jpg)](https://levanify.github.io/agent-kit-docs/#film)
 
 **[Documentation](https://levanify.github.io/agent-kit-docs/)**: getting started, integration step by step, and a page for each SDK.
 
