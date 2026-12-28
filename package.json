@@ -1,7 +1,7 @@
 {
   "name": "agent-kit-demo-app",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "license": "Apache-2.0",
   "packageManager": "pnpm@10.28.0",
@@ -10,6 +10,7 @@
   },
   "scripts": {
     "setup": "node scripts/setup.ts",
+    "check:releases": "node scripts/check-releases.ts",
     "start": "node --env-file-if-exists=.env server/main.ts",
     "dev": "node --env-file-if-exists=.env server/main.ts --dev",
     "reset": "node scripts/reset.ts",

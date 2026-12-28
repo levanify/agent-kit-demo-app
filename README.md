@@ -2,7 +2,7 @@
 
 An AI workspace that you run yourself: a chat with Claude, GPT or Gemini, and the products it works in. Everything in it is one of nine open-source SDKs, and each can be plugged in, taken out, or used alone.
 
-[![Watch the film: Agent Kit in 99 seconds](https://raw.githubusercontent.com/levanify/agent-kit-docs/main/public/film-link.jpg)](https://levanify.github.io/agent-kit-docs/#film)
+[![Can we ship tomorrow? Watch the 56-second Agent Kit demo](https://raw.githubusercontent.com/levanify/agent-kit-docs/main/public/film-link.jpg)](https://levanify.github.io/agent-kit-docs/#film)
 
 **[Documentation](https://levanify.github.io/agent-kit-docs/)**: getting started, integration step by step, and a page for each SDK.
 
@@ -22,7 +22,7 @@ It asks a few questions, starts the products you want and connects your app. [Mo
 
 ## Run the demo
 
-You need Node 22.19 or later, pnpm 10 and Docker, with about 8 GB of free memory. No AI key is needed, except for the chat and the last step.
+You need Node 22.19 or later, pnpm 10, Git, tar and Docker, with about 8 GB of free memory. No AI key is needed, except for the chat and the last step.
 
 ```sh
 git clone https://github.com/levanify/agent-kit-demo-app.git
@@ -36,6 +36,12 @@ pnpm start
 Open http://localhost:5200, choose **I run this server**, and paste the owner key from the terminal. Then choose **Take the tour**, and press **Run the analysis**.
 
 For the chat, save a key for Claude, GPT or Gemini under **Your kit**. To pay for everybody, put it in `.env`: `.env.example` shows how.
+
+## SDK versions
+
+This checkout uses the published GitHub tags for all nine SDKs. [Release list and upgrade notes](https://levanify.github.io/agent-kit-docs/project/releases). The submodules and the standalone installer pin the same commits. Run `pnpm check:releases` with the GitHub CLI to check for newer published tags, including prereleases.
+
+Office beta 8 includes a Rust engine for workbooks with at least 1,000 formulas. Setup verifies the official server archive and extracts only the engine. A Rust toolchain is unnecessary. Export files from older published Office betas before using a fresh database. File export does not preserve history or sharing.
 
 ## What each SDK does here
 

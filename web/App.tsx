@@ -46,7 +46,11 @@ export function App() {
       );
     void look();
     const timer = setInterval(look, 15_000);
-    const onHash = () => setPlace(read());
+    const onHash = () => {
+      setPlace(read());
+      setMenuOpen(false);
+      if (matchMedia("(max-width: 1180px)").matches) setShown(undefined);
+    };
     addEventListener("hashchange", onHash);
     return () => {
       clearInterval(timer);
@@ -70,6 +74,7 @@ export function App() {
   useEffect(() => void refresh().catch((error: Error) => setProblem(error.message)), [refresh]);
 
   const go = useCallback((page: Page, id?: string) => {
+    if (matchMedia("(max-width: 1180px)").matches) setShown(undefined);
     location.hash = id ? `${page}/${id}` : page;
     setMenuOpen(false);
   }, []);
@@ -102,7 +107,13 @@ export function App() {
   };
 
   return (
-    <div className="app" data-workspace={shown !== undefined} data-menu={menuOpen}>
+    <div className="app" onKeyDown={(event) => {
+      if (event.key === "Escape" && menuOpen) {
+        setMenuOpen(false);
+        document.querySelector<HTMLButtonElement>(".menu")?.focus();
+      }
+    }} data-workspace={shown !== undefined} data-menu={menuOpen}>
+      {menuOpen && <button className="shade" type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} />}
       <nav aria-label="Agent Kit">
         <p className="brand">
           <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -159,7 +170,10 @@ export function App() {
       </nav>
 
       <main>
-        <button type="button" className="bare menu" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+        <button type="button" className="bare menu" aria-label="Menu" aria-expanded={menuOpen} onClick={() => {
+          setMenuOpen(!menuOpen);
+          if (!menuOpen) requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("nav .new")?.focus());
+        }}>
           <Icon of="menu" />
         </button>
         {problem && (

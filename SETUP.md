@@ -7,7 +7,7 @@ Agent Kit is nine open-source products that people and agents work in together. 
 | Id | For |
 | --- | --- |
 | `tables` | records, views, forms and workflows |
-| `office` | spreadsheets, documents and slides. Needs Docker |
+| `office` | spreadsheets, documents and slides. Needs Docker and tar |
 | `whiteboard` | boards to draw on together |
 | `sites` | small websites with their own data |
 | `brain` | what a team knows, with sources |

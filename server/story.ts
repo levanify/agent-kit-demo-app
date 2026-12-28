@@ -424,7 +424,7 @@ export function createStory(options: {
     const question = "How much debt may Nordvik Marine have, and how much does it have now, as a multiple of EBITDA?";
     const { turnId } = await client.send(id, {
       model: model.id,
-      text: `${question} Look up the first in Brain and the second in Tables. Answer in one sentence.`,
+      text: `${question} Find the first in Brain with search, then open the matching source IDs using ids to read the evidence. Look up the second in Tables. Answer in one sentence.`,
     });
     let view = emptyView;
     const stop = AbortSignal.timeout(170_000);

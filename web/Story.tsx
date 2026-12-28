@@ -32,6 +32,7 @@ export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKe
   const [running, setRunning] = useState<Step>();
   const [chosen, setChosen] = useState<Step>("doc-parser");
   const [problem, setProblem] = useState<string>();
+  const follow = useRef(true);
   const list = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
@@ -44,13 +45,30 @@ export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKe
     );
   }, []);
 
+  // The tour stays mounted while hidden. Keep the selected product visible
+  // when the horizontal step list appears or the workspace changes width.
+  useEffect(() => {
+    const rail = list.current;
+    if (!rail) return;
+    const reveal = () => {
+      const tab = rail.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (tab && rail.scrollWidth > rail.clientWidth) {
+        const offset = tab.getBoundingClientRect().left - rail.getBoundingClientRect().left;
+        rail.scrollLeft += offset - (rail.clientWidth - tab.clientWidth) / 2;
+      }
+    };
+    const observer = new ResizeObserver(reveal);
+    observer.observe(rail);
+    reveal();
+    return () => observer.disconnect();
+  }, [chosen]);
+
   async function run(wanted: readonly Step[]) {
     setProblem(undefined);
     try {
       for (const step of wanted) {
         setRunning(step);
-        setChosen(step);
-        list.current?.querySelector(`[data-step="${step}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
+        if (follow.current) setChosen(step);
         const result = await api<Result>(`/story/${step}`, "POST");
         setResults((all) => ({ ...all, [step]: result }));
         setRunning(undefined);
@@ -67,12 +85,18 @@ export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKe
   const [isBusy, setBusy] = useState(false);
   async function start(wanted: readonly Step[]) {
     setBusy(true);
-    if (wanted.length > 1) {
-      await api("/story/restart", "POST");
-      setResults({});
+    follow.current = true;
+    try {
+      if (wanted.length > 1) {
+        await api("/story/restart", "POST");
+        setResults({});
+      }
+      await run(wanted);
+    } catch (error) {
+      setProblem((error as Error).message);
+    } finally {
+      setBusy(false);
     }
-    await run(wanted);
-    setBusy(false);
   }
 
   const done = steps.filter((step) => results[step]).length;
@@ -82,13 +106,13 @@ export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKe
     <div className="story">
       <header>
         <div>
-          <h1>From annual report to investment case</h1>
+          <div className="eyebrow">Guided tour · {done} of {steps.length} steps processed</div>
+          <h1>From report to investment case</h1>
           <p>
-            Halden Capital looks at Nordvik Marine.{" "}
+            How far can earnings fall before Nordvik Marine breaches its loan terms?{" "}
             <a href="/api/sample.pdf" target="_blank" rel="noreferrer">
-              Its annual report
-            </a>{" "}
-            goes through nine SDKs. Each uses what the last one made, and checks it.
+              View the annual report ↗
+            </a>
           </p>
         </div>
         <button type="button" className="main" disabled={isBusy} onClick={() => start(steps)}>
@@ -107,7 +131,7 @@ export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKe
             const state = running === step ? "running" : (results[step]?.status ?? "waiting");
             return (
               <li key={step} data-step={step} data-state={state}>
-                <button type="button" aria-pressed={chosen === step} onClick={() => setChosen(step)}>
+                <button type="button" aria-pressed={chosen === step} onClick={() => { follow.current = false; setChosen(step); }}>
                   <Sign of={step} />
                   <span>{names[step]}</span>
                   <small>{state === "done" ? `${((results[step]?.milliseconds ?? 0) / 1000).toFixed(1)} s` : state === "running" ? "Working" : state === "skipped" ? "Needs a key" : state === "failed" ? "Failed" : ""}</small>
@@ -118,19 +142,29 @@ export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKe
         </ol>
         <section className="stage" aria-live="polite" data-of={chosen}>
           <header>
+            <div className="eyebrow">Step {steps.indexOf(chosen) + 1} / {steps.length}</div>
             <h2>{names[chosen]}</h2>
             <p>{does[chosen]}</p>
           </header>
           <div className="picture" key={`${chosen}-${result?.milliseconds}`}>
             {show ? (
               <Picture show={show} />
+            ) : !result && running !== chosen ? (
+              <div className="brief">
+                <div className="eyebrow">Source document · Sample PDF</div>
+                <h3>Nordvik Marine</h3>
+                <p>Annual report 2025</p>
+                <div className="cover" aria-hidden="true" />
+                <a href="/api/sample.pdf" target="_blank" rel="noreferrer">Read the report ↗</a>
+              </div>
             ) : (
               <p className="empty">
-                {result ? result.says : running === chosen ? <span className="working">Working</span> : "Run the analysis to see what it makes."}
+                {result ? result.says : <span className="working">Working</span>}
               </p>
             )}
           </div>
           <footer>
+            {!result && <p>{isBusy ? "Analysis in progress…" : "Run the analysis, then select a step to inspect its results."}</p>}
             <ul className="checks">
               {result?.checks.map(({ says, ok }) => (
                 <li key={says} data-ok={ok}>

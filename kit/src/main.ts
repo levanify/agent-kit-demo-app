@@ -95,6 +95,7 @@ function check(kit: Kit): void {
       ? []
       : [`Node 22.19 or later, and this is ${process.versions.node}: https://nodejs.org`]),
     ...(spawnSync("git", ["--version"]).status === 0 ? [] : ["Git: https://git-scm.com"]),
+    ...(kit.products.office && spawnSync("tar", ["--version"]).status !== 0 ? ["tar to unpack the Office engine"] : []),
   ];
   const needDocker = [
     ...(kit.products.office ? ["Office"] : []),

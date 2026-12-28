@@ -6,16 +6,17 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { type SdkId, sdkFolder } from "./folders.ts";
+import { installEngine } from "./office-engine.ts";
 import { Stop } from "./stop.ts";
 
 /** The same as the submodules in `sdks/`. A test compares them. */
 export const COMMITS: Record<SdkId, string> = {
-  access: "6043d45dca8c86def81528b70637ce09ed3bb2b0",
+  access: "4d4732f8828bd7c703eb59bd22f9da88ac7f7be4",
   tables: "1a00e62bd4ad7c1c87bcafde66ebdea561c1c052",
-  office: "c46f9e2d941627514eaf21550709767b63081aff",
+  office: "a1cc92d8343b31cc7ddd412ec2088659e94aaaf1",
   whiteboard: "e062cab786613a4447b86f75eb47fdcb19e4d091",
   sites: "16a4e810db7bf9b416287e1f5cdcd12c7f495ace",
-  brain: "e06f631991d2d5ddffcc58501a56f04bbeb5105c",
+  brain: "0e9e12952a0acf4598c1f6fb36fe4f1b80264471",
   memory: "caf433644cc16b32fee19db61f62c47ec9d1fb03",
   harness: "fc97081cf0f673383cb828851555a96fa0aa1c11",
   "doc-parser": "b90b1cac118427866f2ae7b35961cd084098c78b",
@@ -55,6 +56,7 @@ async function run(cwd: string, [command, ...args]: Step, env = process.env): Pr
 /** `tools`: a folder with `pnpm` and `bun`, when they are not on the computer. */
 export async function buildSdk(sdks: string, id: SdkId, tools?: string): Promise<void> {
   const cwd = sdkFolder(sdks, id);
+  if (id === "office") await installEngine(cwd);
   const env = tools
     ? { ...process.env, PATH: `${tools}${delimiter}${process.env.PATH ?? ""}` }
     : process.env;

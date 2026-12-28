@@ -157,7 +157,6 @@ describe("the chat", () => {
 
   for (const [product, tool, input, expected] of [
     ["tables", "list_bases", "{}", "Nordvik Marine"],
-    ["brain", "search", '{"query":"Nordvik debt may not exceed"}', "3.0 times EBITDA"],
   ] as const)
     test(`uses ${product} as the person who asks`, { timeout: 55_000 }, async () => {
       const { turn: done } = await turn(mia, `mcp ${product}/${tool} ${input}`);
@@ -165,6 +164,21 @@ describe("the chat", () => {
       assert.equal(used?.type === "tool" && used.server, product, JSON.stringify(done));
       assert.ok(used?.type === "tool" && used.output?.includes(expected), JSON.stringify(used));
     });
+
+  test("opens ranked Brain sources to check the original text", { timeout: 110_000 }, async () => {
+    // The harness surfaces structured MCP results. Search lists source IDs.
+    // Batch open returns their evidence, including when only one matched.
+    const call = async (name: string, input: object) => {
+      const { turn: done } = await turn(mia, `mcp brain/${name} ${JSON.stringify(input)}`);
+      const item = done?.items.find((one) => one.type === "tool");
+      assert.ok(item?.type === "tool" && item.server === "brain" && item.output);
+      return JSON.parse(item.output);
+    };
+    const { sources } = await call("search", { query: "Nordvik debt may not exceed" });
+    assert.ok(sources[0]?.sourceId);
+    const { items } = await call("open", { ids: [sources[0].sourceId] });
+    assert.match(items[0].evidence, /3\.0 times EBITDA/);
+  });
 
   test("belongs to one person", async () => {
     const { id } = await turn(mia, "say hello");

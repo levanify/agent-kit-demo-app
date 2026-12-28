@@ -19,7 +19,11 @@ const { person } = await (await mia.send(`${appUrl}/api/me`)).json();
 // Text that Markdown or Vue would read as something else.
 const plain = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\{\{/g, "&#123;&#123;").replace(/\|/g, "\\|").replace(/\s+/g, " ");
-const firstSentence = (text: string) => /^.*?[.](?=\s|$)/s.exec(text)?.[0] ?? text;
+const firstSentence = (text: string) => {
+  // Brain leads with a link to the optional skill. Describe the tool itself.
+  const description = text.replace(/^.*?skill:\/\/brain-research\/SKILL\.md for the optional (?:SDK |research )?guide\. /, "");
+  return /^.*?[.](?=\s|$)/s.exec(description)?.[0] ?? description;
+};
 
 const sections = await Promise.all(
   products.map(async ({ id, name }) => {
