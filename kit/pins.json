@@ -1,35 +1,35 @@
 {
   "access": {
-    "version": "0.2.3",
-    "commit": "d925340f2b342fe59d9bfe09972d33da439af539"
+    "version": "0.3.0",
+    "commit": "62f64eb9b887970f99fbe1807850b9e2b5276fac"
   },
   "brain": {
-    "version": "0.4.0",
-    "commit": "7ed9dbd99a4c1d70f4e081f6179baf506998250c"
+    "version": "0.5.0",
+    "commit": "0c66de615c9824edfd33baeeb8eae4d7803a12a3"
   },
   "crm": {
-    "version": "0.2.0",
-    "commit": "5926b92e6e79031f8d39d6c84bff63221dfa79dd"
+    "version": "0.3.0",
+    "commit": "62bcb74f1d99f7138f07f0f30903810dc10a4f27"
   },
   "doc-parser": {
-    "version": "0.2.0",
-    "commit": "8428087ec096c92f573a53ab24474b24c54805f0"
+    "version": "0.3.0",
+    "commit": "2ea0d8d109d6742149b3bd18ee3fba7471621e5b"
   },
   "harness": {
-    "version": "0.3.0",
-    "commit": "27b2e3a50398d9d4af6f0354a2351a424c4d8173"
+    "version": "0.4.0",
+    "commit": "f0940c756bb9b498df8bc204ca70fb32bb83ae0a"
   },
   "kanban": {
-    "version": "0.2.0",
-    "commit": "a0f43644f764e2dcae5291a453dd9a44af1e6d1e"
+    "version": "0.3.0",
+    "commit": "7d0f9ba818b977d6983ce6e5706d79aa1b3cf54d"
   },
   "kit": {
-    "version": "0.1.0-beta.5",
-    "commit": "09c753b97316bf3da84b15655dd38ce7c8f1ee37"
+    "version": "0.1.0",
+    "commit": "b433b6ffbb895c8b87c44c870eefafa618e75417"
   },
   "memory": {
-    "version": "0.8.0",
-    "commit": "adacdc7f8109a2dba4bfea38b5c66a550a8d9fb3"
+    "version": "0.9.0",
+    "commit": "4dd8d6b223b5c8a5b8225753f4110fc7cb3ad8dc"
   },
   "office": {
     "version": "0.1.0-beta.11",
@@ -40,19 +40,19 @@
     }
   },
   "sites": {
-    "version": "0.4.0",
-    "commit": "2fa16e08f4484009c2403bc99feb6428b37d12b6"
+    "version": "0.5.0",
+    "commit": "8afff85b6ef0b336c813304bdf3d367ebbd8cf8e"
   },
   "tables": {
-    "version": "0.8.0",
-    "commit": "6fedc878436ca278afd783a142cac86fd6ed777a"
+    "version": "0.9.0",
+    "commit": "b669db0ca401f3b4b8868fabe845b0b0034277c9"
   },
   "video": {
-    "version": "0.2.0",
-    "commit": "171cc6511ea986c917bced949cbc6ee37fb12014"
+    "version": "0.3.0",
+    "commit": "f68b43406bfbdcd50aa9663a03e39084c503bb21"
   },
   "whiteboard": {
-    "version": "0.6.0",
-    "commit": "c1d0875a87f91a2e6d124856d8068afcd963c05f"
+    "version": "0.7.0",
+    "commit": "2db20f0d06f2a54708f986a6acf874e14313807f"
   }
 }
