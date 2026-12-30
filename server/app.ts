@@ -1,5 +1,12 @@
 import { join } from "node:path";
-import { type Identity, readPeople } from "@agent-access/client";
+import { AsyncLocalStorage } from "node:async_hooks";
+import {
+  type Identity,
+  type People,
+  connectAccess,
+  readAccessSettings,
+  readPeople,
+} from "@agent-access/client";
 import { createHarnessServer, projectOf } from "@levanify/harness-server";
 import type { ApiKey } from "@levanify/harness-core";
 import { docParser } from "@agent-doc-parser/client";
@@ -43,7 +50,29 @@ export async function createApp(
   if (!settings)
     throw new Error("data/prepared.json is not complete. Run pnpm reset.");
   /** This app is one more project of Agent Access, and the conversations of Harness are what it has. */
-  const people = readPeople({ ...settings }, projectOf(appUrl));
+  const signedIn = readPeople({ ...settings }, projectOf(appUrl));
+  const registration = readAccessSettings({ ...settings });
+  if (!registration || !signedIn.passes)
+    throw Error("Missing Access registration");
+  // Replacing a grant invalidates the old pass immediately, even if the scopes
+  // are identical. Share a pass only within the current browser request.
+  const requests = new AsyncLocalStorage<{
+    client?: ReturnType<typeof connectAccess>;
+  }>();
+  const people: People = {
+    ...signedIn,
+    passes: {
+      ...signedIn.passes,
+      get(person, resource) {
+        if (resource !== kitResource) return Promise.resolve(null);
+        const current = requests.getStore();
+        const client = current
+          ? (current.client ??= connectAccess(registration))
+          : connectAccess(registration);
+        return client.pass(person, resource);
+      },
+    },
+  };
   const harness = await createHarnessServer({
     people,
     kit: kitResource,
@@ -65,6 +94,7 @@ export async function createApp(
   });
 
   const app = new Hono<{ Variables: { who: Identity } }>();
+  app.use(async (_, next) => requests.run({}, next));
   app.use(async (c, next) => (await people.handle(c.req.raw)) ?? next());
   app.onError((error, c) => {
     console.error(error);
