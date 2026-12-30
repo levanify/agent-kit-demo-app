@@ -1,30 +1,35 @@
 {
   "name": "agent-kit-demo-app",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "license": "Apache-2.0",
-  "packageManager": "pnpm@10.28.0",
+  "packageManager": "pnpm@10.11.1",
   "engines": {
-    "node": ">=24.15"
+    "node": ">=26"
   },
   "scripts": {
+    "check": "pnpm standard && pnpm lint && pnpm typecheck && pnpm test",
+    "standard": "node scripts/standard.mjs",
+    "lint": "biome check --error-on-warnings .",
+    "format": "biome check --write .",
+    "typecheck": "tsc -p .",
+    "test": "node --test \"test/*.test.ts\"",
+    "test:installed": "node --test test/installed/installed.test.ts",
+    "test:demo": "node --env-file-if-exists=.env scripts/test-demo.ts",
+    "kit": "node kit/src/main.ts",
+    "pins": "node scripts/pins.ts",
     "setup": "node scripts/setup.ts",
-    "check:releases": "node scripts/check-releases.ts",
     "start": "node --env-file-if-exists=.env server/main.ts",
     "dev": "node --env-file-if-exists=.env server/main.ts --dev",
     "reset": "node scripts/reset.ts",
     "build": "vite build",
-    "typecheck": "tsc -p .",
-    "test": "node --test test/*.test.ts",
-    "test:integration": "node --env-file-if-exists=.env scripts/test-integration.ts",
     "docs:tools": "node scripts/list-tools.ts",
-    "kit": "node scripts/kit.ts",
-    "kit:build": "esbuild kit/src/main.ts --bundle --platform=node --target=node22 --format=esm --outfile=kit/dist/main.js"
+    "kit:build": "esbuild kit/src/main.ts --bundle --platform=node --target=node26 --format=esm --outfile=kit/dist/main.js"
   },
   "dependencies": {
-    "@agent-access/cli": "link:sdks/agent-access-sdk/packages/cli",
-    "@agent-access/client": "link:sdks/agent-access-sdk/packages/client",
+    "@agent-access/cli": "file:vendor/agent-access-cli-0.3.0.tgz",
+    "@agent-access/client": "file:vendor/agent-access-client-0.3.0.tgz",
     "@agent-doc-parser/client": "link:sdks/agent-doc-parser-sdk/packages/client",
     "@fontsource-variable/geist": "^6.0.0",
     "@hono/node-server": "2.1.13",
@@ -36,11 +41,13 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1"
+    "remark-gfm": "^4.0.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "@clack/prompts": "1.9.0",
-    "@types/node": "^22.20.8",
+    "@types/node": "^26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
@@ -53,6 +60,9 @@
     "onlyBuiltDependencies": [
       "bun",
       "esbuild"
-    ]
+    ],
+    "overrides": {
+      "@agent-access/client": "file:vendor/agent-access-client-0.3.0.tgz"
+    }
   }
 }
