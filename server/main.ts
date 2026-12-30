@@ -3,32 +3,34 @@ import http from "node:http";
 import { join } from "node:path";
 import { getRequestListener } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
-import { createApp } from "./app.ts";
 import { prepare, prepareBrain } from "./access.ts";
+import { createApp, peopleOf } from "./app.ts";
 import { startProxy } from "./proxy.ts";
+import { startAccess, startDocParser, startKit, startProduct, stopAll } from "./services.ts";
 import { appUrl, kept, products, root } from "./settings.ts";
-import { activate, startAccess, startDocParser, startProduct, stopAll } from "./services.ts";
 
 const isDev = process.argv.includes("--dev");
-const stop = () => {
-  stopAll();
-  process.exit(0);
-};
-process.once("SIGINT", stop);
-process.once("SIGTERM", stop);
-process.once("exit", stopAll);
+let isStopping = false;
+for (const signal of ["SIGINT", "SIGTERM"] as const)
+  process.on(signal, () => {
+    if (!isStopping) void stopAll().finally(() => process.exit(0));
+    isStopping = true;
+  });
 
 console.log(
   "Starting Agent Access and the selected products. The first time takes about a minute.",
 );
 const ownerKey = await startAccess();
-const prepared = await prepare(ownerKey, kept("colleague-password").slice(0, 16), activate);
+const prepared = await prepare(ownerKey, kept("colleague-password").slice(0, 16));
+if (!prepared.projects.kit)
+  throw new Error("Agent Kit is not in data/prepared.json. Run pnpm reset.");
+await startKit(prepared.projects.kit);
 const started = await Promise.allSettled(
   products.map(async ({ id, port, inside }) => {
     const people = prepared.projects[id];
     if (!people) throw new Error(`${id} is not in data/prepared.json. Run pnpm reset.`);
     await startProxy(port, inside, appUrl);
-    await startProduct(id, people, prepared);
+    await startProduct(id, people);
   }),
 );
 /** One product that is down should not keep the others from being seen. */
@@ -54,7 +56,10 @@ const brain =
         return undefined;
       });
 
-const { app } = await createApp(prepared, brain, problems);
+const { app } = await createApp({
+  ...{ brain, problems, organization: prepared.organization },
+  people: peopleOf(prepared),
+});
 if (!isDev) app.get("*", serveStatic({ root: join(root, "dist") }));
 const answer = getRequestListener(app.fetch);
 const vite = isDev

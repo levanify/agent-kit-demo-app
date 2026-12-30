@@ -1,106 +1,106 @@
+/** Works in the products for a person, through Kit and with what they allowed. */
 import type { People } from "@agent-access/client";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
-import { kitResource, products, type ProductId } from "./settings.ts";
+import { z } from "zod";
+import { kitResource, type ProductId, products } from "./settings.ts";
 
 export class NotAllowed extends Error {}
 export type Reach = ReturnType<typeof reach>;
+export type Connection = ReturnType<Reach>;
+
+const Visibility = z.object({ ui: z.object({ visibility: z.array(z.string()) }) });
+/** Others are for the panels of the products. */
+function isForModels({ _meta }: Tool): boolean {
+  const { data } = Visibility.safeParse(_meta);
+  return !data || data.ui.visibility.includes("model");
+}
+const Text = z.tuple([z.object({ type: z.literal("text"), text: z.string() })], z.unknown());
+/** As data where a product gives it, and otherwise the JSON in its text. */
+function contentOf(result: object): unknown {
+  if ("structuredContent" in result && result.structuredContent) return result.structuredContent;
+  const { data } = Text.safeParse("content" in result ? result.content : undefined);
+  try {
+    return data && JSON.parse(data[0].text);
+  } catch {
+    return undefined;
+  }
+}
+
 export function reach(people: People, organization: string) {
   return (person: string, signal?: AbortSignal) => {
     const grant = async () => {
       const allowed = (await people.passes?.reachable(person))?.find(
-        (p) => p.resource === kitResource,
+        ({ resource }) => resource === kitResource,
       )?.allowed;
       return allowed?.organization === organization ? allowed : null;
     };
-    // This object lives for one step. Recheck the grant on each request.
+    async function send(url: string | URL, init: RequestInit = {}) {
+      if (String(url) !== kitResource) throw new NotAllowed("Unexpected Kit endpoint");
+      const pass = await people.passes?.get(person, kitResource);
+      if (!pass || !(await grant()))
+        throw new NotAllowed("Allow Agent Kit for the demo organization first.");
+      const headers = new Headers(init.headers);
+      headers.set("authorization", `Bearer ${pass.token}`);
+      return fetch(url, { ...init, headers, redirect: "error" });
+    }
+    /** This object lives for one step, so the list does too. The grant is checked on each request. */
     let catalog: Tool[] | undefined;
     async function usingKit<T>(work: (client: Client, tools: Tool[]) => Promise<T>) {
-      const client = new Client({ name: "agent-kit-tour", version: "0.2.0" });
-      const deadline = AbortSignal.timeout(55000);
+      const client = new Client({ name: "agent-kit-tour", version: "0.3.0" });
+      const signals = [AbortSignal.timeout(55_000), ...(signal ? [signal] : [])];
       const transport = new StreamableHTTPClientTransport(new URL(kitResource), {
-        fetch: async (url, init) => {
-          if (String(url) !== kitResource) throw new NotAllowed("Unexpected Kit endpoint");
-          const pass = await people.passes?.get(person, kitResource);
-          if (!pass || !(await grant()))
-            throw new NotAllowed("Allow Agent Kit for the demo organization first.");
-          const headers = new Headers(init?.headers);
-          headers.set("authorization", "Bearer " + pass.token);
-          headers.set("x-kit-client", "tour");
-          return fetch(url, {
+        fetch: (url, init) =>
+          send(url, {
             ...init,
-            headers,
-            redirect: "error",
-            signal: AbortSignal.any([
-              deadline,
-              ...(signal ? [signal] : []),
-              ...(init?.signal ? [init.signal] : []),
-            ]),
-          });
-        },
+            signal: AbortSignal.any([...signals, ...(init?.signal ? [init.signal] : [])]),
+          }),
       });
       try {
-        await client.connect(transport);
-        if (catalog) return await work(client, catalog);
-        const tools: Tool[] = [];
-        const seen = new Set<string>();
-        let cursor: string | undefined;
-        do {
-          const page = await client.listTools(cursor ? { cursor } : undefined);
-          tools.push(
-            ...page.tools.filter((t) => {
-              const ui = t._meta?.ui as { visibility?: string[] } | undefined;
-              return !ui?.visibility || ui.visibility.includes("model");
-            }),
-          );
-          cursor = page.nextCursor;
-          if (cursor && (seen.has(cursor) || seen.size >= 31)) throw Error("Invalid Kit tool list");
-          if (cursor) seen.add(cursor);
-        } while (cursor);
-        catalog = tools;
-        return await work(client, tools);
+        await client.connect(transport as Parameters<typeof client.connect>[0]);
+        catalog ??= (await client.listTools()).tools.filter(isForModels);
+        return await work(client, catalog);
       } finally {
         await client.close().catch(() => {});
       }
     }
-    const tools = (id?: ProductId) =>
-      (catalog ? Promise.resolve(catalog) : usingKit(async (_, names) => names)).then((names) =>
-        names.filter((t) => !id || t.name.startsWith(id + "_")),
-      );
+    const tools = async (id?: ProductId) => {
+      const all = catalog ?? (await usingKit(async (_, list) => list));
+      return all.filter(({ name }) => !id || name.startsWith(`${id}_`));
+    };
     return {
       grant,
       tools,
+      /** The names of the products that it may work in. */
       async allowed() {
-        const names = (await tools()).map((t) => t.name);
+        const names = (await tools()).map(({ name }) => name);
         return products
-          .filter(({ id }) => names.some((n) => n.startsWith(id + "_")))
-          .map((p) => p.name);
+          .filter(({ id }) => names.some((name) => name.startsWith(`${id}_`)))
+          .map(({ name }) => name);
       },
-      // Each step validates the product-specific fields it uses.
-      async tool(id: ProductId | "kit", action: string, input: object): Promise<any> {
-        const name = id + "_" + action;
-        return usingKit(async (client, tools) => {
-          if (!tools.some((t) => t.name === name))
-            throw new NotAllowed(name + " is unavailable for this grant.");
-          const result = await client.callTool({ name, arguments: { ...input } }, undefined, {
-            signal,
-            timeout: 30000,
+      /** `Answer` names what is needed of the answer. Anything else in it is dropped. */
+      async tool<T>(
+        id: ProductId | "kit",
+        action: string,
+        input: Record<string, unknown>,
+        Answer: z.ZodType<T>,
+      ): Promise<T> {
+        const name = `${id}_${action}`;
+        return usingKit(async (client, list) => {
+          if (!list.some((tool) => tool.name === name))
+            throw new NotAllowed(`${name} is unavailable for this grant.`);
+          const result = await client.callTool({ name, arguments: input }, undefined, {
+            timeout: 30_000,
+            ...(signal && { signal }),
           });
           if (result.isError)
-            throw Error(
-              name + " could not be confirmed. Check the product history before retrying.",
+            throw new Error(
+              `${name} could not be confirmed. Check the product history before retrying.`,
             );
-          if (result.structuredContent) return result.structuredContent;
-          const block = Array.isArray(result.content) ? result.content[0] : null;
-          // Only the existing JSON wire format. Never infer identifiers from prose.
-          if (["office", "whiteboard", "sites", "video"].includes(id) && block?.type === "text") {
-            try {
-              const data = JSON.parse(block.text);
-              if (data && typeof data === "object") return data;
-            } catch {}
-          }
-          throw Error(name + " returned no supported result.");
+          const { data, error } = Answer.safeParse(contentOf(result));
+          if (error) throw new Error(`${name} returned something else.\n${z.prettifyError(error)}`);
+          return data;
         });
       },
     };

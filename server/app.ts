@@ -1,31 +1,33 @@
-import { join } from "node:path";
 import { AsyncLocalStorage } from "node:async_hooks";
+import { join } from "node:path";
 import {
+  connectAccess,
   type Identity,
   type People,
-  connectAccess,
   readAccessSettings,
   readPeople,
 } from "@agent-access/client";
-import { createHarnessServer, projectOf } from "@levanify/harness-server";
-import type { ApiKey } from "@levanify/harness-core";
 import { docParser } from "@agent-doc-parser/client";
+import type { ApiKey } from "@levanify/harness-core";
+import { createHarnessServer, projectOf } from "@levanify/harness-server";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { Prepared } from "./access.ts";
-import { docParser as parserSettings } from "./services.ts";
+import { reach } from "./reach.ts";
 import {
   accessUrl,
   appUrl,
   data,
   env,
   kept,
-  products,
-  kitResource,
   kitOrigin,
+  kitResource,
+  docParser as parserSettings,
+  products,
 } from "./settings.ts";
-import { createStory, isStep, sample } from "./story.ts";
-import { reach } from "./reach.ts";
+import { createStory } from "./story/index.ts";
+import { sample } from "./story/stage.ts";
+import { isStep } from "./story/types.ts";
 
 const sharedKeys: ApiKey[] = [
   ...(env.anthropic
@@ -41,36 +43,40 @@ const sharedKeys: ApiKey[] = [
   ...(env.gemini ? [{ type: "gemini" as const, apiKey: env.gemini }] : []),
 ];
 
-export async function createApp(
-  prepared: Prepared,
-  brain: string | undefined,
-  problems: Record<string, string>,
-) {
-  const settings = prepared.projects.app;
+/** This app is one more project of Agent Access, and the conversations of Harness are what it has. */
+export function peopleOf({ projects: { app: settings } }: Prepared): People {
   if (!settings) throw new Error("data/prepared.json is not complete. Run pnpm reset.");
-  /** This app is one more project of Agent Access, and the conversations of Harness are what it has. */
   const signedIn = readPeople({ ...settings }, projectOf(appUrl));
   const registration = readAccessSettings({ ...settings });
-  if (!registration || !signedIn.passes) throw Error("Missing Access registration");
+  if (!registration || !signedIn.passes) throw new Error("Missing Access registration");
   // Replacing a grant invalidates the old pass immediately, even if the scopes
   // are identical. Share a pass only within the current browser request.
-  const requests = new AsyncLocalStorage<{
-    client?: ReturnType<typeof connectAccess>;
-  }>();
-  const people: People = {
+  return {
     ...signedIn,
     passes: {
       ...signedIn.passes,
       get(person, resource) {
         if (resource !== kitResource) return Promise.resolve(null);
-        const current = requests.getStore();
-        const client = current
-          ? (current.client ??= connectAccess(registration))
-          : connectAccess(registration);
-        return client.pass(person, resource);
+        const current = requests.getStore() ?? {};
+        current.client ??= connectAccess(registration);
+        return current.client.pass(person, resource);
       },
     },
   };
+}
+const requests = new AsyncLocalStorage<{ client?: ReturnType<typeof connectAccess> }>();
+
+export async function createApp({
+  people,
+  organization,
+  brain,
+  problems,
+}: {
+  people: People;
+  organization: string;
+  brain: string | undefined;
+  problems: Record<string, string>;
+}) {
   const harness = await createHarnessServer({
     people,
     kit: kitResource,
@@ -84,9 +90,10 @@ export async function createApp(
     ],
   });
   const story = createStory({
-    reach: reach(people, prepared.organization),
+    reach: reach(people, organization),
     harness: harness.app,
-    organization: prepared.organization,
+    organization,
+    origin: appUrl,
     brain,
     sharedKeys: sharedKeys.map(({ type }) => type),
   });
@@ -111,10 +118,10 @@ export async function createApp(
   });
   app.get("/api/me", async (c) => {
     const { person, organizations } = c.var.who;
-    const connection = reach(people, prepared.organization)(person.id, c.req.raw.signal);
+    const connection = reach(people, organization)(person.id, c.req.raw.signal);
     const allowed = await connection.grant();
     const available = allowed ? await connection.allowed().catch(() => []) : [];
-    const allowPage = people.passes?.page(kitResource, appUrl + "/") ?? null;
+    const allowPage = people.passes?.page(kitResource, `${appUrl}/`) ?? null;
     return c.json({
       person: { id: person.id, name: person.name, email: person.email },
       organizations: organizations.map(({ id, name, role }) => ({
@@ -123,7 +130,7 @@ export async function createApp(
         role,
       })),
       accessUrl,
-      organization: prepared.organization,
+      organization,
       kit: { resource: kitResource, allowPage, allowed: !!allowed },
       sharedKeys: sharedKeys.map(({ type }) => type),
       products: products.map(({ id, name, url }) => {
@@ -147,7 +154,7 @@ export async function createApp(
         ),
       );
     const asked = [
-      { id: "kit", url: kitOrigin + "/healthz" },
+      { id: "kit", url: `${kitOrigin}/healthz` },
       { id: "access", url: `${accessUrl}/readyz` },
       ...products.map(({ id, inside }) => ({
         id: id as string,
@@ -193,6 +200,8 @@ export async function createApp(
   app.post("/api/story/:step", async (c) => {
     const step = c.req.param("step");
     if (!isStep(step)) return c.json({ error: { message: "There is no such step." } }, 404);
+    if (!c.var.who.organizations.some(({ id }) => id === organization))
+      return c.json({ error: { message: "You are not in the organization of this demo." } }, 403);
     return c.json(await story.run(step, c.var.who, c.req.header("cookie") ?? "", c.req.raw.signal));
   });
   app.route("/", harness.app);

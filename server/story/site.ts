@@ -106,5 +106,3 @@ export const siteFiles = [
   { path: "index.html", content: html },
   { path: "site.json", content: JSON.stringify(manifest, null, 2) },
 ];
-/** What the step shows about it. */
-export const page = (url: string) => `Draft at ${url}`;

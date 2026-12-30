@@ -1,92 +1,87 @@
 /** The products of the kit, on the ports of this demo and with a proxy in front of each. */
 import { mkdirSync } from "node:fs";
-import type { Prepared } from "./access.ts";
-import { products, kitOrigin } from "./settings.ts";
-import { managedPlan, gatewayService, prepareCRM } from "../kit/src/managed.ts";
 import { join } from "node:path";
 import type { Settings } from "@agent-access/cli";
+import { backUp } from "../kit/src/backup.ts";
+import { accessService, gatewayService, gatewaySettings } from "../kit/src/core.ts";
+import * as parser from "../kit/src/doc-parser.ts";
 import { createRunner } from "../kit/src/processes.ts";
-import * as kit from "../kit/src/products.ts";
+import { products } from "../kit/src/products.ts";
 import {
-  accessPort,
   accessUrl,
   data,
   docParserPort,
+  docParserProject,
   env,
   kept,
+  kitOrigin,
+  kitResource,
   officeDatabasePort,
   type ProductId,
   productOf,
   root,
   sdks,
+  store,
 } from "./settings.ts";
 
-const runner = createRunner(join(data, "logs"));
-export const { stopAll } = runner;
+const newRunner = () => createRunner(join(data, "logs"));
+const core = { access: newRunner(), kit: newRunner() };
+const runners = new Set([core.kit]);
+/** Agent Access last, because the others tell it what agents did. */
+export async function stopAll(): Promise<void> {
+  await Promise.all([...runners].map((runner) => runner.stop()));
+  await core.access.stop();
+}
 
-export async function startAccess(policy: Record<string, string> = {}): Promise<string> {
+/** Where the data of the version before is, if this is the first start of a new one. */
+let backup: string | undefined;
+/** Returns the owner key. */
+export async function startAccess(): Promise<string> {
   const ownerKey = kept("owner-key");
-  const access = kit.accessService(
-    { sdks, url: accessUrl, port: accessPort, data: join(data, "access") },
-    { ownerKey, masterKey: kept("access-master-key") },
+  const folders = ["access", "harness", "story", "prepared.json", ...Object.keys(products)];
+  backup = backUp(store, folders);
+  if (backup) console.log(`This is a new version. A copy of your data from before is in ${backup}`);
+  await core.access.start(
+    accessService(
+      { sdks, url: accessUrl, data: join(data, "access") },
+      { ownerKey, masterKey: kept("access-master-key") },
+    ),
   );
-  await runner.start({ ...access, env: { ...access.env, ...policy } });
   return ownerKey;
 }
+export const startKit = (people: Settings) =>
+  core.kit.start(gatewayService(sdks, gatewaySettings(kitOrigin, people, kept("references"))));
 
-export async function activate(prepared: Prepared) {
-  const plan = managedPlan(
-    kitOrigin,
-    prepared.organization,
-    products,
-    (id) => (id === "harness" ? undefined : prepared.projects[id]),
-    kept("references"),
-  );
-  await runner.stop("access");
-  await startAccess(plan.access);
-  await runner.start(gatewayService(sdks, plan));
-}
-
-export async function startProduct(
-  id: ProductId,
-  people: Settings,
-  { organization, demoOwner }: Prepared,
-): Promise<void> {
-  mkdirSync(join(data, id), { recursive: true, mode: 0o700 });
-  if (id === "crm") prepareCRM(sdks, join(data, id), people, organization, demoOwner);
+export async function startProduct(id: ProductId, people: Settings): Promise<void> {
   const { url, inside } = productOf(id);
-  const running: kit.Running = {
-    ...{ organization, sdks, url, port: inside, data: join(data, id), people },
+  const folder = join(data, id);
+  mkdirSync(folder, { recursive: true, mode: 0o700 });
+  const runner = newRunner();
+  runners.add(runner);
+  await products[id].start({
+    ...{ runner, sdks, url, port: inside, data: folder, people, kit: kitResource, secret: kept },
     // A gateway (ANTHROPIC_URL) is for the chat only: Brain and Memory know no such setting.
     models: { anthropic: env.anthropicUrl ? undefined : env.anthropic },
-  };
-  if (id !== "office") return runner.start(kit.services[id](running));
-  const password = env.officePassword ?? kept("office-password");
-  const port = officeDatabasePort;
-  if (!env.officeDatabase)
-    await runner.postgres({
-      name: `agent-kit-demo-db-${port}`,
-      port,
-      password,
-    });
-  const database = env.officeDatabase ?? `postgres://office_owner@localhost:${port}/office`;
-  const bun = join(root, "node_modules/bun/bin/bun.exe");
-  return runner.start(kit.officeService(running, { bun, database, password }));
+    bun: join(root, "node_modules/bun/bin/bun.exe"),
+    async postgres() {
+      const password = env.officePassword ?? kept("office-password");
+      if (env.officeDatabase) return { address: env.officeDatabase, password };
+      const port = officeDatabasePort;
+      await runner.postgres({
+        ...{ name: `agent-kit-demo-db-${port}`, port, password },
+        copyTo: backup && join(backup, "office.sql"),
+      });
+      return { address: `postgres://office_owner@localhost:${port}/office`, password };
+    },
+  });
 }
 
-/** Where files are read. One that runs already is used as it is. */
-export const docParser = {
-  url: env.docParserUrl ?? `http://localhost:${docParserPort}`,
-  key: env.docParserUrl ? env.docParserKey : kept("doc-parser-key"),
-};
 /** It can take minutes, so nothing waits for it. Says what went wrong. */
 export const startDocParser = async (): Promise<string | null> =>
   env.docParserUrl
     ? null
-    : kit.startDocParser(sdks, {
-        ...{
-          project: "agent-kit-demo-parser",
-          port: docParserPort,
-          key: docParser.key ?? "",
-        },
+    : parser.startDocParser(sdks, {
+        project: docParserProject,
+        port: docParserPort,
+        key: kept("doc-parser-key"),
       });
