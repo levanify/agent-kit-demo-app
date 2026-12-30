@@ -10,6 +10,9 @@ export type { ProductId };
 export const productIds = Object.keys(PRODUCTS) as ProductId[];
 
 export const HINTS: Record<ProductId, string> = {
+  video: "video timelines, review and rendering",
+  kanban: "projects and tasks",
+  crm: "people, companies, deals and follow-ups",
   tables: "records, views, forms and workflows",
   office: "spreadsheets, documents and slides. Needs Docker",
   whiteboard: "boards to draw on together",
@@ -21,6 +24,9 @@ export const HINTS: Record<ProductId, string> = {
 
 /** The setting in which each is told its own address. */
 export const ADDRESS_SETTING: Record<ProductId, string> = {
+  video: "ORIGIN",
+  kanban: "ORIGIN",
+  crm: "CRM_ORIGIN",
   tables: "ORIGIN",
   office: "OFFICE_ADDRESS",
   whiteboard: "ORIGIN",
@@ -34,7 +40,12 @@ export const ADDRESS_SETTING: Record<ProductId, string> = {
 export function projectFor(id: ProductId, url: string): ProjectInput {
   const { name, path, scopes } = PRODUCTS[id];
   return {
-    ...{ name, url, callback: `${url}/access/callback`, resource: `${url}${path}` },
+    ...{
+      name,
+      url,
+      callback: `${url}/access/callback`,
+      resource: `${url}${path}`,
+    },
     scopes: [...scopes],
   };
 }
@@ -57,6 +68,7 @@ export interface Place {
 export interface Running extends Place {
   people: Settings;
   models: Models;
+  organization?: string;
 }
 
 export const accessService = (
@@ -67,7 +79,12 @@ export const accessService = (
   command: process.execPath,
   args: [sdkFolder(sdks, "access", "targets/node/dist/main.js")],
   env: {
-    ...{ PORT: String(port), APP_ORIGIN: url, DATA_DIR: data, OWNER_KEY: keys.ownerKey },
+    ...{
+      PORT: String(port),
+      APP_ORIGIN: url,
+      DATA_DIR: data,
+      OWNER_KEY: keys.ownerKey,
+    },
     MASTER_KEY: Buffer.from(keys.masterKey, "hex").toString("base64"),
   },
   health: `${url}/readyz`,
@@ -75,16 +92,64 @@ export const accessService = (
 
 /** Brain and Memory use a small model to sort what they are given. */
 const small = (key: string | undefined, setting: string) =>
-  key ? { ANTHROPIC_API_KEY: key, [setting]: "anthropic/claude-haiku-5-5" } : {};
+  key
+    ? { ANTHROPIC_API_KEY: key, [setting]: "anthropic/claude-haiku-5-5" }
+    : {};
 
-export const services: Record<Exclude<ProductId, "office" | "harness">, (at: Running) => Service> = {
+export const services: Record<
+  Exclude<ProductId, "office" | "harness">,
+  (at: Running) => Service
+> = {
+  video: ({ sdks, url, port, data, people }) => ({
+    name: "video",
+    command: process.execPath,
+    args: [sdkFolder(sdks, "video", "src/main.ts")],
+    env: {
+      ...people,
+      PORT: String(port),
+      ORIGIN: url,
+      DATABASE: join(data, "video.sqlite"),
+    },
+    health: `http://127.0.0.1:${port}/healthz`,
+  }),
+  kanban: ({ sdks, url, port, data, people }) => ({
+    name: "kanban",
+    command: process.execPath,
+    args: [sdkFolder(sdks, "kanban", "dist/server.js")],
+    env: {
+      ...people,
+      PORT: String(port),
+      ORIGIN: url,
+      KANBAN_MANAGED: "1",
+      KANBAN_DB: join(data, "kanban.sqlite"),
+    },
+    health: `http://127.0.0.1:${port}/`,
+  }),
+  crm: ({ sdks, url, port, data, people, organization }) => ({
+    name: "crm",
+    command: process.execPath,
+    args: [sdkFolder(sdks, "crm", "dist/src/server.js")],
+    env: {
+      ...people,
+      PORT: String(port),
+      CRM_ORIGIN: url,
+      CRM_ACCESS_ORGANIZATION: organization,
+      CRM_DB: join(data, "crm.sqlite"),
+    },
+    health: `http://127.0.0.1:${port}/health`,
+  }),
   sites: ({ sdks, url, port, data, people }) => ({
     name: "sites",
     command: process.execPath,
     args: [sdkFolder(sdks, "sites", "targets/node/dist/main.js")],
     env: {
       ...people,
-      ...{ PORT: String(port), APP_ORIGIN: url, SITES_HOST: new URL(url).host, DATA_DIR: data },
+      ...{
+        PORT: String(port),
+        APP_ORIGIN: url,
+        SITES_HOST: new URL(url).host,
+        DATA_DIR: data,
+      },
     },
     health: `http://127.0.0.1:${port}/healthz`,
   }),
@@ -96,7 +161,11 @@ export const services: Record<Exclude<ProductId, "office" | "harness">, (at: Run
     args: [sdkFolder(sdks, "brain", "dist/cli.js"), "serve"],
     env: {
       ...people,
-      ...{ PORT: String(port), AGENT_BRAIN_HOME: data, AGENT_BRAIN_ORIGIN: url },
+      ...{
+        PORT: String(port),
+        AGENT_BRAIN_HOME: data,
+        AGENT_BRAIN_ORIGIN: url,
+      },
       ...small(models.anthropic, "AGENT_BRAIN_LLM"),
     },
     health: `http://127.0.0.1:${port}/healthz`,
@@ -107,7 +176,11 @@ export const services: Record<Exclude<ProductId, "office" | "harness">, (at: Run
     args: [sdkFolder(sdks, "memory", "dist/cli.js"), "serve"],
     env: {
       ...people,
-      ...{ PORT: String(port), AGENT_MEMORY_HOME: data, AGENT_MEMORY_ORIGIN: url },
+      ...{
+        PORT: String(port),
+        AGENT_MEMORY_HOME: data,
+        AGENT_MEMORY_ORIGIN: url,
+      },
       ...small(models.anthropic, "AGENT_MEMORY_LLM"),
     },
     health: `http://127.0.0.1:${port}/healthz`,
@@ -132,7 +205,11 @@ const standalone = (
 
 export const officeService = (
   { sdks, url, port, data, people }: Running,
-  { bun, database, password }: { bun: string; database: string; password: string },
+  {
+    bun,
+    database,
+    password,
+  }: { bun: string; database: string; password: string },
 ): Service => ({
   name: "office",
   command: bun,
@@ -140,7 +217,11 @@ export const officeService = (
   cwd: sdkFolder(sdks, "office"),
   env: {
     ...people,
-    ...{ OFFICE_ADDRESS: url, OFFICE_PORT: String(port), OFFICE_FILES: join(data, "files") },
+    ...{
+      OFFICE_ADDRESS: url,
+      OFFICE_PORT: String(port),
+      OFFICE_FILES: join(data, "files"),
+    },
     ...{ OFFICE_DATABASE: database, OFFICE_DATABASE_PASSWORD: password },
   },
   health: `http://127.0.0.1:${port}/`,
@@ -149,7 +230,11 @@ export const officeService = (
 /** The server, and the example chat in front of it, which is what people open. */
 export function harnessServices(
   { sdks, url, port, data, people, models }: Running,
-  { masterKey, trusted }: { masterKey: string; trusted: readonly string[] },
+  {
+    masterKey,
+    trusted,
+    kit,
+  }: { masterKey: string; trusted: readonly string[]; kit?: string },
 ): [Service, Service] {
   const chat = sdkFolder(sdks, "harness", "examples/chat");
   return [
@@ -162,6 +247,7 @@ export function harnessServices(
         ...people,
         ...{ PORT: String(port), ORIGIN: url, HARNESS_DATA_DIR: data },
         HARNESS_MASTER_KEY: masterKey,
+        KIT_MCP: kit,
         // It reaches only public addresses otherwise, and leaves the others out without a word.
         HARNESS_TRUSTED_HOSTS: trusted.join(","),
         HARNESS_SHARED_ANTHROPIC_KEY: models.anthropic,
@@ -192,7 +278,12 @@ export function startDocParser(
       "docker",
       [
         ...["compose", "--project-name", project],
-        ...["--file", sdkFolder(sdks, "doc-parser", "compose.yaml"), "up", "--detach"],
+        ...[
+          "--file",
+          sdkFolder(sdks, "doc-parser", "compose.yaml"),
+          "up",
+          "--detach",
+        ],
       ],
       { env: { ...process.env, DOC_PARSER_KEY: key, PORT: String(port) } },
     );
@@ -204,7 +295,11 @@ export function startDocParser(
     process.once("exit", () => child.kill());
     child.once("error", () => done("Docker is not installed."));
     child.once("exit", (code) =>
-      done(code === 0 ? null : (said.trim().split("\n").at(-1) ?? "Docker is not running.")),
+      done(
+        code === 0
+          ? null
+          : (said.trim().split("\n").at(-1) ?? "Docker is not running."),
+      ),
     );
   });
 }

@@ -1,6 +1,6 @@
 # Agent Kit Demo
 
-An AI workspace that you run yourself: a chat with Claude, GPT or Gemini, and the products it works in. Everything in it is one of nine open-source SDKs, and each can be plugged in, taken out, or used alone.
+An AI workspace that you run yourself: a chat with Claude, GPT or Gemini, and the products it works in. It combines several open-source SDKs, and each can be plugged in, taken out, or used alone.
 
 [![Can we ship tomorrow? Watch the 56-second Agent Kit demo](https://raw.githubusercontent.com/levanify/agent-kit-docs/main/public/film-link.jpg)](https://levanify.github.io/agent-kit-docs/#film)
 
@@ -22,7 +22,7 @@ It asks a few questions, starts the products you want and connects your app. [Mo
 
 ## Run the demo
 
-You need Node 22.19 or later, pnpm 10, Git, tar and Docker, with about 8 GB of free memory. No AI key is needed, except for the chat and the last step.
+You need Node 24.15 or later, pnpm 10, Git, tar and Docker, with about 8 GB of free memory. No AI key is needed, except for the chat and the last step.
 
 ```sh
 git clone https://github.com/levanify/agent-kit-demo-app.git
@@ -37,11 +37,17 @@ Open http://localhost:5200, choose **I run this server**, and paste the owner ke
 
 For the chat, save a key for Claude, GPT or Gemini under **Your kit**. To pay for everybody, put it in `.env`: `.env.example` shows how.
 
+## Choose the products
+
+Set `DEMO_PRODUCTS=tables` to exercise a single product. A comma-separated list such as `tables,kanban,brain` starts a selected set. The default uses the public products. For all products including private CRM, export `DEMO_PRODUCTS=all` before both setup and startup with an account authorized to clone CRM. The CRM submodule is skipped during normal public setup.
+
+The tour and managed Harness chat both connect through Agent Kit MCP. Use the same organization in Access and the demo. The local gateway runs on port 5222 by default. Authorize Kit once per client and organization. Memory is optional. The Sites step stops at preview. After an interrupted write, review the product history if the outcome is unknown.
+
 ## SDK versions
 
-This checkout uses the published GitHub tags for all nine SDKs. [Release list and upgrade notes](https://levanify.github.io/agent-kit-docs/project/releases). The submodules and the standalone installer pin the same commits. Run `pnpm check:releases` with the GitHub CLI to check for newer published tags, including prereleases.
+This checkout uses pinned commits for the gateway and SDKs. [Release list and upgrade notes](https://levanify.github.io/agent-kit-docs/project/releases). The submodules and the standalone installer pin the same commits. Run `pnpm check:releases` with the GitHub CLI to check for newer published tags, including prereleases.
 
-Office beta 8 includes a Rust engine for workbooks with at least 1,000 formulas. Setup verifies the official server archive and extracts only the engine. A Rust toolchain is unnecessary. Export files from older published Office betas before using a fresh database. File export does not preserve history or sharing.
+Office includes a Rust engine for workbooks with at least 1,000 formulas. Setup verifies the official server archive and extracts only the engine. A Rust toolchain is unnecessary. Export files from older published Office betas before using a fresh database. File export does not preserve history or sharing.
 
 ## What each SDK does here
 
@@ -53,8 +59,11 @@ Office beta 8 includes a Rust engine for workbooks with at least 1,000 formulas.
 | [Tables](https://github.com/levanify/agent-tables-sdk) | Keeps its figures as records, beside the diligence tasks |
 | [Office](https://github.com/levanify/agent-office-sdk) | Builds a model with live formulas from those records |
 | [Whiteboard](https://github.com/levanify/agent-whiteboard-sdk) | Draws the path to the investment committee |
-| [Sites](https://github.com/levanify/agent-sites-sdk) | Publishes the case for the committee |
-| [Memory](https://github.com/levanify/agent-memory-sdk) | Remembers how you like your answers |
+| [Sites](https://github.com/levanify/agent-sites-sdk) | Prepares a draft and preview for review |
+| [Memory](https://github.com/levanify/agent-memory-sdk) | Recalls personal preferences when explicitly authorized |
+| [Kanban](https://github.com/levanify/agent-kanban-sdk) | Creates a diligence task with links checked against the viewer's rights |
+| [Video](https://github.com/levanify/agent-video-sdk) | Creates and reopens a review project |
+| CRM (restricted) | Creates a company and deal in an explicitly bound workspace |
 | [Harness](https://github.com/levanify/agent-harness-sdk) | Runs the chat, with Claude, GPT or Gemini |
 
 ## What we learned

@@ -25,3 +25,16 @@
 [submodule "sdks/agent-whiteboard-sdk"]
 	path = sdks/agent-whiteboard-sdk
 	url = https://github.com/levanify/agent-whiteboard-sdk.git
+[submodule "sdks/agent-crm-sdk"]
+	path = sdks/agent-crm-sdk
+	update = none
+	url = https://github.com/levanify/agent-crm-sdk.git
+[submodule "sdks/agent-kanban-sdk"]
+	path = sdks/agent-kanban-sdk
+	url = https://github.com/levanify/agent-kanban-sdk.git
+[submodule "sdks/agent-video-sdk"]
+	path = sdks/agent-video-sdk
+	url = https://github.com/levanify/agent-video-sdk.git
+[submodule "sdks/agent-kit"]
+	path = sdks/agent-kit
+	url = https://github.com/levanify/agent-kit.git
