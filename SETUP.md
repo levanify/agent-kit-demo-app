@@ -2,7 +2,7 @@
 
 You are an AI agent, and somebody asked you to set up Agent Kit for them. Follow this from top to bottom. A setup program does most of the work. Your part is to ask what they want, run it, and connect their app.
 
-Agent Kit is nine open-source products that people and agents work in together. One of them, Agent Access, signs people in to all the others.
+Agent Kit connects selected products over MCP. Access handles identity and consent. Each client authorizes once for the selected organization. Personal Memory needs explicit consent.
 
 | Id | For |
 | --- | --- |
@@ -12,6 +12,9 @@ Agent Kit is nine open-source products that people and agents work in together. 
 | `sites` | small websites with their own data |
 | `brain` | what a team knows, with sources |
 | `memory` | what agents should remember about each person |
+| `kanban` | projects, tasks and links to other products |
+| `video` | video projects and review timelines |
+| `crm` | customer records and deals. Requires repository access and explicit workspace membership |
 | `harness` | a chat with Claude, GPT or Gemini that can use the others |
 | `doc-parser` | turns PDFs, scans and Office files into text. Needs Docker, 8 GB of memory and several gigabytes of downloads |
 
@@ -33,7 +36,7 @@ Look at the project first, so that you only ask what you cannot find out. Then a
 4. Whether it should run on this computer or connect products on a server. If they do not know: this computer.
 5. If there is an app in this folder: whether to connect it, so that people sign in to it with the same account.
 
-They need Node 22.19 or later, pnpm 10 and Git, on macOS, Linux or WSL. The program says if something is missing.
+They need Node 24.15 or later, pnpm 10 and Git, on macOS, Linux or WSL. The program says if something is missing.
 
 ## 2. Get the setup program
 
@@ -77,7 +80,7 @@ Run it again at any time. It changes only what differs:
 
 ## 3b. Or connect products on a server
 
-Agent Access must run there already: `../agent-kit-docs/integrate/deploy.md`. The person puts its owner key in the variable `AGENT_ACCESS_OWNER_KEY` where you run commands. Then:
+Agent Access must run there already: `../agent-kit-docs/integrate/deploy.md`. The person puts its owner key in the variable `AGENT_ACCESS_OWNER_KEY` where you run commands. For one managed endpoint, set `KIT_ORIGIN` to the public HTTPS origin of Agent Kit. Omitting this setting in server mode registers products for direct connections.
 
 ```sh
 pnpm --dir ../agent-kit-demo-app run kit "$(cd .. && pwd)/agent-kit" \
@@ -86,7 +89,9 @@ pnpm --dir ../agent-kit-demo-app run kit "$(cd .. && pwd)/agent-kit" \
   --addresses tables=https://tables.example.com,brain=https://brain.example.com
 ```
 
-It starts nothing. It writes `settings/<product>.env` for each product, to be put on the server beside that product.
+The command writes `settings/<product>.env` for each product. Deploy each file to the corresponding server and keep it private. In managed mode, apply `settings/access-policy.env` to Access and `settings/kit.env` to the gateway. Check existing organization grants before replacing a shared policy. Reload Access first. Each client uses `$KIT_ORIGIN/mcp`. Verify discovery and a read as the intended user before enabling writes. The command does not start the servers.
+
+Keep `.agent-kit` and the gateway reference key in a secure backup. Removing the original key during a rotation invalidates existing cross-product links. A task link grants no right to read the target.
 
 ## 4. Connect their app
 

@@ -1,4 +1,9 @@
-import type { ApiKey, Product, SavedConnection, SavedKey } from "@levanify/harness-client";
+import type {
+  ApiKey,
+  Product,
+  SavedConnection,
+  SavedKey,
+} from "@levanify/harness-client";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import type { Health, Me, ProductId, Step } from "./api.ts";
 import { client } from "./client.ts";
@@ -12,12 +17,22 @@ const adds: Record<Step, string> = {
   whiteboard: "Boards to draw on together, and diagrams",
   sites: "Small websites with their own data",
   brain: "What your company knows, with sources",
+  video: "Timelines, comments and renders",
+  crm: "Accounts, deals and follow-ups",
+  kanban: "Projects and tasks",
   memory: "What agents remember about you",
   access: "Signs people in, and decides what agents may do",
   harness: "Runs this chat, with Claude, GPT or Gemini",
   "doc-parser": "Reads the files that you add to a message",
 };
-const products: ProductId[] = ["tables", "office", "whiteboard", "sites", "brain", "memory"];
+const products: ProductId[] = [
+  "tables",
+  "office",
+  "whiteboard",
+  "sites",
+  "brain",
+  "memory",
+];
 const engine: Step[] = ["harness", "access", "doc-parser"];
 const labs = [
   { type: "anthropic", name: "Claude", by: "Anthropic" },
@@ -36,10 +51,14 @@ export function Kit(props: {
   onChanged(): Promise<void>;
   onOpen(product: ProductId): void;
 }) {
-  const { me, health, keys, plugs, unplugged, onPlug, onChanged, onOpen } = props;
+  const { me, health, keys, plugs, unplugged, onPlug, onChanged, onOpen } =
+    props;
   const [connections, setConnections] = useState<SavedConnection[]>([]);
   const [problem, setProblem] = useState<string>();
-  const load = useCallback(async () => setConnections(await client.connections()), []);
+  const load = useCallback(
+    async () => setConnections(await client.connections()),
+    [],
+  );
   const change = useCallback(
     async (work: () => Promise<unknown>) => {
       setProblem(undefined);
@@ -54,26 +73,19 @@ export function Kit(props: {
     },
     [load, onChanged],
   );
-  useEffect(() => void load().catch((error: Error) => setProblem(error.message)), [load]);
+  useEffect(
+    () => void load().catch((error: Error) => setProblem(error.message)),
+    [load],
+  );
 
   const isUp = (id: string) => health.find((one) => one.id === id)?.up ?? true;
   const saveKey = (event: FormEvent<HTMLFormElement>, type: ApiKey["type"]) => {
     event.preventDefault();
     const form = event.currentTarget;
     const apiKey = String(new FormData(form).get("key"));
-    void change(() => client.putKey({ type, apiKey } as ApiKey)).then((saved) => saved && form.reset());
-  };
-  const saveConnection = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const token = String(data.get("token")).trim();
-    void change(() =>
-      client.putConnection(String(data.get("name")), {
-        url: String(data.get("url")),
-        ...(token && { headers: { Authorization: `Bearer ${token}` } }),
-      }),
-    ).then((saved) => saved && form.reset());
+    void change(() => client.putKey({ type, apiKey } as ApiKey)).then(
+      (saved) => saved && form.reset(),
+    );
   };
 
   return (
@@ -81,8 +93,8 @@ export function Kit(props: {
       <header>
         <h1>Your kit</h1>
         <p>
-          This platform is nine open-source SDKs, plugged together. Take one out, put your own in, or use any
-          of them alone in your app.
+          Choose the products to connect through Agent Kit. You can also install
+          each SDK independently.
         </p>
       </header>
       {problem && (
@@ -91,12 +103,30 @@ export function Kit(props: {
         </p>
       )}
 
-      <h2>Products in new chats</h2>
+      <h2>Agent Kit in new chats</h2>
+      <p>
+        One connection for this organization. Select products and review
+        personal Memory separately in Access.
+      </p>
+      {me.kit.allowPage && (
+        <a href={me.kit.allowPage} className="button">
+          {me.kit.allowed ? "Review permissions" : "Connect Agent Kit"}
+        </a>
+      )}
+      {me.kit.allowed && (
+        <button
+          type="button"
+          aria-pressed={!unplugged.includes("agent-kit")}
+          onClick={() => onPlug("agent-kit", unplugged.includes("agent-kit"))}
+        >
+          {unplugged.includes("agent-kit")
+            ? "Enable in new chats"
+            : "Disable in new chats"}
+        </button>
+      )}
       <ul className="plugs">
-        {products.map((id) => {
-          const mine = me.products.find((one) => one.id === id);
-          const known = plugs.find(({ url }) => mine && url.startsWith(mine.url));
-          const isOn = known?.allowed != null && !unplugged.includes(known.name);
+        {me.products.map(({ id, allowed }) => {
+          const isOn = allowed !== null && !unplugged.includes("agent-kit");
           return (
             <li key={id} data-sdk={id} data-on={isOn}>
               <Sign of={id} />
@@ -104,23 +134,13 @@ export function Kit(props: {
                 <h3>{names[id]}</h3>
                 <p>{adds[id]}</p>
               </div>
-              {known && !known.allowed ? (
-                <a className="button" href={known.page}>
-                  Allow
-                </a>
-              ) : (
+              <small>{isOn ? "Connected" : "Unavailable in chat"}</small>
+              <p className="links">
                 <button
                   type="button"
-                  className="switch"
-                  role="switch"
-                  aria-checked={isOn}
-                  aria-label={`${names[id]} in new chats`}
-                  disabled={!known}
-                  onClick={() => known && onPlug(known.name, !isOn)}
-                />
-              )}
-              <p className="links">
-                <button type="button" className="plain" onClick={() => onOpen(id)}>
+                  className="plain"
+                  onClick={() => onOpen(id)}
+                >
                   Open
                 </button>
                 <Links id={id} />
@@ -149,7 +169,10 @@ export function Kit(props: {
       </ul>
 
       <h2>Models</h2>
-      <p>Bring your own keys, and change the model in the middle of a chat. Keys are encrypted, and never shown again.</p>
+      <p>
+        Bring your own keys, and change the model in the middle of a chat. Keys
+        are encrypted, and never shown again.
+      </p>
       <ul className="labs">
         {labs.map(({ type, name, by }) => {
           const saved = keys.find((key) => key.type === type);
@@ -162,7 +185,11 @@ export function Kit(props: {
               {saved ? (
                 <p>
                   Your key ends in {saved.hint}{" "}
-                  <button type="button" className="plain" onClick={() => change(() => client.removeKey(type))}>
+                  <button
+                    type="button"
+                    className="plain"
+                    onClick={() => change(() => client.removeKey(type))}
+                  >
                     Remove
                   </button>
                 </p>
@@ -170,7 +197,14 @@ export function Kit(props: {
                 <>
                   {isShared && <p>Ready, with the key of this server</p>}
                   <form onSubmit={(event) => saveKey(event, type)}>
-                    <input name="key" type="password" autoComplete="off" required aria-label={`Key for ${name}`} placeholder={isShared ? "Use my own key" : "API key"} />
+                    <input
+                      name="key"
+                      type="password"
+                      autoComplete="off"
+                      required
+                      aria-label={`Key for ${name}`}
+                      placeholder={isShared ? "Use my own key" : "API key"}
+                    />
                     <button type="submit">Save</button>
                   </form>
                 </>
@@ -180,27 +214,15 @@ export function Kit(props: {
         })}
       </ul>
 
-      <h2>Plug in anything else</h2>
-      <p>Any MCP server works in the same chats, whichever model you choose.</p>
-      <ul className="own">
-        {connections.map(({ name, url }) => (
-          <li key={name}>
-            <b>{name}</b>
-            <span>{url}</span>
-            <button type="button" className="plain" onClick={() => change(() => client.removeConnection(name))}>
-              Remove
-            </button>
-          </li>
-        ))}
-      </ul>
-      <form className="connect" onSubmit={saveConnection}>
-        <input name="name" required pattern="[a-z0-9\-]+" title="Small letters, digits and dashes" aria-label="Name" placeholder="name" />
-        <input name="url" type="url" required aria-label="Address" placeholder="https://example.com/mcp" />
-        <input name="token" type="password" autoComplete="off" aria-label="Token" placeholder="Token, if it needs one" />
-        <button type="submit" className="main">
-          Plug in
-        </button>
-      </form>
+      <h2>Managed connections</h2>
+      <p>
+        New chats use the Agent Kit endpoint. Earlier chats retain their
+        original connection choices. Start a new chat to use the managed
+        connection.
+      </p>
+      {connections.length > 0 && (
+        <p>Saved personal connections are inactive in this workspace.</p>
+      )}
     </div>
   );
 }
@@ -210,7 +232,11 @@ const Links = ({ id }: { id: Step }) => (
     <a href={`${docs}/sdks/${id}`} target="_blank" rel="noreferrer">
       Guide
     </a>
-    <a href={`https://github.com/levanify/agent-${id}-sdk`} target="_blank" rel="noreferrer">
+    <a
+      href={`https://github.com/levanify/agent-${id}-sdk`}
+      target="_blank"
+      rel="noreferrer"
+    >
       Source
     </a>
   </>

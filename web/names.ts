@@ -8,6 +8,9 @@ export const names: Record<Step, string> = {
   office: "Office",
   whiteboard: "Whiteboard",
   sites: "Sites",
+  video: "Video",
+  crm: "CRM",
+  kanban: "Kanban",
   memory: "Memory",
   harness: "Harness",
 };

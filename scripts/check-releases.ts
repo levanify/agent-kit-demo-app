@@ -6,13 +6,27 @@ const output = (cmd: string, ...args: string[]) =>
   execFileSync(cmd, args, { encoding: "utf8" }).trim();
 
 for (const [name, pin] of Object.entries(COMMITS)) {
-  const repo = `levanify/agent-${name}-sdk`;
-  const path = `sdks/agent-${name}-sdk`;
-  const tag = output("gh", "api", `repos/${repo}/releases?per_page=100`,
-    "--jq", "map(select(.draft == false)) | max_by(.published_at).tag_name");
-  if (!tag || tag === "null") throw new Error(`No published release for ${repo}`);
+  const repo =
+    name === "kit" ? "levanify/agent-kit" : `levanify/agent-${name}-sdk`;
+  const path = name === "kit" ? "sdks/agent-kit" : `sdks/agent-${name}-sdk`;
+  const tag = output(
+    "gh",
+    "api",
+    `repos/${repo}/releases?per_page=100`,
+    "--jq",
+    "map(select(.draft == false)) | max_by(.published_at).tag_name",
+  );
+  if (!tag || tag === "null")
+    throw new Error(`No published release for ${repo}`);
   const ref = "refs/tags/" + tag;
-  const lines = output("git", "ls-remote", "--exit-code", "https://github.com/" + repo + ".git", ref, ref + "^{}");
+  const lines = output(
+    "git",
+    "ls-remote",
+    "--exit-code",
+    "https://github.com/" + repo + ".git",
+    ref,
+    ref + "^{}",
+  );
   const commit = lines.split("\n").at(-1)?.split("\t")[0];
   const submodule = output("git", "rev-parse", ":" + path);
   const ok = pin === commit && submodule === commit;

@@ -5,8 +5,8 @@ import { join } from "node:path";
 
 // Building the app from source skips the large-workbook engine. Use the matching
 // official binary so neither the demo nor the standalone installer needs Rust.
-const release = "https://github.com/levanify/agent-office-sdk/releases/download/v0.1.0-beta.8/office-server-0.1.7.tgz";
-const archiveHash = "2543fcb49c4d4ddfc5c122e2e882c68f52ddf49c43a3df56900d2eda195c143f";
+const release = "https://github.com/levanify/agent-office-sdk/releases/download/v0.1.0-beta.11/office-server-0.1.10.tgz";
+const archiveHash = "1413ea91041970e15c1d127be539041d739fff1b9f6f74f6ca63a89b33508080";
 const engineHash = "5e4ad78889fc2bc1b475da89cf91c0e7363d546953276fbcd0f584239fd48f2b";
 const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 

@@ -1,4 +1,9 @@
-import type { ClientConversation, Model, Product, SavedKey } from "@levanify/harness-client";
+import type {
+  ClientConversation,
+  Model,
+  Product,
+  SavedKey,
+} from "@levanify/harness-client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, type Health, type Me, type ProductId } from "./api.ts";
 import { Chat } from "./Chat.tsx";
@@ -13,13 +18,27 @@ export interface Goal {
   path: string;
 }
 type Page = "chat" | "tour" | "kit";
-const order: ProductId[] = ["tables", "office", "whiteboard", "sites", "brain", "memory"];
+const order: ProductId[] = [
+  "tables",
+  "office",
+  "whiteboard",
+  "sites",
+  "brain",
+  "memory",
+];
 /** Which keys can pay for the models of a lab. */
-const keysFor = { claude: ["anthropic", "bedrock"], codex: ["openai"], antigravity: ["gemini"] };
+const keysFor = {
+  claude: ["anthropic", "bedrock"],
+  codex: ["openai"],
+  antigravity: ["gemini"],
+};
 
 const read = () => {
   const [page, id] = location.hash.slice(1).split("/");
-  return { page: (page === "tour" || page === "kit" ? page : "chat") as Page, id: page === "chat" ? id : undefined };
+  return {
+    page: (page === "tour" || page === "kit" ? page : "chat") as Page,
+    id: page === "chat" ? id : undefined,
+  };
 };
 
 export function App() {
@@ -31,16 +50,29 @@ export function App() {
   const [keys, setKeys] = useState<SavedKey[]>([]);
   /** As Harness knows them, with the names that a conversation connects them by. */
   const [plugs, setPlugs] = useState<Product[]>([]);
-  const [unplugged, setUnplugged] = useState<string[]>(() => JSON.parse(localStorage.getItem("unplugged") ?? "[]"));
+  const [unplugged, setUnplugged] = useState<string[]>(["agent-kit"]);
   /** A product has a frame from its first visit on, so that nothing in it is lost. */
-  const [frames, setFrames] = useState<Partial<Record<ProductId, { path: string; visit: number }>>>({});
+  const [frames, setFrames] = useState<
+    Partial<Record<ProductId, { path: string; visit: number }>>
+  >({});
   const [shown, setShown] = useState<ProductId>();
   const [menuOpen, setMenuOpen] = useState(false);
   const [problem, setProblem] = useState<string>();
 
   useEffect(() => {
     const look = () =>
-      Promise.all([api<Me>("/me").then(setMe), api<Health[]>("/health").then(setHealth)]).then(
+      Promise.all([
+        api<Me>("/me").then((user) => {
+          setMe(user);
+          const legacy = localStorage.getItem("unplugged");
+          const key = "kit-disabled:" + user.person.id;
+          const disabled = localStorage.getItem(key);
+          setUnplugged(
+            (disabled ?? legacy ?? "[]") === "[]" ? [] : ["agent-kit"],
+          );
+        }),
+        api<Health[]>("/health").then(setHealth),
+      ]).then(
         () => setProblem(undefined),
         (error: Error) => setProblem(error.message),
       );
@@ -68,10 +100,14 @@ export function App() {
     setModels(offer.models);
     setKeys(saved);
     // In the order of the menu.
-    const at = ({ label }: Product) => order.indexOf(label.toLowerCase() as ProductId);
+    const at = ({ label }: Product) =>
+      order.indexOf(label.toLowerCase() as ProductId);
     setPlugs(products.toSorted((a, b) => at(a) - at(b)));
   }, []);
-  useEffect(() => void refresh().catch((error: Error) => setProblem(error.message)), [refresh]);
+  useEffect(
+    () => void refresh().catch((error: Error) => setProblem(error.message)),
+    [refresh],
+  );
 
   const go = useCallback((page: Page, id?: string) => {
     if (matchMedia("(max-width: 1180px)").matches) setShown(undefined);
@@ -84,20 +120,35 @@ export function App() {
     setFrames((all) => {
       const now = all[product];
       if (now && (path === undefined || path === now.path)) return all;
-      return { ...all, [product]: { path: path ?? "/", visit: (now?.visit ?? 0) + 1 } };
+      return {
+        ...all,
+        [product]: { path: path ?? "/", visit: (now?.visit ?? 0) + 1 },
+      };
     });
   }, []);
   const plug = (name: string, on: boolean) => {
-    const next = on ? unplugged.filter((one) => one !== name) : [...unplugged, name];
-    localStorage.setItem("unplugged", JSON.stringify(next));
+    const next = on
+      ? unplugged.filter((one) => one !== name)
+      : [...unplugged, name];
+    if (me)
+      localStorage.setItem(
+        "kit-disabled:" + me.person.id,
+        JSON.stringify(next),
+      );
     setUnplugged(next);
   };
   const usable = useMemo(() => {
-    const types = new Set<string>([...(me?.sharedKeys ?? []), ...keys.map(({ type }) => type)]);
-    return models.filter(({ harness }) => keysFor[harness].some((type) => types.has(type)));
+    const types = new Set<string>([
+      ...(me?.sharedKeys ?? []),
+      ...keys.map(({ type }) => type),
+    ]);
+    return models.filter(({ harness }) =>
+      keysFor[harness].some((type) => types.has(type)),
+    );
   }, [me, keys, models]);
 
-  if (!me) return <p className="starting">{problem ?? <Sign of="harness" />}</p>;
+  if (!me)
+    return <p className="starting">{problem ?? <Sign of="harness" />}</p>;
   const isUp = (id: string) => health.find((one) => one.id === id)?.up ?? true;
   const remove = async (id: string, title: string) => {
     if (!confirm(`Delete "${title}"? It cannot be brought back.`)) return;
@@ -107,13 +158,25 @@ export function App() {
   };
 
   return (
-    <div className="app" onKeyDown={(event) => {
-      if (event.key === "Escape" && menuOpen) {
-        setMenuOpen(false);
-        document.querySelector<HTMLButtonElement>(".menu")?.focus();
-      }
-    }} data-workspace={shown !== undefined} data-menu={menuOpen}>
-      {menuOpen && <button className="shade" type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} />}
+    <div
+      className="app"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && menuOpen) {
+          setMenuOpen(false);
+          document.querySelector<HTMLButtonElement>(".menu")?.focus();
+        }
+      }}
+      data-workspace={shown !== undefined}
+      data-menu={menuOpen}
+    >
+      {menuOpen && (
+        <button
+          className="shade"
+          type="button"
+          aria-label="Close menu"
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
       <nav aria-label="Agent Kit">
         <p className="brand">
           <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -125,15 +188,28 @@ export function App() {
         <button type="button" className="new" onClick={() => go("chat")}>
           <Icon of="new" /> New chat
         </button>
-        <button type="button" aria-current={place.page === "tour" ? "page" : undefined} onClick={() => go("tour")}>
+        <button
+          type="button"
+          aria-current={place.page === "tour" ? "page" : undefined}
+          onClick={() => go("tour")}
+        >
           <Icon of="tour" /> Take the tour
         </button>
-        <button type="button" aria-current={place.page === "kit" ? "page" : undefined} onClick={() => go("kit")}>
+        <button
+          type="button"
+          aria-current={place.page === "kit" ? "page" : undefined}
+          onClick={() => go("kit")}
+        >
           <Icon of="kit" /> Your kit
         </button>
         <h2>Products</h2>
-        {order.map((id) => (
-          <button key={id} type="button" aria-pressed={shown === id} onClick={() => visit(id)}>
+        {me.products.map(({ id }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={shown === id}
+            onClick={() => visit(id)}
+          >
             <Sign of={id} />
             {me.products.find((one) => one.id === id)?.name}
             {!isUp(id) && <em>Not running</em>}
@@ -143,18 +219,31 @@ export function App() {
         <ul className="chats">
           {conversations.map(({ id, title }) => (
             <li key={id}>
-              <button type="button" aria-current={place.id === id ? "page" : undefined} onClick={() => go("chat", id)}>
+              <button
+                type="button"
+                aria-current={place.id === id ? "page" : undefined}
+                onClick={() => go("chat", id)}
+              >
                 <span>{title || "Untitled"}</span>
               </button>
-              <button type="button" className="bare" aria-label={`Delete ${title || "this chat"}`} onClick={() => remove(id, title || "Untitled")}>
+              <button
+                type="button"
+                className="bare"
+                aria-label={`Delete ${title || "this chat"}`}
+                onClick={() => remove(id, title || "Untitled")}
+              >
                 <Icon of="bin" />
               </button>
             </li>
           ))}
-          {conversations.length === 0 && <li className="none">Your chats will be here.</li>}
+          {conversations.length === 0 && (
+            <li className="none">Your chats will be here.</li>
+          )}
         </ul>
         <div className="person">
-          <span className="avatar">{me.person.name.replace(/(\w)\w*\s*/g, "$1").slice(0, 2)}</span>
+          <span className="avatar">
+            {me.person.name.replace(/(\w)\w*\s*/g, "$1").slice(0, 2)}
+          </span>
           <p>
             <b>{me.person.name}</b>
             <a href={me.accessUrl} target="_blank" rel="noreferrer">
@@ -170,10 +259,19 @@ export function App() {
       </nav>
 
       <main>
-        <button type="button" className="bare menu" aria-label="Menu" aria-expanded={menuOpen} onClick={() => {
-          setMenuOpen(!menuOpen);
-          if (!menuOpen) requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("nav .new")?.focus());
-        }}>
+        <button
+          type="button"
+          className="bare menu"
+          aria-label="Menu"
+          aria-expanded={menuOpen}
+          onClick={() => {
+            setMenuOpen(!menuOpen);
+            if (!menuOpen)
+              requestAnimationFrame(() =>
+                document.querySelector<HTMLButtonElement>("nav .new")?.focus(),
+              );
+          }}
+        >
           <Icon of="menu" />
         </button>
         {problem && (
@@ -213,10 +311,20 @@ export function App() {
         )}
         {/* Stays, so that it goes on while somebody looks elsewhere. */}
         <div className="pane" hidden={place.page !== "tour"}>
-          <Story parserUp={isUp("doc-parser")} onOpen={({ product, path }) => visit(product, path)} onKeys={() => go("kit")} />
+          <Story
+            parserUp={isUp("doc-parser")}
+            onOpen={({ product, path }) => visit(product, path)}
+            onKeys={() => go("kit")}
+          />
         </div>
       </main>
-      <Workspace products={me.products} frames={frames} shown={shown} onShow={visit} onClose={() => setShown(undefined)} />
+      <Workspace
+        products={me.products}
+        frames={frames}
+        shown={shown}
+        onShow={visit}
+        onClose={() => setShown(undefined)}
+      />
     </div>
   );
 }

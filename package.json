@@ -1,12 +1,12 @@
 {
   "name": "agent-kit-demo-app",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
   "license": "Apache-2.0",
   "packageManager": "pnpm@10.28.0",
   "engines": {
-    "node": ">=22.19"
+    "node": ">=24.15"
   },
   "scripts": {
     "setup": "node scripts/setup.ts",
@@ -31,6 +31,7 @@
     "@levanify/harness-client": "link:sdks/agent-harness-sdk/packages/client",
     "@levanify/harness-core": "link:sdks/agent-harness-sdk/packages/core",
     "@levanify/harness-server": "link:sdks/agent-harness-sdk/packages/server",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "hono": "5.0.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",

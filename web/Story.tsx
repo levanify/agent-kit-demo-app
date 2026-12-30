@@ -13,7 +13,10 @@ const does: Record<Step, string> = {
   tables: "Keeps the figures and the diligence tasks as records.",
   office: "Builds the model from those records, with live formulas.",
   whiteboard: "Draws the path to the investment committee.",
-  sites: "Publishes the case as a private page for the committee.",
+  sites: "Prepares a draft for review without publishing.",
+  video: "Starts a video for review.",
+  crm: "Records a follow-up.",
+  kanban: "Links a task to the case.",
   memory: "Remembers how you like your figures.",
   harness: "Lets Claude, GPT or Gemini work in all of them.",
 };
@@ -23,10 +26,17 @@ const button: Partial<Record<Step, string>> = {
   office: "Open the model",
   whiteboard: "Open the board",
   sites: "Open Sites",
+  video: "Starts a video for review.",
+  crm: "Records a follow-up.",
+  kanban: "Links a task to the case.",
   memory: "Open Memory",
 };
 
-export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKeys(): void }) {
+export function Story(props: {
+  parserUp: boolean;
+  onOpen(goal: Goal): void;
+  onKeys(): void;
+}) {
   const { parserUp, onOpen, onKeys } = props;
   const [results, setResults] = useState<Partial<Record<Step, Result>>>({});
   const [running, setRunning] = useState<Step>();
@@ -53,7 +63,8 @@ export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKe
     const reveal = () => {
       const tab = rail.querySelector<HTMLElement>('[aria-pressed="true"]');
       if (tab && rail.scrollWidth > rail.clientWidth) {
-        const offset = tab.getBoundingClientRect().left - rail.getBoundingClientRect().left;
+        const offset =
+          tab.getBoundingClientRect().left - rail.getBoundingClientRect().left;
         rail.scrollLeft += offset - (rail.clientWidth - tab.clientWidth) / 2;
       }
     };
@@ -74,7 +85,8 @@ export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKe
         setRunning(undefined);
         if (result.status === "failed") break;
         // Most take a tenth of a second, and nobody would see what they made.
-        if (step !== wanted.at(-1)) await new Promise((ready) => setTimeout(ready, 1_300));
+        if (step !== wanted.at(-1))
+          await new Promise((ready) => setTimeout(ready, 1_300));
       }
     } catch (error) {
       setProblem((error as Error).message);
@@ -106,20 +118,30 @@ export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKe
     <div className="story">
       <header>
         <div>
-          <div className="eyebrow">Guided tour · {done} of {steps.length} steps processed</div>
+          <div className="eyebrow">
+            Guided tour · {done} of {steps.length} steps processed
+          </div>
           <h1>From report to investment case</h1>
           <p>
-            How far can earnings fall before Nordvik Marine breaches its loan terms?{" "}
+            How far can earnings fall before Nordvik Marine breaches its loan
+            terms?{" "}
             <a href="/api/sample.pdf" target="_blank" rel="noreferrer">
               View the annual report ↗
             </a>
           </p>
         </div>
-        <button type="button" className="main" disabled={isBusy} onClick={() => start(steps)}>
+        <button
+          type="button"
+          className="main"
+          disabled={isBusy}
+          onClick={() => start(steps)}
+        >
           {isBusy ? "Running…" : done > 0 ? "Run it again" : "Run the analysis"}
         </button>
       </header>
-      {!parserUp && <p>Doc Parser is not ready yet. The first start takes a few minutes.</p>}
+      {!parserUp && (
+        <p>Doc Parser is not ready yet. The first start takes a few minutes.</p>
+      )}
       {problem && (
         <p className="problem" role="alert">
           {problem}
@@ -128,13 +150,33 @@ export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKe
       <div className="desk">
         <ol className="steps" ref={list}>
           {steps.map((step) => {
-            const state = running === step ? "running" : (results[step]?.status ?? "waiting");
+            const state =
+              running === step
+                ? "running"
+                : (results[step]?.status ?? "waiting");
             return (
               <li key={step} data-step={step} data-state={state}>
-                <button type="button" aria-pressed={chosen === step} onClick={() => { follow.current = false; setChosen(step); }}>
+                <button
+                  type="button"
+                  aria-pressed={chosen === step}
+                  onClick={() => {
+                    follow.current = false;
+                    setChosen(step);
+                  }}
+                >
                   <Sign of={step} />
                   <span>{names[step]}</span>
-                  <small>{state === "done" ? `${((results[step]?.milliseconds ?? 0) / 1000).toFixed(1)} s` : state === "running" ? "Working" : state === "skipped" ? "Needs a key" : state === "failed" ? "Failed" : ""}</small>
+                  <small>
+                    {state === "done"
+                      ? `${((results[step]?.milliseconds ?? 0) / 1000).toFixed(1)} s`
+                      : state === "running"
+                        ? "Working"
+                        : state === "skipped"
+                          ? "Skipped"
+                          : state === "failed"
+                            ? "Failed"
+                            : ""}
+                  </small>
                 </button>
               </li>
             );
@@ -142,7 +184,9 @@ export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKe
         </ol>
         <section className="stage" aria-live="polite" data-of={chosen}>
           <header>
-            <div className="eyebrow">Step {steps.indexOf(chosen) + 1} / {steps.length}</div>
+            <div className="eyebrow">
+              Step {steps.indexOf(chosen) + 1} / {steps.length}
+            </div>
             <h2>{names[chosen]}</h2>
             <p>{does[chosen]}</p>
           </header>
@@ -155,16 +199,28 @@ export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKe
                 <h3>Nordvik Marine</h3>
                 <p>Annual report 2025</p>
                 <div className="cover" aria-hidden="true" />
-                <a href="/api/sample.pdf" target="_blank" rel="noreferrer">Read the report ↗</a>
+                <a href="/api/sample.pdf" target="_blank" rel="noreferrer">
+                  Read the report ↗
+                </a>
               </div>
             ) : (
               <p className="empty">
-                {result ? result.says : <span className="working">Working</span>}
+                {result ? (
+                  result.says
+                ) : (
+                  <span className="working">Working</span>
+                )}
               </p>
             )}
           </div>
           <footer>
-            {!result && <p>{isBusy ? "Analysis in progress…" : "Run the analysis, then select a step to inspect its results."}</p>}
+            {!result && (
+              <p>
+                {isBusy
+                  ? "Analysis in progress…"
+                  : "Run the analysis, then select a step to inspect its results."}
+              </p>
+            )}
             <ul className="checks">
               {result?.checks.map(({ says, ok }) => (
                 <li key={says} data-ok={ok}>
@@ -178,11 +234,15 @@ export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKe
             </ul>
             <div className="actions">
               {result && result.status !== "done" && (
-                <button type="button" disabled={isBusy} onClick={() => start([chosen])}>
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => start([chosen])}
+                >
                   Try this step again
                 </button>
               )}
-              {result?.status === "skipped" && (
+              {result?.status === "skipped" && chosen === "harness" && (
                 <button type="button" className="main" onClick={onKeys}>
                   Add a key
                 </button>
@@ -193,7 +253,11 @@ export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKe
                 </a>
               )}
               {open && (
-                <button type="button" className="main" onClick={() => onOpen(open)}>
+                <button
+                  type="button"
+                  className="main"
+                  onClick={() => onOpen(open)}
+                >
                   {button[chosen]}
                 </button>
               )}

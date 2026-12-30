@@ -1,7 +1,17 @@
-/** The page for the investment committee that the story publishes with Agent Sites. */
+/** The page for the investment committee that the story drafts with Agent Sites. */
 const collection = (properties: Record<string, { type: string }>) => ({
-  schema: { type: "object", properties, required: Object.keys(properties), additionalProperties: false },
-  access: { read: "viewer", create: "editor", update: "editor", delete: "editor" },
+  schema: {
+    type: "object",
+    properties,
+    required: Object.keys(properties),
+    additionalProperties: false,
+  },
+  access: {
+    read: "viewer",
+    create: "editor",
+    update: "editor",
+    delete: "editor",
+  },
 });
 const text = { type: "string" };
 const number = { type: "number" };
@@ -10,7 +20,12 @@ const manifest = {
   name: "Nordvik Marine",
   description: "The case for the investment committee.",
   collections: {
-    figures: collection({ year: text, revenue: number, ebitda: number, debt: number }),
+    figures: collection({
+      year: text,
+      revenue: number,
+      ebitda: number,
+      debt: number,
+    }),
     steps: collection({ task: text, due: text, owner: text }),
   },
 };
@@ -92,4 +107,4 @@ export const siteFiles = [
   { path: "site.json", content: JSON.stringify(manifest, null, 2) },
 ];
 /** What the step shows about it. */
-export const page = (url: string) => `Live at ${url}`;
+export const page = (url: string) => `Draft at ${url}`;

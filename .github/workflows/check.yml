@@ -1,0 +1,28 @@
+name: Demo
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install pinned public dependencies
+        run: |
+          git submodule update --init -- sdks/agent-{access,harness,doc-parser}-sdk
+          for sdk in sdks/agent-{access,harness,doc-parser}-sdk; do
+            (cd "$sdk" && pnpm install --frozen-lockfile --ignore-scripts)
+          done
+          pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build && pnpm kit:build
