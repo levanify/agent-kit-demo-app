@@ -57,6 +57,40 @@ test("what was interrupted is built again, and what is built is not", async () =
   assert.equal(readFileSync(marker, "utf8"), built);
 });
 
+test("a version for another pnpm is installed over the one before", async () => {
+  mkdirSync(join(checkout, "part"));
+  writeFileSync(join(checkout, "part/package.json"), '{ "name": "part", "version": "1.0.0" }\n');
+  writeFileSync(
+    join(checkout, "package.json"),
+    '{ "name": "kit", "private": true, "dependencies": { "part": "link:./part" } }\n',
+  );
+  const { status, stdout } = spawnSync(
+    "pnpm",
+    ["install", "--lockfile-only", "--ignore-workspace"],
+    {
+      ...{ cwd: checkout, encoding: "utf8" },
+    },
+  );
+  assert.equal(status, 0, stdout);
+  git("add", ".");
+  git("commit", "--quiet", "--message", "third");
+  // pnpm asks before it replaces the packages of another version of itself, and nobody is there to answer.
+  writeFileSync(
+    copied("node_modules/.modules.yaml"),
+    JSON.stringify({ layoutVersion: 1, storeDir: "/another/store/v11", virtualStoreDir: ".pnpm" }),
+  );
+  await get(join(folder, "work"));
+  assert.ok(existsSync(copied("node_modules/part/package.json")));
+});
+
+test("somebody's own change in the copy is not thrown away", async () => {
+  writeFileSync(copied("main.ts"), "mine");
+  writeFileSync(join(checkout, "main.ts"), "fourth");
+  git("commit", "--quiet", "--all", "--message", "fourth");
+  await assert.rejects(get(join(folder, "work")), /main\.ts/);
+  assert.equal(readFileSync(copied("main.ts"), "utf8"), "mine");
+});
+
 test("a checkout that is not there is said, and not passed over", async () => {
   await assert.rejects(get(join(folder, "nowhere")), /git fetch/);
 });
