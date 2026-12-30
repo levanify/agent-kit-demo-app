@@ -19,7 +19,7 @@ export const COMMITS: Record<SdkId, string> = {
   kanban: "a0f43644f764e2dcae5291a453dd9a44af1e6d1e",
   kit: "09c753b97316bf3da84b15655dd38ce7c8f1ee37",
   memory: "adacdc7f8109a2dba4bfea38b5c66a550a8d9fb3",
-  office: "d57facd6cb455aa268b616c9f5f1f79841491cd4",
+  office: "8157b9fb425b9a8d37647ea673f021e1f89ed20f",
   sites: "2fa16e08f4484009c2403bc99feb6428b37d12b6",
   tables: "6fedc878436ca278afd783a142cac86fd6ed777a",
   video: "171cc6511ea986c917bced949cbc6ee37fb12014",

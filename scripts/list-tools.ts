@@ -35,27 +35,48 @@ const firstSentence = (text: string) => {
   return /^.*?[.](?=\s|$)/s.exec(description)?.[0] ?? description;
 };
 
-const sections = await Promise.all(
-  products.map(async ({ id, name }) => {
-    const tools = await reach(people, organization)(person.id).tools(id);
-    const rows = tools.map((tool) => {
-      const { properties = {}, required = [] } = tool.inputSchema;
-      const inputs = Object.keys(properties).map((one) =>
-        required.includes(one) ? `**${one}**` : one,
-      );
-      return `| \`${tool.name}\` | ${plain(firstSentence(tool.description ?? ""))} | ${inputs.join(", ")} |`;
-    });
-    return `## ${name}\n\n${tools.length} tools. [About ${name}](/sdks/${id})\n\n| Tool | | Inputs |\n| --- | --- | --- |\n${rows.join("\n")}\n`;
-  }),
-);
+const started = performance.now();
+const visible = await reach(people, organization)(person.id).tools();
+const elapsed = Math.round(performance.now() - started);
+const publicCatalog = visible.filter((t) => !t.name.startsWith("crm_"));
+const schemaBytes = (tools: typeof visible) =>
+  tools.reduce(
+    (size, t) => size + Buffer.byteLength(JSON.stringify(t.inputSchema)),
+    0,
+  );
+const sections = [
+  { id: "kit", name: "Agent Kit" },
+  ...products.filter((p) => p.id !== "crm"),
+].flatMap(({ id, name }) => {
+  const tools = publicCatalog.filter((t) => t.name.startsWith(id + "_"));
+  if (!tools.length) return [];
+  const page = id === "kit" ? "/integrate/managed" : "/sdks/" + id;
+  const rows = tools.map((tool) => {
+    const { properties = {}, required = [] } = tool.inputSchema;
+    const inputs = Object.keys(properties).map((one) =>
+      required.includes(one) ? `**${one}**` : one,
+    );
+    return `| \`${tool.name}\` | ${plain(firstSentence(tool.description ?? ""))} | ${inputs.join(", ")} |`;
+  });
+  return [
+    `## ${name}\n\n${tools.length} tools · ${schemaBytes(tools).toLocaleString("en-US")} input schema bytes · [About ${name}](${page})\n\n| Tool | Purpose | Inputs |\n| --- | --- | --- |\n${rows.join("\n")}\n`,
+  ];
+});
+if (!sections.length) throw Error("No public tools were discovered.");
 writeFileSync(
   join(root, "../agent-kit-docs/reference/tools.md"),
-  `# Every agent tool
+  `# Managed agent tools
 
-What an agent can do in each product over MCP, in the words of the product. This list was read from the running servers by \`scripts/list-tools.ts\` of the demo. **Bold** inputs are needed.
+This snapshot shows **${publicCatalog.length} model-visible tools** from one authorized demo session. The compact JSON input schemas total **${schemaBytes(publicCatalog).toLocaleString("en-US")} bytes**. The count excludes private CRM tools and callbacks that are visible only to an app panel. **Bold** inputs are required.
 
-An agent that may only read is not offered some of these, and never does more than its person can.
+Your list depends on the organization, live product availability, consent and role. Personal Memory needs explicit consent. The target product checks access again when called. See [managed discovery](/integrate/managed) and [release versions](/project/releases).
+
+Run \`pnpm docs:tools\` in a running demo checkout with the docs repository beside it to regenerate this snapshot. The command reads tool definitions and does not change the current grant.
 
 ${sections.join("\n")}`,
 );
-console.log("Wrote ../agent-kit-docs/reference/tools.md");
+console.log("Wrote ../agent-kit-docs/reference/tools.md", {
+  tools: publicCatalog.length,
+  schemaBytes: schemaBytes(publicCatalog),
+  discoveryMs: elapsed,
+});

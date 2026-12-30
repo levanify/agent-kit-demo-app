@@ -792,7 +792,7 @@ export function createStory(options: {
         };
       }
       case "memory": {
-        const { id } = await products.tool("memory", "remember", {
+        const { id } = await write("memory", "remember", {
           text: "Show figures in millions of euros, with downside first.",
           kind: "preference",
         });

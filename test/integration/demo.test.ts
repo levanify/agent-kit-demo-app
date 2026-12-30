@@ -278,3 +278,42 @@ describe("the chat", () => {
     assert.equal((await fetch(`${appUrl}/v1/conversations`)).status, 401);
   });
 });
+
+test("Memory needs explicit consent and a replay reads the existing preference", async () => {
+  assert.equal(results.get("memory")?.status, "skipped");
+  const me = async () => (await mia.send(appUrl + "/api/me")).json();
+  const before = await me();
+  const { organization } = prepared;
+  const page = before.kit.allowPage.slice(accessUrl.length);
+  const others = products
+    .filter(({ id }) => id !== "memory")
+    .map(({ id }) => prepared.projects[id]!.AGENT_ACCESS_ID);
+  const consent = (product: string[]) =>
+    mia.submit(page, {
+      do: "allow",
+      organization,
+      product,
+      scope: ["read", "write"],
+    });
+  const remember = async () =>
+    (await (await post(mia, appUrl + "/api/story/memory")).json()) as Result;
+  const checkpoint = () =>
+    JSON.parse(
+      load("story/" + organization + "/" + before.person.id + ".json")!,
+    ).made.checkpoints.memory_remember;
+  assert.equal(checkpoint(), undefined);
+  await consent([...others, prepared.projects.memory!.AGENT_ACCESS_ID]);
+  try {
+    const first = await remember();
+    assert.equal(first.status, "done", first.says);
+    const saved = checkpoint();
+    assert.ok(saved.done.id);
+    assert.deepEqual(Object.keys(saved.done), ["id"]);
+    const next = await remember();
+    assert.equal(next.status, "done", next.says);
+    assert.deepEqual(checkpoint(), saved);
+  } finally {
+    await consent(others);
+  }
+  assert.equal((await remember()).status, "skipped");
+});
