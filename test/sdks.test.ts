@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -50,9 +58,9 @@ test("what was interrupted is built again, and what is built is not", async () =
   const marker = copied("node_modules/.agent-kit");
   const built = readFileSync(marker, "utf8");
   assert.equal(built, git("rev-parse", "HEAD").trim());
-  writeFileSync(copied("node_modules/of-the-build"), "");
+  const written = statSync(marker).mtimeMs;
   await get(join(folder, "work"));
-  assert.ok(existsSync(copied("node_modules/of-the-build")));
+  assert.equal(statSync(marker).mtimeMs, written);
   rmSync(marker);
   await get(join(folder, "work"));
   assert.equal(readFileSync(marker, "utf8"), built);
