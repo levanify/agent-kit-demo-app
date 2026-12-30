@@ -1,6 +1,6 @@
 # Agent Kit Demo
 
-An AI workspace that you run yourself: a chat with Claude, GPT or Gemini, and the products it works in. It combines several open-source SDKs, and each can be plugged in, taken out, or used alone.
+An AI workspace that you run yourself: a chat with Claude, GPT or Gemini, and the products it works in. It combines open-source SDKs, and each can be plugged in, taken out, or used alone.
 
 [![Can we ship tomorrow? Watch the 56-second Agent Kit demo](https://raw.githubusercontent.com/levanify/agent-kit-docs/main/public/film-link.jpg)](https://levanify.github.io/agent-kit-docs/#film)
 
@@ -22,7 +22,7 @@ It asks a few questions, starts the products you want and connects your app. [Mo
 
 ## Run the demo
 
-You need Node 24.15 or later, pnpm 10, Git, tar and Docker, with about 8 GB of free memory. No AI key is needed, except for the chat and the last step.
+You need Node 26, pnpm (`npm install --global pnpm@10.11.1`), Git, tar and Docker, with about 8 GB of free memory. No AI key is needed, except for the chat and the last step.
 
 ```sh
 git clone https://github.com/levanify/agent-kit-demo-app.git
@@ -39,15 +39,32 @@ For the chat, save a key for Claude, GPT or Gemini under **Your kit**. To pay fo
 
 ## Choose the products
 
-Set `DEMO_PRODUCTS=tables` to exercise a single product. A comma-separated list such as `tables,kanban,brain` starts a selected set. The default uses the public products. For all products including private CRM, export `DEMO_PRODUCTS=all` before both setup and startup with an account authorized to clone CRM. The CRM submodule is skipped during normal public setup.
+Set `DEMO_PRODUCTS=tables,kanban,brain` before both `pnpm run setup` and `pnpm start` to have only those. Without it you have them all.
 
-The tour and managed Harness chat both connect through Agent Kit MCP. Use the same organization in Access and the demo. The local gateway runs on port 5222 by default. Authorize Kit once per client and organization. Memory is optional. The Sites step stops at preview. After an interrupted write, review the product history if the outcome is unknown.
+The tour and the chat reach the products through Agent Kit, on port 5222. Agent Access says who may use which product: an admin of the organization can change that on its page **Products** at any time, and nothing has to be started again. Memory is personal, so each person allows it for themselves. The Sites step stops at a draft. When a step was interrupted and it is not known whether it wrote something, look at the history of the product.
 
-## SDK versions
+## Versions
 
-This checkout uses pinned commits for the gateway and SDKs. [Release list and upgrade notes](https://levanify.github.io/agent-kit-docs/project/releases). The submodules and the standalone installer pin the same commits. Run `pnpm check:releases` with the GitHub CLI to check for newer published tags, including prereleases.
+[`kit/pins.json`](kit/pins.json) says which release of each SDK is installed, for the demo and for the setup program. `pnpm pins` takes the newest release of each, `pnpm pins kit=v0.1.0` a certain one, and `pnpm pins --check` looks whether the commits are still those of their tags.
 
-Office includes a Rust engine for workbooks with at least 1,000 formulas. Setup verifies the official server archive and extracts only the engine. A Rust toolchain is unnecessary. Export files from older published Office betas before using a fresh database. File export does not preserve history or sharing.
+To try SDKs that are not released, add `--from <folder>` to `pnpm run setup` or `pnpm run kit`, each time. The folder has checkouts such as `agent-tables-sdk`. What is committed there is copied and built. The checkouts are only read.
+
+Office has a part in Rust for large workbooks. Setup takes it from the release of Office and compares its checksum, so you need no Rust.
+
+## Upgrade from 0.2
+
+Your data stays, and the first start of the new version copies it to `backups/` beside it first: in `data/` for the demo, in `.agent-kit/` for a setup. Office's database is in the copy as `office.sql`.
+
+1. Stop the demo or the setup with the version that you have: Ctrl+C, or `--stop`.
+2. If you added people to CRM by hand, link them while you still have the old version: [how](https://github.com/levanify/agent-crm-sdk#readme). Whoever is linked keeps their records. The demo has linked its two people already.
+3. `git pull`, install Node 26, `pnpm install`, `pnpm run setup` and start again.
+
+What else is different:
+
+- **Products on servers**: upgrade Agent Access to 0.3 first, and take `KIT_POLICY` out of its settings. Then run the setup program again. It writes the settings, without the `*_MCP` that Kit no longer accepts.
+- `--add` and the new `--remove` change a setup while it runs.
+- `--from` replaces `--sdks` and `DEMO_SDK_DIR`. The SDKs are no submodules any more: `sdks/` is filled by `pnpm run setup`. A change that you made there is kept with `git stash`.
+- `pnpm test:integration` is `pnpm test:demo`. `pnpm check:releases` is `pnpm pins`. The list of tools is in the [reference](https://levanify.github.io/agent-kit-docs/reference/sdks/), so `pnpm docs:tools` is gone.
 
 ## What each SDK does here
 
@@ -63,7 +80,7 @@ Office includes a Rust engine for workbooks with at least 1,000 formulas. Setup 
 | [Memory](https://github.com/levanify/agent-memory-sdk) | Recalls personal preferences when explicitly authorized |
 | [Kanban](https://github.com/levanify/agent-kanban-sdk) | Creates a diligence task with links checked against the viewer's rights |
 | [Video](https://github.com/levanify/agent-video-sdk) | Creates and reopens a review project |
-| CRM (restricted) | Creates a company and deal in an explicitly bound workspace |
+| [CRM](https://github.com/levanify/agent-crm-sdk) | Creates a company and a deal |
 | [Harness](https://github.com/levanify/agent-harness-sdk) | Runs the chat, with Claude, GPT or Gemini |
 
 ## What we learned
@@ -75,11 +92,11 @@ Office includes a Rust engine for workbooks with at least 1,000 formulas. Setup 
 | | |
 | --- | --- |
 | `pnpm dev` | The same, and the page follows your changes |
-| `pnpm run typecheck`, `pnpm test` | Types and unit tests |
-| `pnpm test:integration` | Starts a second, empty copy on other ports, and tests it with two people and a scripted model. Set `DOC_PARSER_URL` and `DOC_PARSER_KEY` to one that runs |
-| `pnpm docs:tools` | Reads the list of agent tools again from the running demo, into `../agent-kit-docs` |
+| `pnpm check` | What has to pass before a change is merged |
+| `pnpm test:installed` | Installs Access, Kit and four products in a new folder, and uses them through Kit. `SDKS_FROM=..` takes the checkouts beside this one |
+| `pnpm test:demo` | Starts a second, empty copy on other ports, and tests it with two people and a scripted model |
 | `pnpm run reset` | Deletes all data of the demo |
 
-The SDKs are submodules in `sdks/`, each at one commit. `kit/` is the setup program, and [SETUP.md](SETUP.md) the guide that agents follow with it. `server/` has the demo, `web/` is its page. The documentation is in [agent-kit-docs](https://github.com/levanify/agent-kit-docs).
+[AGENTS.md](AGENTS.md) says where things are. The documentation is in [agent-kit-docs](https://github.com/levanify/agent-kit-docs).
 
 This is a demo for your own computer. It keeps its secrets in `data/`, and prints an owner key.
