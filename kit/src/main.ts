@@ -122,6 +122,8 @@ async function main(): Promise<void> {
     values.add !== undefined || values.remove !== undefined || values.app !== undefined;
   if (runs && !changes)
     throw new Stop("It runs already. Use --add, --remove or --app to change it, or --stop.");
+  if (runs && !runs.canChange)
+    throw new Stop("It was started by an older version. Stop it with --stop, and start it again.");
   const before = readKit(folder);
   const kit = before ?? (await newKit(folder, values));
   const hadChat = before?.products.harness !== undefined;

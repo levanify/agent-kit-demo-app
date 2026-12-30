@@ -74,9 +74,7 @@ export const onChange = (change: () => void) => process.on(CHANGE, change);
 export const answerChange = (store: Store, answer: Answer) =>
   store.save("answer", JSON.stringify(answer));
 /** Lets it read the file with what is chosen again, and waits until that is so. */
-export async function changeRunning(folder: string, { pid, canChange }: Running): Promise<void> {
-  if (!canChange)
-    throw new Stop("It was started by an older version. Stop it with --stop, and start it again.");
+export async function changeRunning(folder: string, { pid }: Running): Promise<void> {
   const store = storeOf(folder);
   store.save("answer", "");
   process.kill(pid, CHANGE);

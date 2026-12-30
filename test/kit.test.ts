@@ -95,16 +95,7 @@ test("the guide for agents names only what the program knows", () => {
 
 test("the catalogue has every command that people have", () => {
   /** For whoever works on this repository. */
-  const inside = [
-    "check",
-    "standard",
-    "lint",
-    "format",
-    "typecheck",
-    "test",
-    "build",
-    "docs:tools",
-  ];
+  const inside = ["check", "standard", "lint", "format", "typecheck", "test", "build"];
   const scripts = Object.keys(manifest.scripts).filter(
     (name) => !inside.includes(name) && !name.startsWith("test:") && !name.startsWith("kit"),
   );

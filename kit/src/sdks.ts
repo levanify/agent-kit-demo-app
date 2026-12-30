@@ -35,7 +35,12 @@ async function run(cwd: string, [command, ...args]: Step, env = process.env): Pr
 async function buildSdk(sdks: string, id: SdkId, tools: string): Promise<void> {
   const cwd = sdkFolder(sdks, id);
   if (id === "office") await installEngine(cwd);
-  const env = { ...process.env, PATH: `${tools}${delimiter}${process.env.PATH ?? ""}` };
+  const env = {
+    ...process.env,
+    PATH: `${tools}${delimiter}${process.env.PATH ?? ""}`,
+    // It would ask before it replaces the packages of another version of itself, and install nothing.
+    CI: "true",
+  };
   // Some are not workspaces, and pnpm would otherwise look for one further up.
   const alone = !existsSync(join(cwd, "pnpm-workspace.yaml"));
   for (const [command, ...args] of stepsFor(id))
@@ -67,6 +72,9 @@ async function fetchSdk(sdks: string, id: SdkId, from: string | undefined): Prom
     ? [resolve(from, repositoryOf(id)), "HEAD"]
     : [`https://github.com/levanify/${repositoryOf(id)}.git`, commit];
   await run(cwd, ["git", "fetch", "--quiet", "--depth", "1", source, wanted]);
+  // Somebody can have changed something here, and an install can too. `git stash pop` has it back.
+  if (await run(cwd, ["git", "status", "--porcelain", "--untracked-files=no"]))
+    await run(cwd, ["git", "stash", "push", "--quiet"]);
   await run(cwd, ["git", "checkout", "--quiet", "--force", "--detach", "FETCH_HEAD"]);
   return run(cwd, ["git", "rev-parse", "HEAD"]);
 }

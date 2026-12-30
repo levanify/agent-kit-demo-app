@@ -24,7 +24,6 @@
     "dev": "node --env-file-if-exists=.env server/main.ts --dev",
     "reset": "node scripts/reset.ts",
     "build": "vite build",
-    "docs:tools": "node scripts/list-tools.ts",
     "kit:build": "esbuild kit/src/main.ts --bundle --platform=node --target=node26 --format=esm --outfile=kit/dist/main.js"
   },
   "dependencies": {

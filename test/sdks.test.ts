@@ -33,6 +33,7 @@ test("--from takes what is committed in a checkout, builds a copy, and leaves th
   writeFileSync(join(checkout, "package.json"), '{ "name": "kit", "private": true }\n');
   writeFileSync(join(checkout, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\nimporters:\n  .: {}\n");
   writeFileSync(join(checkout, "main.ts"), "first");
+  writeFileSync(join(checkout, ".gitignore"), "node_modules/\n");
   git("add", ".");
   git("commit", "--quiet", "--message", "first");
   writeFileSync(join(checkout, "main.ts"), "not finished");
@@ -83,12 +84,16 @@ test("a version for another pnpm is installed over the one before", async () => 
   assert.ok(existsSync(copied("node_modules/part/package.json")));
 });
 
-test("somebody's own change in the copy is not thrown away", async () => {
+test("somebody's own change in the copy gives way to a new version, and is kept in the stash", async () => {
   writeFileSync(copied("main.ts"), "mine");
   writeFileSync(join(checkout, "main.ts"), "fourth");
   git("commit", "--quiet", "--all", "--message", "fourth");
-  await assert.rejects(get(join(folder, "work")), /main\.ts/);
-  assert.equal(readFileSync(copied("main.ts"), "utf8"), "mine");
+  await get(join(folder, "work"));
+  assert.equal(readFileSync(copied("main.ts"), "utf8"), "fourth");
+  const { stdout } = spawnSync("git", ["stash", "show", "--patch"], {
+    ...{ cwd: join(folder, "sdks/agent-kit"), encoding: "utf8" },
+  });
+  assert.match(stdout, /\+mine/);
 });
 
 test("a checkout that is not there is said, and not passed over", async () => {
