@@ -14,7 +14,7 @@
     "lint": "biome check --error-on-warnings .",
     "format": "biome check --write .",
     "typecheck": "tsc -p .",
-    "test": "node --test \"test/*.test.ts\"",
+    "test": "node --test --test-timeout=120000 \"test/*.test.ts\"",
     "test:installed": "node --test test/installed/installed.test.ts",
     "test:demo": "node --env-file-if-exists=.env scripts/test-demo.ts",
     "kit": "node kit/src/main.ts",

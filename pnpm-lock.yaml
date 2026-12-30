@@ -91,7 +91,7 @@ importers:
 packages:
 
   '@agent-access/cli@file:vendor/agent-access-cli-0.3.0.tgz':
-    resolution: {integrity: sha512-uiyJjlRU4KEqDXP4dfjJdKza0jjhhRXL46ARYnPvAi1B2xMnAW70mEx2X32Brr1efUuHsdi15xRgs609si0nvg==, tarball: file:vendor/agent-access-cli-0.3.0.tgz}
+    resolution: {integrity: sha512-7G+XYuihvNMELXy9EwnctazjAp5z/uyy5+2B9WhyJaL+svoO9uE8Up3RXWV1i7PHYbeh6UNSddLoQyRjejGLqQ==, tarball: file:vendor/agent-access-cli-0.3.0.tgz}
     version: 0.3.0
     hasBin: true
 
