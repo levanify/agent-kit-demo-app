@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { framedBy } from "../server/proxy.ts";
-import { headroomOf, leverageOf, readReport } from "../server/report.ts";
+import { headroomOf, leverageOf, readReport } from "../server/story/report.ts";
 
 const text = `| Year | Revenue | EBITDA | Free cash flow | Net debt |
 | - | - | - | - | - |

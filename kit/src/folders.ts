@@ -1,7 +1,8 @@
-/** Where each SDK is. Works before any of them was downloaded, so it imports nothing of theirs. */
+/** Which SDKs there are, and where each is. Works before any of them was downloaded. */
 import { join } from "node:path";
 import type { ProductId } from "@agent-access/cli";
 
 export type SdkId = ProductId | "kit" | "access" | "doc-parser";
+export const repositoryOf = (id: SdkId) => (id === "kit" ? "agent-kit" : `agent-${id}-sdk`);
 export const sdkFolder = (sdks: string, id: SdkId, ...path: string[]) =>
-  join(sdks, id === "kit" ? "agent-kit" : `agent-${id}-sdk`, ...path);
+  join(sdks, repositoryOf(id), ...path);

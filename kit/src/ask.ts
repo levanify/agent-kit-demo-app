@@ -2,7 +2,9 @@
 import { PRODUCTS, readServer } from "@agent-access/cli";
 import * as prompt from "@clack/prompts";
 import { freePort, type Kit, USUAL_PORTS } from "./kit.ts";
-import { HINTS, type ProductId, productIds } from "./products.ts";
+import { type ProductId, productIds, products } from "./products.ts";
+
+export const isAsking = Boolean(process.stdin.isTTY && process.stdout.isTTY);
 
 /** Leaves when somebody presses Escape or Ctrl+C. */
 export async function given<Value>(question: Promise<Value>): Promise<Exclude<Value, symbol>> {
@@ -49,7 +51,7 @@ const askProducts = (message: string, choices: readonly Choice[], first: readonl
           : {
               value,
               label: value === "harness" ? "AI chat" : PRODUCTS[value].name,
-              hint: HINTS[value],
+              hint: products[value].hint,
             },
       ),
       initialValues: [...first],

@@ -1,8 +1,18 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["**", "!**/dist", "!**/vendor", "!**/*.md", "!**/scripts/standard.mjs"] },
-  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": ["**", "!**/dist", "!**/vendor", "!**/*.md", "!**/scripts/standard.mjs"]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
   "linter": {
     "rules": {
       "correctness": {
@@ -14,8 +24,28 @@
         "noMisusedPromises": "error",
         "useExhaustiveSwitchCases": "error"
       },
-      "style": { "noNonNullAssertion": "error" },
-      "suspicious": { "noImportCycles": "error", "noExplicitAny": "error" }
+      "style": {
+        "noNonNullAssertion": "error"
+      },
+      "suspicious": {
+        "noImportCycles": "error",
+        "noExplicitAny": "error"
+      }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["web/style.css"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDescendingSpecificity": "off"
+          },
+          "complexity": {
+            "noImportantStyles": "off"
+          }
+        }
+      }
+    }
+  ]
 }
