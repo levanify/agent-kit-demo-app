@@ -13,7 +13,6 @@ export interface Goal {
   path: string;
 }
 type Page = "chat" | "tour" | "kit";
-const order: ProductId[] = ["tables", "office", "whiteboard", "sites", "brain", "memory"];
 /** Which keys can pay for the models of a lab. */
 const keysFor = {
   claude: ["anthropic", "bedrock"],
@@ -53,7 +52,7 @@ export function App() {
         api<Me>("/me").then((user) => {
           setMe(user);
           const legacy = localStorage.getItem("unplugged");
-          const key = "kit-disabled:" + user.person.id;
+          const key = `kit-disabled:${user.person.id}`;
           const disabled = localStorage.getItem(key);
           setUnplugged((disabled ?? legacy ?? "[]") === "[]" ? [] : ["agent-kit"]);
         }),
@@ -75,6 +74,16 @@ export function App() {
       removeEventListener("hashchange", onHash);
     };
   }, []);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = ({ key }: KeyboardEvent) => {
+      if (key !== "Escape") return;
+      setMenuOpen(false);
+      document.querySelector<HTMLButtonElement>(".menu")?.focus();
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [menuOpen]);
   const refresh = useCallback(async () => {
     const [kept, offer, saved, products] = await Promise.all([
       client.conversations(),
@@ -85,9 +94,7 @@ export function App() {
     setConversations(kept);
     setModels(offer.models);
     setKeys(saved);
-    // In the order of the menu.
-    const at = ({ label }: Product) => order.indexOf(label.toLowerCase() as ProductId);
-    setPlugs(products.toSorted((a, b) => at(a) - at(b)));
+    setPlugs(products);
   }, []);
   useEffect(() => void refresh().catch((error: Error) => setProblem(error.message)), [refresh]);
 
@@ -110,7 +117,7 @@ export function App() {
   }, []);
   const plug = (name: string, on: boolean) => {
     const next = on ? unplugged.filter((one) => one !== name) : [...unplugged, name];
-    if (me) localStorage.setItem("kit-disabled:" + me.person.id, JSON.stringify(next));
+    if (me) localStorage.setItem(`kit-disabled:${me.person.id}`, JSON.stringify(next));
     setUnplugged(next);
   };
   const usable = useMemo(() => {
@@ -128,17 +135,7 @@ export function App() {
   };
 
   return (
-    <div
-      className="app"
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && menuOpen) {
-          setMenuOpen(false);
-          document.querySelector<HTMLButtonElement>(".menu")?.focus();
-        }
-      }}
-      data-workspace={shown !== undefined}
-      data-menu={menuOpen}
-    >
+    <div className="app" data-workspace={shown !== undefined} data-menu={menuOpen}>
       {menuOpen && (
         <button
           className="shade"
@@ -173,10 +170,10 @@ export function App() {
           <Icon of="kit" /> Your kit
         </button>
         <h2>Products</h2>
-        {me.products.map(({ id }) => (
+        {me.products.map(({ id, name }) => (
           <button key={id} type="button" aria-pressed={shown === id} onClick={() => visit(id)}>
             <Sign of={id} />
-            {me.products.find((one) => one.id === id)?.name}
+            {name}
             {!isUp(id) && <em>Not running</em>}
           </button>
         ))}
@@ -263,7 +260,6 @@ export function App() {
             me={me}
             health={health}
             keys={keys}
-            plugs={plugs}
             unplugged={unplugged}
             onPlug={plug}
             onChanged={refresh}

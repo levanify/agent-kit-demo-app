@@ -1,5 +1,5 @@
 import type { ProductId } from "../server/settings.ts";
-import type { Result, Show, Step, Task } from "../server/story.ts";
+import type { Result, Show, Step, Task } from "../server/story/types.ts";
 
 export type { ProductId, Result, Show, Step, Task };
 export interface Me {

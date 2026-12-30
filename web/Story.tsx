@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { api, type Result, type Step } from "./api.ts";
 import type { Goal } from "./App.tsx";
+import { api, type Result, type Step } from "./api.ts";
 import { Sign } from "./icons.tsx";
 import { names, steps } from "./names.ts";
 import { Picture } from "./Picture.tsx";
@@ -26,9 +26,7 @@ const button: Partial<Record<Step, string>> = {
   office: "Open the model",
   whiteboard: "Open the board",
   sites: "Open Sites",
-  video: "Starts a video for review.",
-  crm: "Records a follow-up.",
-  kanban: "Links a task to the case.",
+  video: "Open the video",
   memory: "Open Memory",
 };
 

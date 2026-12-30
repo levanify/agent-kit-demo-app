@@ -18,8 +18,8 @@ const signs: Record<Step, string> = {
 };
 export function Sign({ of }: { of: Step }) {
   return (
-    <span className="sign" data-sdk={of} aria-hidden="true">
-      <svg viewBox="0 0 24 24">
+    <span className="sign" data-sdk={of}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d={signs[of]} />
       </svg>
     </span>

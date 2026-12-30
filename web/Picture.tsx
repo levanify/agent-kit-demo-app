@@ -144,8 +144,6 @@ export function Picture({ show }: { show: Show }) {
         </div>
       );
     }
-    case "memory":
-      return <blockquote className="fact">{show.text}</blockquote>;
     case "chat":
       return <Answered question={show.question} answer={plain(show.answer)} by={show.model} />;
   }

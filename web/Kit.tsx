@@ -1,4 +1,4 @@
-import type { ApiKey, Product, SavedConnection, SavedKey } from "@levanify/harness-client";
+import type { ApiKey, SavedConnection, SavedKey } from "@levanify/harness-client";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import type { Health, Me, ProductId, Step } from "./api.ts";
 import { client } from "./client.ts";
@@ -20,7 +20,6 @@ const adds: Record<Step, string> = {
   harness: "Runs this chat, with Claude, GPT or Gemini",
   "doc-parser": "Reads the files that you add to a message",
 };
-const products: ProductId[] = ["tables", "office", "whiteboard", "sites", "brain", "memory"];
 const engine: Step[] = ["harness", "access", "doc-parser"];
 const labs = [
   { type: "anthropic", name: "Claude", by: "Anthropic" },
@@ -33,13 +32,12 @@ export function Kit(props: {
   me: Me;
   health: Health[];
   keys: SavedKey[];
-  plugs: Product[];
   unplugged: string[];
   onPlug(name: string, on: boolean): void;
   onChanged(): Promise<void>;
   onOpen(product: ProductId): void;
 }) {
-  const { me, health, keys, plugs, unplugged, onPlug, onChanged, onOpen } = props;
+  const { me, health, keys, unplugged, onPlug, onChanged, onOpen } = props;
   const [connections, setConnections] = useState<SavedConnection[]>([]);
   const [problem, setProblem] = useState<string>();
   const load = useCallback(async () => setConnections(await client.connections()), []);
