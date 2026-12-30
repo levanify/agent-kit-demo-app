@@ -9,15 +9,7 @@ import { gatewayProject } from "../kit/src/managed.ts";
 import { kitOrigin, kitResource } from "./settings.ts";
 import { projectFor } from "../kit/src/products.ts";
 import { setUp } from "../kit/src/setup.ts";
-import {
-  accessUrl,
-  appUrl,
-  load,
-  type ProductId,
-  productOf,
-  products,
-  save,
-} from "./settings.ts";
+import { accessUrl, appUrl, load, type ProductId, productOf, products, save } from "./settings.ts";
 
 export interface Prepared {
   organization: string;
@@ -38,10 +30,7 @@ export class Visitor {
   async send(address: string, init: RequestInit = {}): Promise<Response> {
     const url = new URL(address, accessUrl);
     const headers = new Headers(init.headers);
-    headers.set(
-      "cookie",
-      [...this.#cookies].map(([name, value]) => `${name}=${value}`).join("; "),
-    );
+    headers.set("cookie", [...this.#cookies].map(([name, value]) => `${name}=${value}`).join("; "));
     const response = await fetch(url, { ...init, headers, redirect: "manual" });
     for (const line of response.headers.getSetCookie()) {
       const [, name = "", value = ""] = /^([^=]+)=([^;]*)/.exec(line) ?? [];
@@ -56,13 +45,9 @@ export class Visitor {
     for (let step = 0; step < 10; step++) {
       const response = await this.send(url.href);
       // To a program, Agent Access names the next address in JSON.
-      const isJson = response.headers
-        .get("content-type")
-        ?.startsWith("application/json");
+      const isJson = response.headers.get("content-type")?.startsWith("application/json");
       const said = isJson ? await response.clone().json() : undefined;
-      const next =
-        response.headers.get("location") ??
-        (said?.redirect ? said.url : undefined);
+      const next = response.headers.get("location") ?? (said?.redirect ? said.url : undefined);
       if (!next) return response;
       url = new URL(next, url);
     }
@@ -78,12 +63,8 @@ export class Visitor {
       headers: { origin: accessUrl },
     });
     if (response.status >= 400) {
-      const why = /class="failed"[^>]*>([^<]+)</.exec(
-        await response.text(),
-      )?.[1];
-      throw new Error(
-        `Agent Access refused ${path}: ${why ?? response.status}`,
-      );
+      const why = /class="failed"[^>]*>([^<]+)</.exec(await response.text())?.[1];
+      throw new Error(`Agent Access refused ${path}: ${why ?? response.status}`);
     }
     return response;
   }
@@ -130,9 +111,10 @@ export async function prepare(
           },
           ...{ resource: `${appUrl}/v1`, scopes: ["read", "write"] },
         },
-        ...(Object.fromEntries(
-          products.map(({ id, url }) => [id, projectFor(id, url)]),
-        ) as Record<ProductId, ReturnType<typeof projectFor>>),
+        ...(Object.fromEntries(products.map(({ id, url }) => [id, projectFor(id, url)])) as Record<
+          ProductId,
+          ReturnType<typeof projectFor>
+        >),
       },
     },
     {
@@ -153,12 +135,7 @@ export async function prepare(
     const [members] = await connectAccess(settings).call("members", {
       principals: [`organization:${organization}`],
     });
-    if (
-      !members ||
-      members.more ||
-      members.people.length !== 1 ||
-      !members.people[0]
-    )
+    if (!members || members.more || members.people.length !== 1 || !members.people[0])
       throw Error("Expected one initial demo owner");
     prepared.demoOwner = members.people[0].id;
     const selected = products.flatMap(({ id }) =>
@@ -193,10 +170,7 @@ export async function prepare(
  * The company's one brain, open to everybody in the organization. Brain lets only a person make or share
  * one, never an agent, so this signs in to it as the operator would.
  */
-export async function prepareBrain(
-  ownerKey: string,
-  organization: string,
-): Promise<string> {
+export async function prepareBrain(ownerKey: string, organization: string): Promise<string> {
   const known = load("brain-id");
   if (known) return known;
   const { url } = productOf("brain");
@@ -209,9 +183,7 @@ export async function prepareBrain(
       body: JSON.stringify(body),
     });
     if (!response.ok)
-      throw new Error(
-        `Brain answered ${response.status}: ${await response.text()}`,
-      );
+      throw new Error(`Brain answered ${response.status}: ${await response.text()}`);
     return response.json();
   };
   const { brain } = await send("", { name: company, organization });

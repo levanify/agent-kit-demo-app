@@ -20,10 +20,7 @@ export function selected(input = process.env.DEMO_PRODUCTS) {
       : input === "all"
         ? order
         : input.split(",").map((s) => s.trim());
-  if (
-    ids.some((item) => !order.some((id) => id === item)) ||
-    new Set(ids).size !== ids.length
-  )
+  if (ids.some((item) => !order.some((id) => id === item)) || new Set(ids).size !== ids.length)
     throw Error("Choose unique products from " + order.join(", "));
   return order.filter((id) => ids.includes(id));
 }

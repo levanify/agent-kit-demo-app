@@ -40,8 +40,6 @@ export async function api<T>(
   }
   const said = await response.json();
   if (!response.ok)
-    throw new Error(
-      said.error?.message ?? `The server answered ${response.status}.`,
-    );
+    throw new Error(said.error?.message ?? `The server answered ${response.status}.`);
   return said;
 }

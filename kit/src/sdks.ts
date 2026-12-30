@@ -51,11 +51,7 @@ const STEPS: Record<SdkId, Step[]> = {
   ],
 };
 
-async function run(
-  cwd: string,
-  [command, ...args]: Step,
-  env = process.env,
-): Promise<void> {
+async function run(cwd: string, [command, ...args]: Step, env = process.env): Promise<void> {
   const output: Buffer[] = [];
   const child = spawn(command, args, {
     cwd,
@@ -69,17 +65,11 @@ async function run(
     child.once("close", done);
   });
   if (code !== 0)
-    throw new Error(
-      `${command} ${args.join(" ")} in ${cwd}\n${Buffer.concat(output)}`,
-    );
+    throw new Error(`${command} ${args.join(" ")} in ${cwd}\n${Buffer.concat(output)}`);
 }
 
 /** `tools`: a folder with `pnpm` and `bun`, when they are not on the computer. */
-export async function buildSdk(
-  sdks: string,
-  id: SdkId,
-  tools?: string,
-): Promise<void> {
+export async function buildSdk(sdks: string, id: SdkId, tools?: string): Promise<void> {
   const cwd = sdkFolder(sdks, id);
   if (id === "office") await installEngine(cwd);
   const env = tools
@@ -90,50 +80,30 @@ export async function buildSdk(
   for (const [command, ...args] of STEPS[id])
     await run(
       cwd,
-      command === "pnpm" && alone
-        ? [command, "--ignore-workspace", ...args]
-        : [command, ...args],
+      command === "pnpm" && alone ? [command, "--ignore-workspace", ...args] : [command, ...args],
       env,
     );
 }
 
 /** Written after everything worked, so that what was interrupted is done again. */
-const marker = (sdks: string, id: SdkId) =>
-  sdkFolder(sdks, id, "node_modules/.agent-kit");
+const marker = (sdks: string, id: SdkId) => sdkFolder(sdks, id, "node_modules/.agent-kit");
 export const markBuilt = (sdks: string, id: SdkId, commit: string) => {
   mkdirSync(sdkFolder(sdks, id, "node_modules"), { recursive: true });
   writeFileSync(marker(sdks, id), commit);
 };
 export const isBuilt = (sdks: string, id: SdkId) =>
-  existsSync(marker(sdks, id)) &&
-  readFileSync(marker(sdks, id), "utf8") === COMMITS[id];
+  existsSync(marker(sdks, id)) && readFileSync(marker(sdks, id), "utf8") === COMMITS[id];
 
 async function download(sdks: string, id: SdkId): Promise<void> {
   const cwd = sdkFolder(sdks, id);
   mkdirSync(cwd, { recursive: true });
-  if (!existsSync(join(cwd, ".git")))
-    await run(cwd, ["git", "init", "--quiet"]);
+  if (!existsSync(join(cwd, ".git"))) await run(cwd, ["git", "init", "--quiet"]);
   const from =
     id === "kit"
       ? "https://github.com/levanify/agent-kit.git"
       : `https://github.com/levanify/agent-${id}-sdk.git`;
-  await run(cwd, [
-    "git",
-    "fetch",
-    "--quiet",
-    "--depth",
-    "1",
-    from,
-    COMMITS[id],
-  ]);
-  await run(cwd, [
-    "git",
-    "checkout",
-    "--quiet",
-    "--force",
-    "--detach",
-    "FETCH_HEAD",
-  ]);
+  await run(cwd, ["git", "fetch", "--quiet", "--depth", "1", from, COMMITS[id]]);
+  await run(cwd, ["git", "checkout", "--quiet", "--force", "--detach", "FETCH_HEAD"]);
 }
 
 const PNPM = "10.28.0";
@@ -150,22 +120,12 @@ export async function getTools(
   };
   const version = (command: string) =>
     spawnSync(command, ["--version"], { encoding: "utf8" }).stdout?.trim();
-  if (
-    (!office || version(tools.bun) === BUN) &&
-    version(join(tools.bin, "pnpm")) === PNPM
-  )
+  if ((!office || version(tools.bun) === BUN) && version(join(tools.bin, "pnpm")) === PNPM)
     return tools;
   mkdirSync(folder, { recursive: true });
   writeFileSync(join(folder, "package.json"), '{ "private": true }\n');
   const packages = [`pnpm@${PNPM}`, ...(office ? [`bun@${BUN}`] : [])];
-  await run(folder, [
-    "npm",
-    "install",
-    "--no-audit",
-    "--no-fund",
-    "--save-exact",
-    ...packages,
-  ]);
+  await run(folder, ["npm", "install", "--no-audit", "--no-fund", "--save-exact", ...packages]);
   return tools;
 }
 

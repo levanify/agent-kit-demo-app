@@ -23,7 +23,10 @@ const env = {
   ...{ DEMO_PORT: port, DEMO_DATA: data, ANTHROPIC_API_KEY: key, ANTHROPIC_URL: model.url },
   ...{ OPENAI_API_KEY: "", GEMINI_API_KEY: "" },
 };
-const demo = spawn(process.execPath, ["server/main.ts"], { env, stdio: ["ignore", "pipe", "inherit"] });
+const demo = spawn(process.execPath, ["server/main.ts"], {
+  env,
+  stdio: ["ignore", "pipe", "inherit"],
+});
 const ended = new Promise<void>((done) => demo.once("exit", () => done()));
 
 let failed = true;

@@ -32,11 +32,7 @@ const button: Partial<Record<Step, string>> = {
   memory: "Open Memory",
 };
 
-export function Story(props: {
-  parserUp: boolean;
-  onOpen(goal: Goal): void;
-  onKeys(): void;
-}) {
+export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKeys(): void }) {
   const { parserUp, onOpen, onKeys } = props;
   const [results, setResults] = useState<Partial<Record<Step, Result>>>({});
   const [running, setRunning] = useState<Step>();
@@ -63,8 +59,7 @@ export function Story(props: {
     const reveal = () => {
       const tab = rail.querySelector<HTMLElement>('[aria-pressed="true"]');
       if (tab && rail.scrollWidth > rail.clientWidth) {
-        const offset =
-          tab.getBoundingClientRect().left - rail.getBoundingClientRect().left;
+        const offset = tab.getBoundingClientRect().left - rail.getBoundingClientRect().left;
         rail.scrollLeft += offset - (rail.clientWidth - tab.clientWidth) / 2;
       }
     };
@@ -85,8 +80,7 @@ export function Story(props: {
         setRunning(undefined);
         if (result.status === "failed") break;
         // Most take a tenth of a second, and nobody would see what they made.
-        if (step !== wanted.at(-1))
-          await new Promise((ready) => setTimeout(ready, 1_300));
+        if (step !== wanted.at(-1)) await new Promise((ready) => setTimeout(ready, 1_300));
       }
     } catch (error) {
       setProblem((error as Error).message);
@@ -123,25 +117,17 @@ export function Story(props: {
           </div>
           <h1>From report to investment case</h1>
           <p>
-            How far can earnings fall before Nordvik Marine breaches its loan
-            terms?{" "}
+            How far can earnings fall before Nordvik Marine breaches its loan terms?{" "}
             <a href="/api/sample.pdf" target="_blank" rel="noreferrer">
               View the annual report ↗
             </a>
           </p>
         </div>
-        <button
-          type="button"
-          className="main"
-          disabled={isBusy}
-          onClick={() => start(steps)}
-        >
+        <button type="button" className="main" disabled={isBusy} onClick={() => start(steps)}>
           {isBusy ? "Running…" : done > 0 ? "Run it again" : "Run the analysis"}
         </button>
       </header>
-      {!parserUp && (
-        <p>Doc Parser is not ready yet. The first start takes a few minutes.</p>
-      )}
+      {!parserUp && <p>Doc Parser is not ready yet. The first start takes a few minutes.</p>}
       {problem && (
         <p className="problem" role="alert">
           {problem}
@@ -150,10 +136,7 @@ export function Story(props: {
       <div className="desk">
         <ol className="steps" ref={list}>
           {steps.map((step) => {
-            const state =
-              running === step
-                ? "running"
-                : (results[step]?.status ?? "waiting");
+            const state = running === step ? "running" : (results[step]?.status ?? "waiting");
             return (
               <li key={step} data-step={step} data-state={state}>
                 <button
@@ -205,11 +188,7 @@ export function Story(props: {
               </div>
             ) : (
               <p className="empty">
-                {result ? (
-                  result.says
-                ) : (
-                  <span className="working">Working</span>
-                )}
+                {result ? result.says : <span className="working">Working</span>}
               </p>
             )}
           </div>
@@ -234,11 +213,7 @@ export function Story(props: {
             </ul>
             <div className="actions">
               {result && result.status !== "done" && (
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => start([chosen])}
-                >
+                <button type="button" disabled={isBusy} onClick={() => start([chosen])}>
                   Try this step again
                 </button>
               )}
@@ -253,11 +228,7 @@ export function Story(props: {
                 </a>
               )}
               {open && (
-                <button
-                  type="button"
-                  className="main"
-                  onClick={() => onOpen(open)}
-                >
+                <button type="button" className="main" onClick={() => onOpen(open)}>
                   {button[chosen]}
                 </button>
               )}

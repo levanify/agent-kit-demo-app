@@ -12,15 +12,7 @@ const ids = setupIds();
 const paths = ids.map((id) => sdkFolder("sdks", id));
 const git = spawnSync(
   "git",
-  [
-    "submodule",
-    "update",
-    "--init",
-    "--recursive",
-    "--checkout",
-    "--",
-    ...paths,
-  ],
+  ["submodule", "update", "--init", "--recursive", "--checkout", "--", ...paths],
   {
     cwd: root,
     stdio: "inherit",
@@ -44,9 +36,7 @@ for (let i = 0; i < ids.length; i += 2)
       }),
     )),
   );
-const failed = results.flatMap((one) =>
-  one.status === "rejected" ? [String(one.reason)] : [],
-);
+const failed = results.flatMap((one) => (one.status === "rejected" ? [String(one.reason)] : []));
 if (failed.length) {
   console.error(`\n${failed.join("\n\n")}`);
   process.exit(1);

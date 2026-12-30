@@ -10,9 +10,7 @@ import { signInAsOperator, type Prepared } from "../server/access.ts";
 import { reach } from "../server/reach.ts";
 import { appUrl, kept, load, products, root } from "../server/settings.ts";
 
-const { projects, organization } = JSON.parse(
-  load("prepared.json") ?? "{}",
-) as Prepared;
+const { projects, organization } = JSON.parse(load("prepared.json") ?? "{}") as Prepared;
 const people = readPeople({ ...projects.app }, projectOf(appUrl));
 const mia = await signInAsOperator(kept("owner-key"));
 await mia.open(`${appUrl}/access/signin?return=/api/me`);
@@ -40,10 +38,7 @@ const visible = await reach(people, organization)(person.id).tools();
 const elapsed = Math.round(performance.now() - started);
 const publicCatalog = visible.filter((t) => !t.name.startsWith("crm_"));
 const schemaBytes = (tools: typeof visible) =>
-  tools.reduce(
-    (size, t) => size + Buffer.byteLength(JSON.stringify(t.inputSchema)),
-    0,
-  );
+  tools.reduce((size, t) => size + Buffer.byteLength(JSON.stringify(t.inputSchema)), 0);
 const sections = [
   { id: "kit", name: "Agent Kit" },
   ...products.filter((p) => p.id !== "crm"),

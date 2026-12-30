@@ -58,18 +58,7 @@ export function Chat(props: {
   onOpen(product: ProductId, path?: string): void;
   onPage(page: "tour" | "kit"): void;
 }) {
-  const {
-    me,
-    id,
-    models,
-    plugs,
-    unplugged,
-    shown,
-    onPlug,
-    onStarted,
-    onOpen,
-    onPage,
-  } = props;
+  const { me, id, models, plugs, unplugged, shown, onPlug, onStarted, onOpen, onPage } = props;
   const [model, setModel] = useState(() => localStorage.getItem("model") ?? "");
   const [text, setText] = useState("");
   const [files, setFiles] = useState<Read[]>([]);
@@ -82,18 +71,14 @@ export function Chat(props: {
   /** Product by the name that a tool call has. */
   const productOf = useMemo(() => {
     return (server: string | undefined, name?: string) =>
-      server === "agent-kit"
-        ? me.products.find((p) => name?.startsWith(p.id + "_"))
-        : undefined;
+      server === "agent-kit" ? me.products.find((p) => name?.startsWith(p.id + "_")) : undefined;
   }, [plugs, me]);
 
   useEffect(() => {
     thread.current?.scrollTo({ top: thread.current.scrollHeight });
   }, [chat.view]);
   // Shows what the agent makes, while it works.
-  const made = chat.running
-    ? madeIn(chat.view.turns.at(-1)?.items ?? [], productOf)
-    : undefined;
+  const made = chat.running ? madeIn(chat.view.turns.at(-1)?.items ?? [], productOf) : undefined;
   useEffect(() => {
     if (made) onOpen(made.product, made.path);
   }, [made?.product, made?.path, onOpen]);
@@ -125,9 +110,7 @@ export function Chat(props: {
         ).id;
       const context = [
         ...(shown ? [`The user is looking at ${shown}.`] : []),
-        ...files.map(
-          ({ name, text: inside }) => `The file ${name}, as text:\n${inside}`,
-        ),
+        ...files.map(({ name, text: inside }) => `The file ${name}, as text:\n${inside}`),
       ].join("\n\n");
       const added = files.map(({ name }) => `\n[File: ${name}]`).join("");
       await client.send(target, {
@@ -158,9 +141,7 @@ export function Chat(props: {
     setReading(undefined);
   }
   const answer = (request: string, given: Answer) =>
-    chat
-      .answer(request, given)
-      .catch((error: Error) => setProblem(error.message));
+    chat.answer(request, given).catch((error: Error) => setProblem(error.message));
   const submit = (event: FormEvent) => {
     event.preventDefault();
     void send(text);
@@ -204,11 +185,7 @@ export function Chat(props: {
         value={text}
         onChange={({ target }) => setText(target.value)}
         onKeyDown={(event) => {
-          if (
-            event.key === "Enter" &&
-            !event.shiftKey &&
-            !event.nativeEvent.isComposing
-          )
+          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing)
             submit(event);
         }}
       />
@@ -242,12 +219,7 @@ export function Chat(props: {
                   <Icon of="kit" />
                 </button>
               ) : (
-                <a
-                  key={name}
-                  href={page}
-                  title={`Allow ${label}`}
-                  aria-label={`Allow ${label}`}
-                >
+                <a key={name} href={page} title={`Allow ${label}`} aria-label={`Allow ${label}`}>
                   <Icon of="kit" />
                 </a>
               );
@@ -276,12 +248,7 @@ export function Chat(props: {
           </button>
         )}
         {chat.running ? (
-          <button
-            type="button"
-            className="send"
-            aria-label="Stop"
-            onClick={() => chat.interrupt()}
-          >
+          <button type="button" className="send" aria-label="Stop" onClick={() => chat.interrupt()}>
             <Icon of="stop" />
           </button>
         ) : (
@@ -308,8 +275,7 @@ export function Chat(props: {
       <div className="home">
         <div>
           <div className="eyebrow">
-            {me.organizations.find((o) => o.id === me.organization)?.name ??
-              "Personal workspace"}
+            {me.organizations.find((o) => o.id === me.organization)?.name ?? "Personal workspace"}
           </div>
           <h1>What should we build, {me.person.name.split(" ")[0]}?</h1>
           {composer}
@@ -321,9 +287,7 @@ export function Chat(props: {
                   type="button"
                   title={idea}
                   onClick={() => {
-                    setText((value) =>
-                      value ? value.trimEnd() + "\n" + idea : idea,
-                    );
+                    setText((value) => (value ? value.trimEnd() + "\n" + idea : idea));
                     message.current?.focus();
                   }}
                 >
@@ -338,8 +302,8 @@ export function Chat(props: {
             <span>
               <b>Try the guided analysis</b>
               <small>
-                Turn a sample PDF into a working financial model. No key needed
-                for the first eight steps.
+                Turn a sample PDF into a working financial model. No key needed for the first eight
+                steps.
               </small>
             </span>
             <span aria-hidden="true">→</span>
@@ -357,11 +321,7 @@ export function Chat(props: {
               <Item
                 key={item.id}
                 item={item}
-                product={
-                  item.type === "tool"
-                    ? productOf(item.server, item.name)
-                    : undefined
-                }
+                product={item.type === "tool" ? productOf(item.server, item.name) : undefined}
               />
             ))}
             {[
@@ -388,17 +348,11 @@ export function Chat(props: {
               <Ask
                 key={request.id}
                 request={request}
-                product={
-                  request.type === "question"
-                    ? undefined
-                    : productOf(request.server)
-                }
+                product={request.type === "question" ? undefined : productOf(request.server)}
                 onAnswer={(given) => answer(request.id, given)}
               />
             ))}
-            {!turn.result && turn.requests.length === 0 && (
-              <p className="now">Working…</p>
-            )}
+            {!turn.result && turn.requests.length === 0 && <p className="now">Working…</p>}
             {turn.result?.status === "failed" && (
               <p className="problem" role="alert">
                 {turn.result.message}
@@ -420,8 +374,7 @@ function madeIn(
   productOf: (server: string | undefined, name: string) => Found,
 ) {
   for (const item of items.toReversed()) {
-    if (item.type !== "tool" || item.status !== "completed" || !item.output)
-      continue;
+    if (item.type !== "tool" || item.status !== "completed" || !item.output) continue;
     const product = productOf(item.server, item.name);
     const at = product ? item.output.indexOf(`${product.url}/`) : -1;
     if (!product || at < 0) continue;
@@ -434,9 +387,7 @@ function madeIn(
 
 /** What the user wrote, with the files that they added below it. */
 function Asked({ text }: { text: string }) {
-  const files = [...text.matchAll(/\n\[File: (.+)\]/g)].flatMap(
-    ([, name]) => name ?? [],
-  );
+  const files = [...text.matchAll(/\n\[File: (.+)\]/g)].flatMap(([, name]) => name ?? []);
   return (
     <div className="asked">
       {text.replace(/\n\[File: .+\]/g, "")}
@@ -466,12 +417,7 @@ const lines = Array.from({ length: 16 }, (_, at) => {
   ).join("");
 });
 const Lines = () => (
-  <svg
-    className="lines"
-    viewBox="0 0 1440 300"
-    preserveAspectRatio="none"
-    aria-hidden="true"
-  >
+  <svg className="lines" viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true">
     {lines.map((path) => (
       <path key={path} d={path} pathLength={1} />
     ))}
@@ -531,9 +477,7 @@ function Ask({
                 <input
                   type="radio"
                   name={id}
-                  onChange={() =>
-                    setChosen((all) => ({ ...all, [id]: [label] }))
-                  }
+                  onChange={() => setChosen((all) => ({ ...all, [id]: [label] }))}
                 />
                 {label}
               </label>

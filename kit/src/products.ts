@@ -92,9 +92,7 @@ export const accessService = (
 
 /** Brain and Memory use a small model to sort what they are given. */
 const small = (key: string | undefined, setting: string) =>
-  key
-    ? { ANTHROPIC_API_KEY: key, [setting]: "anthropic/claude-haiku-5-5" }
-    : {};
+  key ? { ANTHROPIC_API_KEY: key, [setting]: "anthropic/claude-haiku-5-5" } : {};
 
 export const services: Record<
   Exclude<ProductId, "office" | "harness">,
@@ -205,11 +203,7 @@ const standalone = (
 
 export const officeService = (
   { sdks, url, port, data, people }: Running,
-  {
-    bun,
-    database,
-    password,
-  }: { bun: string; database: string; password: string },
+  { bun, database, password }: { bun: string; database: string; password: string },
 ): Service => ({
   name: "office",
   command: bun,
@@ -230,11 +224,7 @@ export const officeService = (
 /** The server, and the example chat in front of it, which is what people open. */
 export function harnessServices(
   { sdks, url, port, data, people, models }: Running,
-  {
-    masterKey,
-    trusted,
-    kit,
-  }: { masterKey: string; trusted: readonly string[]; kit?: string },
+  { masterKey, trusted, kit }: { masterKey: string; trusted: readonly string[]; kit?: string },
 ): [Service, Service] {
   const chat = sdkFolder(sdks, "harness", "examples/chat");
   return [
@@ -278,12 +268,7 @@ export function startDocParser(
       "docker",
       [
         ...["compose", "--project-name", project],
-        ...[
-          "--file",
-          sdkFolder(sdks, "doc-parser", "compose.yaml"),
-          "up",
-          "--detach",
-        ],
+        ...["--file", sdkFolder(sdks, "doc-parser", "compose.yaml"), "up", "--detach"],
       ],
       { env: { ...process.env, DOC_PARSER_KEY: key, PORT: String(port) } },
     );
@@ -295,11 +280,7 @@ export function startDocParser(
     process.once("exit", () => child.kill());
     child.once("error", () => done("Docker is not installed."));
     child.once("exit", (code) =>
-      done(
-        code === 0
-          ? null
-          : (said.trim().split("\n").at(-1) ?? "Docker is not running."),
-      ),
+      done(code === 0 ? null : (said.trim().split("\n").at(-1) ?? "Docker is not running.")),
     );
   });
 }

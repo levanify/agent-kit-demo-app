@@ -34,8 +34,7 @@ export function managedPlan(
     return (
       url.origin === address &&
       (url.protocol === "https:" ||
-        (url.protocol === "http:" &&
-          ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)))
+        (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)))
     );
   };
   const gateway = get("kit");
@@ -47,9 +46,7 @@ export function managedPlan(
     !valid(gateway.AGENT_ACCESS_URL) ||
     !/^[a-f0-9]{64}$/i.test(referenceKey)
   )
-    throw Error(
-      "Kit needs a registered gateway, organization and reference key",
-    );
+    throw Error("Kit needs a registered gateway, organization and reference key");
   const targets: Record<string, string> = {};
   const personal: string[] = [];
   const grants = [];
@@ -115,10 +112,7 @@ export function writeManagedSettings(
   writeEnv(policy, { KIT_POLICY: "'" + json + "'" });
 }
 
-export function gatewayService(
-  sdks: string,
-  plan: ReturnType<typeof managedPlan>,
-): Service {
+export function gatewayService(sdks: string, plan: ReturnType<typeof managedPlan>): Service {
   const { env } = plan;
   return {
     name: "kit",
@@ -141,15 +135,11 @@ export function prepareCRM(
   if (existsSync(db)) return;
   mkdirSync(folder, { recursive: true, mode: 0o700 });
   const member = (...args: string[]) =>
-    execFileSync(
-      process.execPath,
-      [sdkFolder(sdks, "crm", "dist/src/member.js"), ...args],
-      {
-        env: { ...settings, CRM_DB: db, CRM_ACCESS_ORGANIZATION: organization },
-        stdio: ["ignore", "pipe", "pipe"],
-        encoding: "utf8",
-      },
-    );
+    execFileSync(process.execPath, [sdkFolder(sdks, "crm", "dist/src/member.js"), ...args], {
+      env: { ...settings, CRM_DB: db, CRM_ACCESS_ORGANIZATION: organization },
+      stdio: ["ignore", "pipe", "pipe"],
+      encoding: "utf8",
+    });
   if (syntheticOwner) member("provision", syntheticOwner, "Demo operator");
   else member("bind");
 }

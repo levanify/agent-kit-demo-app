@@ -7,13 +7,7 @@ import { createApp } from "./app.ts";
 import { prepare, prepareBrain } from "./access.ts";
 import { startProxy } from "./proxy.ts";
 import { appUrl, kept, products, root } from "./settings.ts";
-import {
-  activate,
-  startAccess,
-  startDocParser,
-  startProduct,
-  stopAll,
-} from "./services.ts";
+import { activate, startAccess, startDocParser, startProduct, stopAll } from "./services.ts";
 
 const isDev = process.argv.includes("--dev");
 const stop = () => {
@@ -28,16 +22,11 @@ console.log(
   "Starting Agent Access and the selected products. The first time takes about a minute.",
 );
 const ownerKey = await startAccess();
-const prepared = await prepare(
-  ownerKey,
-  kept("colleague-password").slice(0, 16),
-  activate,
-);
+const prepared = await prepare(ownerKey, kept("colleague-password").slice(0, 16), activate);
 const started = await Promise.allSettled(
   products.map(async ({ id, port, inside }) => {
     const people = prepared.projects[id];
-    if (!people)
-      throw new Error(`${id} is not in data/prepared.json. Run pnpm reset.`);
+    if (!people) throw new Error(`${id} is not in data/prepared.json. Run pnpm reset.`);
     await startProxy(port, inside, appUrl);
     await startProduct(id, people, prepared);
   }),
@@ -59,21 +48,17 @@ void startDocParser().then((problem) => {
 const brain =
   !products.some((p) => p.id === "brain") || problems.brain
     ? undefined
-    : await prepareBrain(ownerKey, prepared.organization).catch(
-        (error: Error) => {
-          problems.brain = error.message;
-          console.error(`! ${error.message}`);
-          return undefined;
-        },
-      );
+    : await prepareBrain(ownerKey, prepared.organization).catch((error: Error) => {
+        problems.brain = error.message;
+        console.error(`! ${error.message}`);
+        return undefined;
+      });
 
 const { app } = await createApp(prepared, brain, problems);
 if (!isDev) app.get("*", serveStatic({ root: join(root, "dist") }));
 const answer = getRequestListener(app.fetch);
 const vite = isDev
-  ? await (
-      await import("vite")
-    ).createServer({
+  ? await (await import("vite")).createServer({
       configFile: join(root, "vite.config.ts"),
       server: {
         middlewareMode: true,
@@ -83,10 +68,7 @@ const vite = isDev
   : undefined;
 http
   .createServer((request, response) => {
-    if (
-      !vite ||
-      /^\/(api|v1|access|\.well-known)(\/|$)/.test(request.url ?? "")
-    )
+    if (!vite || /^\/(api|v1|access|\.well-known)(\/|$)/.test(request.url ?? ""))
       return void answer(request, response);
     vite.middlewares(request, response);
   })

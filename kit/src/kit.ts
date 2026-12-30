@@ -52,7 +52,8 @@ export function readKit(folder: string): Kit | null {
   ])
     if (!isAddress(address))
       throw wrong(`"${name}" must be an address such as http://localhost:4500, without a path.`);
-  if (kit.app && !(kit.app.name && kit.app.env)) throw wrong('"app" needs "name", "url" and "env".');
+  if (kit.app && !(kit.app.name && kit.app.env))
+    throw wrong('"app" needs "name", "url" and "env".');
   const unknown = Object.keys(kit.products ?? {}).find((id) => !Object.hasOwn(PRODUCTS, id));
   if (unknown) throw wrong(`"${unknown}" is not one of ${productIds.join(", ")}.`);
   return { ...(kit as Kit), products: kit.products ?? {} };

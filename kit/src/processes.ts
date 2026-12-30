@@ -4,18 +4,9 @@ import { join } from "node:path";
 import { Stop } from "./stop.ts";
 
 /** All that a service gets of your environment, so that a key for one does not reach the others. */
-const PASSED_ON = [
-  "PATH",
-  "HOME",
-  "USER",
-  "HTTPS_PROXY",
-  "NO_PROXY",
-  "NODE_EXTRA_CA_CERTS",
-];
+const PASSED_ON = ["PATH", "HOME", "USER", "HTTPS_PROXY", "NO_PROXY", "NODE_EXTRA_CA_CERTS"];
 const basics = Object.fromEntries(
-  PASSED_ON.flatMap((name) =>
-    process.env[name] ? [[name, process.env[name]]] : [],
-  ),
+  PASSED_ON.flatMap((name) => (process.env[name] ? [[name, process.env[name]]] : [])),
 );
 
 export interface Service {
@@ -83,9 +74,7 @@ export function createRunner(logs: string): Runner {
         if (services.get(name) === child) services.delete(name);
       });
       for (const until = Date.now() + 90_000; Date.now() < until && !ended; ) {
-        const answer = await fetch(health, { redirect: "manual" }).catch(
-          () => undefined,
-        );
+        const answer = await fetch(health, { redirect: "manual" }).catch(() => undefined);
         if (answer && answer.status < 500) return;
         await new Promise((done) => setTimeout(done, 200));
       }
@@ -95,42 +84,16 @@ export function createRunner(logs: string): Runner {
       if (!docker({}, "start", name).ok) {
         const made = docker(
           {},
-          ...[
-            "run",
-            "--detach",
-            "--name",
-            name,
-            "--publish",
-            `127.0.0.1:${port}:5432`,
-          ],
-          ...[
-            "--env",
-            "POSTGRES_USER=office_owner",
-            "--env",
-            "POSTGRES_DB=office",
-          ],
+          ...["run", "--detach", "--name", name, "--publish", `127.0.0.1:${port}:5432`],
+          ...["--env", "POSTGRES_USER=office_owner", "--env", "POSTGRES_DB=office"],
           ...["--env", `POSTGRES_PASSWORD=${password}`, "postgres:16"],
         );
-        if (!made.ok)
-          throw new Stop(
-            `Office needs Docker for its database. ${made.output}`,
-          );
+        if (!made.ok) throw new Stop(`Office needs Docker for its database. ${made.output}`);
       }
       containers.add(name);
       for (let tries = 0; tries < 150; tries++) {
         // Over TCP: while it sets itself up, Postgres answers on its socket only.
-        if (
-          docker(
-            {},
-            "exec",
-            name,
-            "pg_isready",
-            "-h",
-            "127.0.0.1",
-            "-U",
-            "office_owner",
-          ).ok
-        )
+        if (docker({}, "exec", name, "pg_isready", "-h", "127.0.0.1", "-U", "office_owner").ok)
           return;
         await new Promise((done) => setTimeout(done, 200));
       }
@@ -138,13 +101,9 @@ export function createRunner(logs: string): Runner {
     },
     async stop(name) {
       const child = services.get(name);
-      if (!child || child.exitCode !== null || child.signalCode !== null)
-        return;
+      if (!child || child.exitCode !== null || child.signalCode !== null) return;
       await new Promise<void>((resolve, reject) => {
-        const timeout = setTimeout(
-          () => reject(new Stop("Did not stop " + name)),
-          30000,
-        );
+        const timeout = setTimeout(() => reject(new Stop("Did not stop " + name)), 30000);
         child.once("exit", () => {
           clearTimeout(timeout);
           resolve();

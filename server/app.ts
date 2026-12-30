@@ -47,13 +47,11 @@ export async function createApp(
   problems: Record<string, string>,
 ) {
   const settings = prepared.projects.app;
-  if (!settings)
-    throw new Error("data/prepared.json is not complete. Run pnpm reset.");
+  if (!settings) throw new Error("data/prepared.json is not complete. Run pnpm reset.");
   /** This app is one more project of Agent Access, and the conversations of Harness are what it has. */
   const signedIn = readPeople({ ...settings }, projectOf(appUrl));
   const registration = readAccessSettings({ ...settings });
-  if (!registration || !signedIn.passes)
-    throw Error("Missing Access registration");
+  if (!registration || !signedIn.passes) throw Error("Missing Access registration");
   // Replacing a grant invalidates the old pass immediately, even if the scopes
   // are identical. Share a pass only within the current browser request.
   const requests = new AsyncLocalStorage<{
@@ -100,28 +98,20 @@ export async function createApp(
     console.error(error);
     return c.json({ error: { message: error.message } }, 502);
   });
-  app.get("/", async (c, next) =>
-    (await people.who(c.req.raw)) ? next() : people.ask(c.req.raw),
-  );
+  app.get("/", async (c, next) => ((await people.who(c.req.raw)) ? next() : people.ask(c.req.raw)));
 
   app.use("/api/*", async (c, next) => {
     const who = await people.who(c.req.raw);
     if (!who) return c.json({ error: { message: "Sign in first." } }, 401);
     // Another site can make a browser send its cookie, but not name our address.
     if (c.req.method !== "GET" && c.req.header("origin") !== appUrl)
-      return c.json(
-        { error: { message: "This request came from another site." } },
-        403,
-      );
+      return c.json({ error: { message: "This request came from another site." } }, 403);
     c.set("who", who);
     return next();
   });
   app.get("/api/me", async (c) => {
     const { person, organizations } = c.var.who;
-    const connection = reach(people, prepared.organization)(
-      person.id,
-      c.req.raw.signal,
-    );
+    const connection = reach(people, prepared.organization)(person.id, c.req.raw.signal);
     const allowed = await connection.grant();
     const available = allowed ? await connection.allowed().catch(() => []) : [];
     const allowPage = people.passes?.page(kitResource, appUrl + "/") ?? null;
@@ -189,8 +179,7 @@ export async function createApp(
   });
   app.post("/api/read", bodyLimit({ maxSize: 25_000_000 }), async (c) => {
     const file = (await c.req.formData()).get("file");
-    if (!(file instanceof File))
-      return c.json({ error: { message: "Choose a file." } }, 400);
+    if (!(file instanceof File)) return c.json({ error: { message: "Choose a file." } }, 400);
 
     const { text } = await parser.parse(
       file.name,
@@ -200,21 +189,11 @@ export async function createApp(
     return c.json({ name: file.name, text });
   });
   app.get("/api/story", (c) => c.json(story.of(c.var.who.person.id)));
-  app.post("/api/story/restart", (c) =>
-    c.json(story.restart(c.var.who.person.id)),
-  );
+  app.post("/api/story/restart", (c) => c.json(story.restart(c.var.who.person.id)));
   app.post("/api/story/:step", async (c) => {
     const step = c.req.param("step");
-    if (!isStep(step))
-      return c.json({ error: { message: "There is no such step." } }, 404);
-    return c.json(
-      await story.run(
-        step,
-        c.var.who,
-        c.req.header("cookie") ?? "",
-        c.req.raw.signal,
-      ),
-    );
+    if (!isStep(step)) return c.json({ error: { message: "There is no such step." } }, 404);
+    return c.json(await story.run(step, c.var.who, c.req.header("cookie") ?? "", c.req.raw.signal));
   });
   app.route("/", harness.app);
   return { app, harness };

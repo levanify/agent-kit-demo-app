@@ -44,8 +44,7 @@ export const productOf = (id: ProductId): Product => {
   if (!found) throw new Error(`There is no product ${id}.`);
   return found;
 };
-export const mcpOf = (id: ProductId) =>
-  `${productOf(id).url}${PRODUCTS[id].path}`;
+export const mcpOf = (id: ProductId) => `${productOf(id).url}${PRODUCTS[id].path}`;
 
 const store = openStore(data);
 export const { save, load } = store;

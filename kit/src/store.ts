@@ -1,12 +1,6 @@
 /** A folder with what must stay between two starts, readable by this user only. */
 import { randomUUID, randomBytes } from "node:crypto";
-import {
-  renameSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { renameSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 export interface Store {

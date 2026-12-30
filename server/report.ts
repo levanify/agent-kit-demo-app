@@ -26,9 +26,13 @@ const amount = (text = "") => Number(text.replace(/[^\d.-]/g, ""));
 export function readReport(markdown: string): Report {
   const rows = markdown.split("\n").filter((line) => line.trim().startsWith("|"));
   const head = cells(rows[0] ?? "").map((name) => name.toLowerCase());
-  const at = ["year", "revenue", "ebitda", "free cash flow", "net debt"].map((name) => head.indexOf(name));
+  const at = ["year", "revenue", "ebitda", "free cash flow", "net debt"].map((name) =>
+    head.indexOf(name),
+  );
   if (at.includes(-1))
-    throw new Error("There is no table with Year, Revenue, EBITDA, Free cash flow and Net debt in this text.");
+    throw new Error(
+      "There is no table with Year, Revenue, EBITDA, Free cash flow and Net debt in this text.",
+    );
   const years = rows
     .slice(2)
     .map(cells)

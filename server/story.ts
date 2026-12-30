@@ -20,14 +20,7 @@ import {
   type Year,
 } from "./report.ts";
 import { docParser as parserSettings } from "./services.ts";
-import {
-  appUrl,
-  load,
-  type ProductId,
-  root,
-  save,
-  products as installed,
-} from "./settings.ts";
+import { appUrl, load, type ProductId, root, save, products as installed } from "./settings.ts";
 import { page, siteFiles } from "./site.ts";
 
 export const steps = [
@@ -45,8 +38,7 @@ export const steps = [
   "harness",
 ] as const;
 export type Step = (typeof steps)[number];
-export const isStep = (text: string): text is Step =>
-  (steps as readonly string[]).includes(text);
+export const isStep = (text: string): text is Step => (steps as readonly string[]).includes(text);
 
 export interface Check {
   says: string;
@@ -119,16 +111,13 @@ const pathOf = (address: string) => {
 };
 class NotYet extends Error {}
 const tasksOf = (records: { values: Record<string, string> }[]): Task[] =>
-  records.map(
-    ({ values: { Task: task = "", Due: due = "", Owner: owner = "" } }) => ({
-      task,
-      due,
-      owner,
-    }),
-  );
+  records.map(({ values: { Task: task = "", Due: due = "", Owner: owner = "" } }) => ({
+    task,
+    due,
+    owner,
+  }));
 function need<T>(value: T | undefined, step: string): T {
-  if (value === undefined)
-    throw new NotYet(`Run "${step}" first. This step uses what it made.`);
+  if (value === undefined) throw new NotYet(`Run "${step}" first. This step uses what it made.`);
   return value;
 }
 
@@ -184,8 +173,7 @@ export function createStory(options: {
   const fileOf = (person: string) => `story/${organization}/${person}.json`;
   const read = (person: string): State =>
     JSON.parse(load(fileOf(person)) ?? '{"made":{},"results":{}}');
-  const listed = ({ results }: State) =>
-    steps.flatMap((step) => results[step] ?? []);
+  const listed = ({ results }: State) => steps.flatMap((step) => results[step] ?? []);
 
   async function work(
     step: Step,
@@ -211,9 +199,7 @@ export function createStory(options: {
       if (!(await products.tools(id)).some((t) => t.name === id + "_" + name))
         throw new NotYet("Review Agent Kit permissions for " + id + ".");
       const key = id + "_" + name;
-      const digest = createHash("sha256")
-        .update(JSON.stringify(args))
-        .digest("hex");
+      const digest = createHash("sha256").update(JSON.stringify(args)).digest("hex");
       const prior = checkpoints[key];
       if (prior && prior.digest !== digest)
         throw new NotYet(
@@ -358,9 +344,7 @@ export function createStory(options: {
               source: found.citation,
             },
           }),
-          text:
-            found &&
-            `${query}\n\n${found.evidence}\n\nSource: ${found.citation}`,
+          text: found && `${query}\n\n${found.evidence}\n\nSource: ${found.citation}`,
           checks: [
             {
               says: `Asked "${query}", it finds the passage and names the source`,
@@ -372,13 +356,9 @@ export function createStory(options: {
       }
       case "tables": {
         const { years } = need(made.report, "Doc Parser");
-        const { base, revision, address } = await write(
-          "tables",
-          "create_base",
-          {
-            title: "Nordvik Marine",
-          },
-        );
+        const { base, revision, address } = await write("tables", "create_base", {
+          title: "Nordvik Marine",
+        });
         await write("tables", "edit_base", {
           base,
           operationKey: run,
@@ -445,18 +425,14 @@ export function createStory(options: {
         made.taskRecord = (
           await products.tool("tables", "read_records", { base, table: "Plan" })
         ).records[0]?.id;
-        const { records, count } = await products.tool(
-          "tables",
-          "read_records",
-          { base, table: "Figures" },
-        );
+        const { records, count } = await products.tool("tables", "read_records", {
+          base,
+          table: "Figures",
+        });
         const isSame = records.every(
           ({ values }: { values: Record<string, number> }, at: number) => {
             const year = years[at];
-            return (
-              year !== undefined &&
-              same(values["Net debt to EBITDA"] ?? 0, leverageOf(year))
-            );
+            return year !== undefined && same(values["Net debt to EBITDA"] ?? 0, leverageOf(year));
           },
         );
         return {
@@ -495,10 +471,7 @@ export function createStory(options: {
         const row = (
           name: string,
           cell: (column: string, year: Year, at: number) => string | number,
-        ) => [
-          name,
-          ...years.map((year, at) => cell(columns[at] ?? "", year, at)),
-        ];
+        ) => [name, ...years.map((year, at) => cell(columns[at] ?? "", year, at))];
         await write("office", "edit", {
           ...{ id, changeId: changeId("edit"), baseRevision: seen.revision },
           ...{ request: seen.request, seen: [seen.seen] },
@@ -508,19 +481,14 @@ export function createStory(options: {
               values: [
                 row("€ million", (_, { year }) => Number(year)),
                 row("Revenue", (_, { revenue }) => revenue),
-                row("Growth", (column, _, at) =>
-                  at ? `=${column}2/${columns[at - 1]}2-1` : "",
-                ),
+                row("Growth", (column, _, at) => (at ? `=${column}2/${columns[at - 1]}2-1` : "")),
                 row("EBITDA", (_, { ebitda }) => ebitda),
                 row("Margin", (column) => `=${column}4/${column}2`),
                 row("Free cash flow", (_, { cash }) => cash),
                 row("Net debt", (_, { debt }) => debt),
                 row("Net debt to EBITDA", (column) => `=${column}7/${column}4`),
                 row("Most that lenders allow", () => limit),
-                row(
-                  "EBITDA can fall by",
-                  (column) => `=1-${column}7/${column}9/${column}4`,
-                ),
+                row("EBITDA can fall by", (column) => `=1-${column}7/${column}9/${column}4`),
               ],
             },
             { edit: "setStyle", range: `B2:${end}9`, numberFormat: "#,##0.0" },
@@ -571,9 +539,7 @@ export function createStory(options: {
             },
             {
               says: `The headroom of ${percent(headroom)} is right`,
-              ok:
-                last !== undefined &&
-                Math.abs(headroomOf(last, limit) - headroom) < 0.0005,
+              ok: last !== undefined && Math.abs(headroomOf(last, limit) - headroom) < 0.0005,
             },
           ],
           open: { product: "office", path: pathOf(url) },
@@ -584,13 +550,9 @@ export function createStory(options: {
           base: need(made.base, "Tables"),
           table: "Plan",
         });
-        const { board, revision, address } = await write(
-          "whiteboard",
-          "create_board",
-          {
-            title: "Nordvik Marine, path to committee",
-          },
-        );
+        const { board, revision, address } = await write("whiteboard", "create_board", {
+          title: "Nordvik Marine, path to committee",
+        });
         const boxes = records.map(
           ({ values }: { values: Record<string, string> }, at: number) =>
             `t${at}["${values.Task}<br/>${values.Due}<br/>${values.Owner}"]`,
@@ -666,9 +628,7 @@ export function createStory(options: {
         const stored = await products.tool("sites", "query_data", {
           ...{ site: site.slug, collection: "steps" },
         });
-        const count =
-          (stored.documents?.length ?? 0) +
-          (stored.untrusted_documents?.length ?? 0);
+        const count = (stored.documents?.length ?? 0) + (stored.untrusted_documents?.length ?? 0);
         return {
           says: "Prepared a draft for the committee, with the figures and dates in its own database.",
           show: { kind: "site", url: draft.draft_url, years, tasks },
@@ -768,8 +728,7 @@ export function createStory(options: {
           checks: [
             {
               says: "Opened the task and followed its links",
-              ok:
-                JSON.stringify(task.references ?? []) === JSON.stringify(refs),
+              ok: JSON.stringify(task.references ?? []) === JSON.stringify(refs),
             },
           ],
         };
@@ -780,11 +739,7 @@ export function createStory(options: {
           title: "Nordvik Marine review",
         });
         const id = project.id ?? project.project?.id;
-        const { project: read, url } = await products.tool(
-          "video",
-          "open_video",
-          { video: id },
-        );
+        const { project: read, url } = await products.tool("video", "open_video", { video: id });
         return {
           says: "Started a private video timeline.",
           checks: [{ says: "Reopened the same project", ok: read.id === id }],
@@ -810,10 +765,7 @@ export function createStory(options: {
   }
 
   /** One turn with a real harness, which reaches the products by itself. */
-  async function ask(
-    cookie: string,
-    { limit, leverage }: Report,
-  ): Promise<Outcome> {
+  async function ask(cookie: string, { limit, leverage }: Report): Promise<Outcome> {
     const client = createHarnessClient({
       baseUrl: appUrl,
       fetch: async (input, init) => {
@@ -823,17 +775,9 @@ export function createStory(options: {
         return harness.request(request);
       },
     });
-    const [{ models }, own] = await Promise.all([
-      client.models(),
-      client.keys(),
-    ]);
-    const keys = new Set<string>([
-      ...sharedKeys,
-      ...own.map(({ type }) => type),
-    ]);
-    const usable = models.filter(({ harness: lab }) =>
-      keysFor[lab].some((type) => keys.has(type)),
-    );
+    const [{ models }, own] = await Promise.all([client.models(), client.keys()]);
+    const keys = new Set<string>([...sharedKeys, ...own.map(({ type }) => type)]);
+    const usable = models.filter(({ harness: lab }) => keysFor[lab].some((type) => keys.has(type)));
     const model = usable.find(({ id }) => id.includes("haiku")) ?? usable[0];
     if (!model)
       return {
@@ -862,13 +806,10 @@ export function createStory(options: {
     const turn = view.turns.find((one) => one.id === turnId);
     if (turn?.result?.status !== "completed")
       throw new Error(
-        turn?.result?.status === "failed"
-          ? turn.result.message
-          : "The model did not finish.",
+        turn?.result?.status === "failed" ? turn.result.message : "The model did not finish.",
       );
     const tools = turn.items.filter(
-      (item): item is Extract<ViewItem, { type: "tool" }> =>
-        item.type === "tool",
+      (item): item is Extract<ViewItem, { type: "tool" }> => item.type === "tool",
     );
     const used = [
       ...new Set(
@@ -892,9 +833,7 @@ export function createStory(options: {
         },
         {
           says: `It gives ${times(limit)} and ${times(leverage)}`,
-          ok:
-            text.includes(limit.toFixed(1)) &&
-            text.includes(leverage.toFixed(1)),
+          ok: text.includes(limit.toFixed(1)) && text.includes(leverage.toFixed(1)),
         },
       ],
     };
@@ -907,12 +846,7 @@ export function createStory(options: {
       save(fileOf(person), JSON.stringify({ made: {}, results: {} }));
       return [];
     },
-    async run(
-      step: Step,
-      who: Identity,
-      cookie: string,
-      signal?: AbortSignal,
-    ): Promise<Result> {
+    async run(step: Step, who: Identity, cookie: string, signal?: AbortSignal): Promise<Result> {
       if (!who.organizations.some((o) => o.id === organization))
         throw Error("Organization unavailable");
       if (active.has(who.person.id)) throw Error("Wait for the current step");

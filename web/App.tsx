@@ -1,9 +1,4 @@
-import type {
-  ClientConversation,
-  Model,
-  Product,
-  SavedKey,
-} from "@levanify/harness-client";
+import type { ClientConversation, Model, Product, SavedKey } from "@levanify/harness-client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, type Health, type Me, type ProductId } from "./api.ts";
 import { Chat } from "./Chat.tsx";
@@ -18,14 +13,7 @@ export interface Goal {
   path: string;
 }
 type Page = "chat" | "tour" | "kit";
-const order: ProductId[] = [
-  "tables",
-  "office",
-  "whiteboard",
-  "sites",
-  "brain",
-  "memory",
-];
+const order: ProductId[] = ["tables", "office", "whiteboard", "sites", "brain", "memory"];
 /** Which keys can pay for the models of a lab. */
 const keysFor = {
   claude: ["anthropic", "bedrock"],
@@ -52,9 +40,9 @@ export function App() {
   const [plugs, setPlugs] = useState<Product[]>([]);
   const [unplugged, setUnplugged] = useState<string[]>(["agent-kit"]);
   /** A product has a frame from its first visit on, so that nothing in it is lost. */
-  const [frames, setFrames] = useState<
-    Partial<Record<ProductId, { path: string; visit: number }>>
-  >({});
+  const [frames, setFrames] = useState<Partial<Record<ProductId, { path: string; visit: number }>>>(
+    {},
+  );
   const [shown, setShown] = useState<ProductId>();
   const [menuOpen, setMenuOpen] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -67,9 +55,7 @@ export function App() {
           const legacy = localStorage.getItem("unplugged");
           const key = "kit-disabled:" + user.person.id;
           const disabled = localStorage.getItem(key);
-          setUnplugged(
-            (disabled ?? legacy ?? "[]") === "[]" ? [] : ["agent-kit"],
-          );
+          setUnplugged((disabled ?? legacy ?? "[]") === "[]" ? [] : ["agent-kit"]);
         }),
         api<Health[]>("/health").then(setHealth),
       ]).then(
@@ -100,14 +86,10 @@ export function App() {
     setModels(offer.models);
     setKeys(saved);
     // In the order of the menu.
-    const at = ({ label }: Product) =>
-      order.indexOf(label.toLowerCase() as ProductId);
+    const at = ({ label }: Product) => order.indexOf(label.toLowerCase() as ProductId);
     setPlugs(products.toSorted((a, b) => at(a) - at(b)));
   }, []);
-  useEffect(
-    () => void refresh().catch((error: Error) => setProblem(error.message)),
-    [refresh],
-  );
+  useEffect(() => void refresh().catch((error: Error) => setProblem(error.message)), [refresh]);
 
   const go = useCallback((page: Page, id?: string) => {
     if (matchMedia("(max-width: 1180px)").matches) setShown(undefined);
@@ -127,28 +109,16 @@ export function App() {
     });
   }, []);
   const plug = (name: string, on: boolean) => {
-    const next = on
-      ? unplugged.filter((one) => one !== name)
-      : [...unplugged, name];
-    if (me)
-      localStorage.setItem(
-        "kit-disabled:" + me.person.id,
-        JSON.stringify(next),
-      );
+    const next = on ? unplugged.filter((one) => one !== name) : [...unplugged, name];
+    if (me) localStorage.setItem("kit-disabled:" + me.person.id, JSON.stringify(next));
     setUnplugged(next);
   };
   const usable = useMemo(() => {
-    const types = new Set<string>([
-      ...(me?.sharedKeys ?? []),
-      ...keys.map(({ type }) => type),
-    ]);
-    return models.filter(({ harness }) =>
-      keysFor[harness].some((type) => types.has(type)),
-    );
+    const types = new Set<string>([...(me?.sharedKeys ?? []), ...keys.map(({ type }) => type)]);
+    return models.filter(({ harness }) => keysFor[harness].some((type) => types.has(type)));
   }, [me, keys, models]);
 
-  if (!me)
-    return <p className="starting">{problem ?? <Sign of="harness" />}</p>;
+  if (!me) return <p className="starting">{problem ?? <Sign of="harness" />}</p>;
   const isUp = (id: string) => health.find((one) => one.id === id)?.up ?? true;
   const remove = async (id: string, title: string) => {
     if (!confirm(`Delete "${title}"? It cannot be brought back.`)) return;
@@ -204,12 +174,7 @@ export function App() {
         </button>
         <h2>Products</h2>
         {me.products.map(({ id }) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={shown === id}
-            onClick={() => visit(id)}
-          >
+          <button key={id} type="button" aria-pressed={shown === id} onClick={() => visit(id)}>
             <Sign of={id} />
             {me.products.find((one) => one.id === id)?.name}
             {!isUp(id) && <em>Not running</em>}
@@ -236,14 +201,10 @@ export function App() {
               </button>
             </li>
           ))}
-          {conversations.length === 0 && (
-            <li className="none">Your chats will be here.</li>
-          )}
+          {conversations.length === 0 && <li className="none">Your chats will be here.</li>}
         </ul>
         <div className="person">
-          <span className="avatar">
-            {me.person.name.replace(/(\w)\w*\s*/g, "$1").slice(0, 2)}
-          </span>
+          <span className="avatar">{me.person.name.replace(/(\w)\w*\s*/g, "$1").slice(0, 2)}</span>
           <p>
             <b>{me.person.name}</b>
             <a href={me.accessUrl} target="_blank" rel="noreferrer">

@@ -6,8 +6,7 @@ const output = (cmd: string, ...args: string[]) =>
   execFileSync(cmd, args, { encoding: "utf8" }).trim();
 
 for (const [name, pin] of Object.entries(COMMITS)) {
-  const repo =
-    name === "kit" ? "levanify/agent-kit" : `levanify/agent-${name}-sdk`;
+  const repo = name === "kit" ? "levanify/agent-kit" : `levanify/agent-${name}-sdk`;
   const path = name === "kit" ? "sdks/agent-kit" : `sdks/agent-${name}-sdk`;
   const tag = output(
     "gh",
@@ -16,8 +15,7 @@ for (const [name, pin] of Object.entries(COMMITS)) {
     "--jq",
     "map(select(.draft == false)) | max_by(.published_at).tag_name",
   );
-  if (!tag || tag === "null")
-    throw new Error(`No published release for ${repo}`);
+  if (!tag || tag === "null") throw new Error(`No published release for ${repo}`);
   const ref = "refs/tags/" + tag;
   const lines = output(
     "git",

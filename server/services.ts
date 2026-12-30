@@ -24,9 +24,7 @@ import {
 const runner = createRunner(join(data, "logs"));
 export const { stopAll } = runner;
 
-export async function startAccess(
-  policy: Record<string, string> = {},
-): Promise<string> {
+export async function startAccess(policy: Record<string, string> = {}): Promise<string> {
   const ownerKey = kept("owner-key");
   const access = kit.accessService(
     { sdks, url: accessUrl, port: accessPort, data: join(data, "access") },
@@ -55,8 +53,7 @@ export async function startProduct(
   { organization, demoOwner }: Prepared,
 ): Promise<void> {
   mkdirSync(join(data, id), { recursive: true, mode: 0o700 });
-  if (id === "crm")
-    prepareCRM(sdks, join(data, id), people, organization, demoOwner);
+  if (id === "crm") prepareCRM(sdks, join(data, id), people, organization, demoOwner);
   const { url, inside } = productOf(id);
   const running: kit.Running = {
     ...{ organization, sdks, url, port: inside, data: join(data, id), people },
@@ -72,8 +69,7 @@ export async function startProduct(
       port,
       password,
     });
-  const database =
-    env.officeDatabase ?? `postgres://office_owner@localhost:${port}/office`;
+  const database = env.officeDatabase ?? `postgres://office_owner@localhost:${port}/office`;
   const bun = join(root, "node_modules/bun/bin/bun.exe");
   return runner.start(kit.officeService(running, { bun, database, password }));
 }

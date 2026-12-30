@@ -24,16 +24,15 @@ const isAddress = (value: string | undefined) => {
 
 export const askText = async (message: string, initialValue?: string) =>
   (
-    await given(
-      prompt.text({ message, validate: needed, ...(initialValue && { initialValue }) }),
-    )
+    await given(prompt.text({ message, validate: needed, ...(initialValue && { initialValue }) }))
   ).trim();
 const askAddress = async (message: string, initialValue: string) =>
   readServer(await given(prompt.text({ message, initialValue, validate: isAddress })));
 export const askSecret = async (message: string, mayBeEmpty = false) =>
-  ((await given(prompt.password({ message, ...(!mayBeEmpty && { validate: needed }) }))) ?? "").trim();
-export const askSure = (message: string) =>
-  given(prompt.confirm({ message, initialValue: false }));
+  (
+    (await given(prompt.password({ message, ...(!mayBeEmpty && { validate: needed }) }))) ?? ""
+  ).trim();
+export const askSure = (message: string) => given(prompt.confirm({ message, initialValue: false }));
 
 export type Choice = ProductId | "doc-parser";
 const askProducts = (message: string, choices: readonly Choice[], first: readonly Choice[]) =>
@@ -42,8 +41,16 @@ const askProducts = (message: string, choices: readonly Choice[], first: readonl
       message,
       options: choices.map((value) =>
         value === "doc-parser"
-          ? { value, label: "Doc Parser", hint: "files into text. Needs Docker and about 8 GB of memory" }
-          : { value, label: value === "harness" ? "AI chat" : PRODUCTS[value].name, hint: HINTS[value] },
+          ? {
+              value,
+              label: "Doc Parser",
+              hint: "files into text. Needs Docker and about 8 GB of memory",
+            }
+          : {
+              value,
+              label: value === "harness" ? "AI chat" : PRODUCTS[value].name,
+              hint: HINTS[value],
+            },
       ),
       initialValues: [...first],
     }),
@@ -82,7 +89,11 @@ export async function askKit(): Promise<Kit> {
       message: "Where will it run?",
       options: [
         { value: "here", label: "This computer", hint: "to try it. Starts everything for you" },
-        { value: "elsewhere", label: "A server", hint: "connects products to an Agent Access you run" },
+        {
+          value: "elsewhere",
+          label: "A server",
+          hint: "connects products to an Agent Access you run",
+        },
       ],
     }),
   );
@@ -133,7 +144,11 @@ export async function askModel(kit: Kit): Promise<Record<string, string>> {
   if (!model) return {};
   const { name, setting } = KEYS[model];
   const sorts = model === "claude" && (kit.products.brain || kit.products.memory);
-  if (sorts) prompt.log.info("Brain and Memory will use this key too, to sort what they are given.");
-  const key = await askSecret(`Your ${name} key. It stays in .env here. Leave it empty to add it later`, true);
+  if (sorts)
+    prompt.log.info("Brain and Memory will use this key too, to sort what they are given.");
+  const key = await askSecret(
+    `Your ${name} key. It stays in .env here. Leave it empty to add it later`,
+    true,
+  );
   return key ? { [setting]: key } : {};
 }

@@ -1,12 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import {
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -31,11 +25,9 @@ test("the kit gets the same commits as this repository", () => {
     encoding: "utf8",
   });
   const here = Object.fromEntries(
-    [
-      ...stdout.matchAll(
-        /^160000 (\w+) 0\tsdks\/agent-(kit|.+?(?=-sdk$))(?:-sdk)?$/gm,
-      ),
-    ].map(([, sha, id]) => [id, sha]),
+    [...stdout.matchAll(/^160000 (\w+) 0\tsdks\/agent-(kit|.+?(?=-sdk$))(?:-sdk)?$/gm)].map(
+      ([, sha, id]) => [id, sha],
+    ),
   );
   assert.deepEqual(COMMITS, here);
 });
@@ -82,32 +74,17 @@ test("a secret stays the same and is for its owner only", () => {
 });
 
 test("agents may publish in Sites, and reach the chat somewhere else", () => {
-  assert.ok(
-    projectFor("sites", "http://localhost:1").scopes.includes("publish"),
-  );
-  assert.equal(
-    projectFor("harness", "http://localhost:1").resource,
-    "http://localhost:1/v1",
-  );
+  assert.ok(projectFor("sites", "http://localhost:1").scopes.includes("publish"));
+  assert.equal(projectFor("harness", "http://localhost:1").resource, "http://localhost:1/v1");
 });
 
 test("without a terminal it says what is missing, and asks nothing", () => {
   for (const [args, says] of [
     [[], /Say --organization and --products/],
     [["--organization", "Acme"], /Say both/],
+    [["--organization", "Acme", "--products", "paint"], /"paint" is not one of/],
     [
-      ["--organization", "Acme", "--products", "paint"],
-      /"paint" is not one of/,
-    ],
-    [
-      [
-        "--organization",
-        "A",
-        "--products",
-        "tables",
-        "--access",
-        "https://access.example.com",
-      ],
+      ["--organization", "A", "--products", "tables", "--access", "https://access.example.com"],
       /--addresses tables=/,
     ],
   ] as const) {
