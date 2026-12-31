@@ -32,11 +32,11 @@
     "commit": "ae67b0bf7cf1242a63162ddd18b0727d9a36103b"
   },
   "office": {
-    "version": "0.3.0",
-    "commit": "0927045b08386f0c467674e36e485910be8bb968",
+    "version": "0.4.0",
+    "commit": "ba59c463a999985031976edbc4196ebf2fd454c8",
     "engine": {
-      "url": "https://github.com/levanify/agent-office-sdk/releases/download/v0.3.0/office-server-0.3.0.tgz",
-      "sha256": "293c36f6febd6d7f276c62a00fc689187add65a0755cde768a9a5135dcf5c6ab"
+      "url": "https://github.com/levanify/agent-office-sdk/releases/download/v0.4.0/office-server-0.4.0.tgz",
+      "sha256": "5f119e4f28d9700f1a928e672e373eb4513fc6cd2e626f6f0681b7c2f3218fa7"
     }
   },
   "sites": {
