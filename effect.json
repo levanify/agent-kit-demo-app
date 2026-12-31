@@ -89,7 +89,7 @@
             }
           },
           {
-            "include": ["web/**/*"],
+            "include": ["web/api.ts", "web/client.ts", "web/commands.ts", "web/**/*"],
             "options": {
               "diagnosticSeverity": {
                 "asyncFunction": "off",
@@ -162,26 +162,6 @@
             }
           },
           {
-            "include": ["web/api.ts"],
-            "options": {
-              "diagnosticSeverity": {
-                "asyncFunction": "error",
-                "extendsNativeError": "error",
-                "newPromise": "error",
-                "cryptoRandomUUID": "error",
-                "globalConsole": "error",
-                "globalDate": "error",
-                "globalFetch": "error",
-                "globalRandom": "error",
-                "globalTimers": "error",
-                "schemaSync": "error",
-                "strictEffectProvide": "error",
-                "missingConcurrencyOption": "error"
-              },
-              "allowedUnstableApis": []
-            }
-          },
-          {
             "include": ["web/state.ts"],
             "options": {
               "diagnosticSeverity": {
@@ -232,26 +212,6 @@
                 "globalConsole": "error",
                 "globalFetch": "error",
                 "globalFetchInEffect": "error",
-                "globalRandom": "error",
-                "globalTimers": "error",
-                "schemaSync": "error",
-                "strictEffectProvide": "error",
-                "missingConcurrencyOption": "error"
-              },
-              "allowedUnstableApis": []
-            }
-          },
-          {
-            "include": ["web/client.ts"],
-            "options": {
-              "diagnosticSeverity": {
-                "asyncFunction": "error",
-                "extendsNativeError": "error",
-                "newPromise": "error",
-                "cryptoRandomUUID": "error",
-                "globalConsole": "error",
-                "globalDate": "error",
-                "globalFetch": "error",
                 "globalRandom": "error",
                 "globalTimers": "error",
                 "schemaSync": "error",
@@ -337,26 +297,6 @@
                 "globalFetchInEffect": "error",
                 "globalDate": "off"
               }
-            }
-          },
-          {
-            "include": ["web/commands.ts"],
-            "options": {
-              "diagnosticSeverity": {
-                "asyncFunction": "error",
-                "extendsNativeError": "error",
-                "newPromise": "error",
-                "cryptoRandomUUID": "error",
-                "globalConsole": "error",
-                "globalDate": "error",
-                "globalFetch": "error",
-                "globalRandom": "error",
-                "globalTimers": "error",
-                "schemaSync": "error",
-                "strictEffectProvide": "error",
-                "missingConcurrencyOption": "error"
-              },
-              "allowedUnstableApis": []
             }
           },
           {

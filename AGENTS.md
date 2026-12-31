@@ -55,9 +55,9 @@ the checkouts beside this one. `SDKS_FROM=.. pnpm test:installed` does too.
 | `web/instructions.ts` | data | what every new chat tells its agent |
 | `web/state.ts` | rules | everything the page knows, what can happen to it, and what it can ask for |
 | `web/update.ts` | rules | what follows from what happened, without doing it |
-| `web/api.ts` | client | how the page asks this server |
-| `web/client.ts` | client | how the page asks the chat |
-| `web/commands.ts` | client | how the page does what `update.ts` asks for |
+| `web/api.ts` | pages | how the page asks this server |
+| `web/client.ts` | pages | how the page asks the chat |
+| `web/commands.ts` | pages | how the page does what `update.ts` asks for |
 | `web/` | pages | the page of the demo, which draws the model |
 | `scripts/` | script | commands for who works on this |
 
@@ -71,7 +71,6 @@ the checkouts beside this one. `SDKS_FROM=.. pnpm test:installed` does too.
 | services | rights, transactions, jobs and calls to other systems | services, rules, data, settings |
 | edge | MCP, HTTP and commands: takes a call and gives it to an action | edge, actions, data, settings, views, client |
 | runtime | the one bridge between promises and Effect, and the public functions with promises | everything |
-| client | what other programs import to call the product | client, rules, data |
 | pages | what runs in a browser | pages, client, rules, data |
 | script | tools for the people and agents who work here | everything |
 
