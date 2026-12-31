@@ -55,7 +55,7 @@ Office has a part in Rust for large workbooks. Setup takes it from the release o
 
 ## Upgrade from 0.2
 
-Your data stays, and the first start of the new version copies it to `backups/` beside it first: in `data/` for the demo, in `.agent-kit/` for a setup. Office's database is in the copy as `office.sql`.
+Your data stays, and the first start of the new version copies it to `backups/` beside it first: in `data/` for the demo, in `.agent-kit/` for a setup. Office's database is in the copy as `office.sql`. A copy that broke off is made again at the next start, and a product of the new version opens its data only after that.
 
 1. Stop the demo or the setup with the version that you have: Ctrl+C, or `--stop`.
 2. If you added people to CRM by hand, link them while you still have the old version: [how](https://github.com/levanify/agent-crm-sdk#readme). Whoever is linked keeps their records. The demo has linked its two people already.

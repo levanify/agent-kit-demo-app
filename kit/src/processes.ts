@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { type Duration, Effect, Option, Redacted, Schedule } from "effect";
 import { onFiles } from "./files.ts";
-import type { Database, Program, Value } from "./program.ts";
+import type { Program, Value } from "./program.ts";
 import { environment, passedOn } from "./settings.ts";
 import { Stop } from "./stop.ts";
 
@@ -201,48 +201,4 @@ export const startProgram = Effect.fn("startProgram")(function* (logs: string, p
   return yield* new Stop({
     ...{ reason: "not started", message: `${name} did not start.`, next: `See ${file}` },
   });
-});
-
-/** A Postgres in Docker, whose data stays between runs. It stops with the scope. */
-export const startPostgres = Effect.fn("startPostgres")(function* (database: Database) {
-  const { name, port, password, copyTo } = database;
-  // First, so that nothing is left behind when somebody stops it in the middle.
-  yield* Effect.addFinalizer(() => docker({}, "stop", "--time", "5", name));
-  if (!(yield* docker({}, "start", name)).isDone) {
-    const made = yield* docker(
-      { POSTGRES_PASSWORD: Redacted.value(password) },
-      ...["run", "--detach", "--name", name, "--publish", `127.0.0.1:${port}:5432`],
-      ...["--env", "POSTGRES_USER=office_owner", "--env", "POSTGRES_DB=office"],
-      ...["--env", "POSTGRES_PASSWORD", "postgres:16"],
-    );
-    if (!made.isDone)
-      return yield* new Stop({
-        ...{ reason: "needed", message: `Office needs Docker for its database. ${made.output}` },
-      });
-  }
-  // Over TCP: while it sets itself up, Postgres answers on its socket only.
-  const isReady = docker({}, "exec", name, "pg_isready", "-h", "127.0.0.1", "-U", "office_owner");
-  const last = yield* Effect.repeat(isReady, {
-    ...{ until: ({ isDone }) => isDone, times: 150, schedule: Schedule.spaced("200 millis") },
-  });
-  if (!last.isDone)
-    return yield* new Stop({
-      ...{ reason: "not started", message: "The database for Office did not start." },
-    });
-  if (!copyTo) return;
-  const copied = yield* Effect.acquireUseRelease(
-    onFiles(() => openSync(copyTo, "w", 0o600)),
-    (file) =>
-      run("docker", ["exec", name, "pg_dump", "-U", "office_owner", "office"], {
-        stdio: ["ignore", file, "pipe"],
-      }),
-    (file) => Effect.sync(() => closeSync(file)),
-  );
-  if (!copied.isDone)
-    return yield* new Stop({
-      ...{
-        reason: "file",
-        message: `The database of Office could not be copied. ${copied.output}`,
-      },
-    });
 });

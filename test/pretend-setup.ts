@@ -40,7 +40,11 @@ echo "$* | \${POSTGRES_PASSWORD:-none} \${DOC_PARSER_KEY:-none}" >> "$HOME/docke
 case "$*" in
   start*) test -f "$HOME/has-container";;
   run*) touch "$HOME/has-container";;
-  *pg_dump*) echo "-- the database of Office";;
+  *pg_dump*)
+    echo "-- the database of Office"
+    test -f "$HOME/slow-dump" && exec sleep 60
+    test -f "$HOME/breaks-dump" && exit 1
+    echo "-- PostgreSQL database dump complete";;
 esac`;
 const BUN = `#!/bin/sh
 [ "$1" = --version ] && echo ${manifest.devDependencies.bun} && exit

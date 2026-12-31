@@ -154,6 +154,32 @@ test("another version copies the data before anything opens it", async (t) => {
   await second.ended;
 });
 
+test("Office of another version does not start before its database is copied", async (t) => {
+  const demo = pretendDemo(t, await firstPort());
+  const only = { DEMO_PRODUCTS: "office" };
+  const once = async () => {
+    const { child, says, ended, said } = demo.start([], only);
+    await says(READY);
+    child.kill("SIGTERM");
+    await ended;
+    return said();
+  };
+  await once();
+  demo.put("data/version", "0.3.1");
+  demo.put("breaks-dump", "");
+  assert.match(await once(), /^! The database of Office could not be copied/m);
+  const started = () => demo.journal().filter((line) => line === "start office").length;
+  assert.equal(started(), 1);
+  rmSync(join(demo.home, "breaks-dump"));
+  assert.doesNotMatch(await once(), /^!/m);
+  assert.equal(started(), 2);
+  const [name = ""] = readdirSync(join(demo.data, "backups"));
+  assert.match(
+    demo.read(`data/backups/${name}/office.sql`),
+    /the database of Office\n.* complete\n$/,
+  );
+});
+
 test("what stands in front of a product passes everything on, and lets only this app frame it", async (t) => {
   const port = await firstPort();
   const demo = pretendDemo(t, port);

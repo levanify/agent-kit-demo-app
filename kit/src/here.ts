@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { Cause, Console, Effect, Exit, Queue, Redacted, Scope } from "effect";
 import { answerChange, ending, wishes } from "./background.ts";
-import { backUp } from "./backup.ts";
+import { backUp, copyOffice } from "./backup.ts";
 import { chosen, portsOf, settingsFile } from "./chosen.ts";
 import { begin, connect } from "./connect.ts";
 import { accessProgram, gatewayProgram, gatewaySettings, kitResource } from "./core.ts";
@@ -13,7 +13,8 @@ import { type ProductId, type SdkId, sdkFolder } from "./folders.ts";
 import type { Kit, Who } from "./kit.ts";
 import { Operator, operatorAt } from "./operator.ts";
 import { keptPort } from "./ports.ts";
-import { allEnded, docker, run, startPostgres, startProgram } from "./processes.ts";
+import { dumpPostgres, startPostgres } from "./postgres.ts";
+import { allEnded, docker, run, startProgram } from "./processes.ts";
 import { startProduct } from "./product.ts";
 import { labelOf, products } from "./products.ts";
 import { ownMark } from "./running.ts";
@@ -97,7 +98,7 @@ const work = Effect.fn("runHere")(function* (folder: string, first: Kit, options
 
   yield* Console.log("Getting the products. The first time takes a minute or two.");
   yield* getThem(["access", "kit"]);
-  const backup = yield* backUp(["data"]);
+  const backup = yield* backUp(["data"], "data/office");
   if (backup)
     yield* Console.log(`This is a new version. A copy of your data from before is in ${backup}`);
 
@@ -133,10 +134,9 @@ const work = Effect.fn("runHere")(function* (folder: string, first: Kit, options
     const database = Effect.gen(function* () {
       const at = yield* keptPort(`${id}Database`, 55432, portsOf(kit));
       const password = yield* store.secret(`${id}-password`);
-      yield* startPostgres({
-        ...{ name: `agent-kit-${mark}-${id}`, port: at, password },
-        copyTo: backup && join(backup, `${id}.sql`),
-      });
+      const name = `agent-kit-${mark}-${id}`;
+      yield* startPostgres({ name, port: at, password });
+      yield* copyOffice((file) => dumpPostgres(name, file));
       return { address: `postgres://office_owner@localhost:${at}/office`, password };
     });
     yield* startProduct(id, logs, place, database);

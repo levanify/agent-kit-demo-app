@@ -205,7 +205,7 @@ test("another version copies all data before Agent Access opens it, and deletes 
   // What was connected after the copy is not in it.
   assert.equal(setup.read(`${to}/data/access/state.json`), before);
   assert.notEqual(setup.read("kit/.agent-kit/data/access/state.json"), before);
-  assert.equal(setup.read(`${to}/office.sql`), "-- the database of Office\n");
+  assert.match(setup.read(`${to}/office.sql`), /^-- the database of Office\n.* complete\n$/);
   assert.equal(statSync(join(setup.home, to, "office.sql")).mode & 0o777, 0o600);
   assert.equal(setup.read("kit/.agent-kit/data/access/state.json.before"), "as 0.3.0 left it");
   assert.equal(setup.read("kit/.agent-kit/secrets/owner-key"), owner);
@@ -227,6 +227,61 @@ test("--only-setup connects everything and starts no product", (t) => {
     "ended kit",
     "stop access",
     "ended access",
+test("Office of another version waits until its database is copied, however long that takes", async (t) => {
+  const setup = pretendSetup(t);
+  setup.run(...setup.first("tables,office"), "--background");
+  setup.run("--stop");
+  setup.put("kit/.agent-kit/version", "0.3.1");
+  const started = () => setup.journal().filter((line) => line === "start office").length;
+  const copies = () => {
+    const at = join(setup.at, ".agent-kit/backups");
+    return readdirSync(at, { recursive: true }).filter((name) =>
+      String(name).endsWith("office.sql"),
+    );
+  };
+  assert.equal(started(), 1);
+
+  // Somebody stops it while the copy is made.
+  setup.put("slow-dump", "");
+  const { child, ended } = setup.start();
+  while (!setup.read("docker").includes("pg_dump")) await new Promise((r) => setTimeout(r, 50));
+  child.kill("SIGTERM");
+  await ended;
+  await setup.ends();
+  rmSync(join(setup.home, "slow-dump"));
+  assert.deepEqual([started(), copies()], [1, []]);
+
+  // The copy fails. The others run.
+  setup.put("breaks-dump", "");
+  const broken = setup.run("--background");
+  assert.equal(broken.status, 1);
+  assert.match(broken.stdout, /^! Office: The database of Office could not be copied/m);
+  assert.match(broken.stdout, /^Started, except Office\.$/m);
+  rmSync(join(setup.home, "breaks-dump"));
+  assert.deepEqual([started(), copies()], [1, []]);
+
+  // Left out for a while, and added again.
+  assert.equal(setup.run("--remove", "office").status, 0);
+  assert.equal(setup.run("--stop").status, 0);
+  assert.equal(setup.run("--background").status, 0);
+  assert.deepEqual([started(), copies()], [1, []]);
+  assert.equal(setup.run("--add", "office").status, 0);
+  assert.equal(started(), 2);
+  const [copy = ""] = copies().map(String);
+  assert.match(copy, /^0\.3\.1-until-/);
+  assert.match(
+    setup.read(`kit/.agent-kit/backups/${copy}`),
+    /the database of Office\n.* complete\n$/,
+  );
+
+  // Once is enough.
+  const dumps = () => setup.read("docker").split("pg_dump").length;
+  const before = dumps();
+  setup.run("--stop");
+  assert.equal(setup.run("--background").status, 0);
+  assert.equal(dumps(), before);
+});
+
   ]);
   assert.match(setup.read("kit/.agent-kit/settings/tables.env"), /^AGENT_ACCESS_SECRET=\w/m);
 });
