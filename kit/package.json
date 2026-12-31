@@ -1,6 +1,6 @@
 {
   "name": "@levanify/create-agent-kit",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Sets up Agent Kit: asks a few questions, then connects and starts the products you want.",
   "type": "module",
   "license": "Apache-2.0",
