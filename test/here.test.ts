@@ -95,11 +95,24 @@ test("Ctrl+C while it starts in the background ends only the waiting", async (t)
   setup.put("waits-tables", "");
   const { child, ended, says } = setup.start(...setup.first("tables"), "--background");
   await says("Starting.");
+  await setup.begins("access");
   child.kill("SIGINT");
   assert.deepEqual(await ended, { status: null, signal: "SIGINT" });
   assert.equal(setup.isRunning(), true);
   assert.equal(setup.run("--stop").stdout, "Stopped. Your data is still here.\n");
   assert.equal(setup.isRunning(), false);
+});
+
+test("whoever waits for one in the background is told when something ends it", async (t) => {
+  const setup = pretendSetup(t);
+  setup.put("waits-tables", "");
+  const { says, ended, said } = setup.start(...setup.first("tables"), "--background");
+  await says("Starting.");
+  await setup.begins("access");
+  const [pid] = setup.read("kit/.agent-kit/running").split("\n");
+  process.kill(Number(pid), "SIGKILL");
+  assert.deepEqual(await ended, { status: 1, signal: null });
+  assert.match(said(), /It did not start\./);
 });
 
 test("a second start changes nothing that runs, and stays the same in agent-kit.json", (t) => {

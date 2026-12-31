@@ -127,6 +127,13 @@ export function pretendSetup(t: TestContext) {
     /** `start tables`, `stop tables` and `ended tables`, in the order in which it happened. */
     journal: () => read("journal").trim().split("\n"),
     isRunning,
+    /** Waits until a program has begun. */
+    async begins(name: string) {
+      for (let tries = 0; !read("journal").includes(`start ${name}\n`); tries++) {
+        if (tries === 1200) throw new Error(`${name} did not begin.`);
+        await new Promise((ready) => setTimeout(ready, 50));
+      }
+    },
     /** What was told to stop takes a moment. */
     async ends() {
       for (let tries = 0; isRunning(); tries++) {

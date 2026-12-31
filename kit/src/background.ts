@@ -37,15 +37,16 @@ export const startInBackground = Effect.fn("startInBackground")(function* (
     started.unref();
     return started;
   });
+  // Also when the computer ended it, because it had no memory left.
+  const hasEnded = () => child.exitCode !== null || child.signalCode !== null;
   let said = "";
-  while (child.exitCode === null && !hasEnding(said)) {
+  while (!hasEnded() && !hasEnding(said)) {
     yield* Effect.sleep("300 millis");
     const now = (yield* store.load("logs/kit.log")) ?? "";
     process.stdout.write(now.slice(said.length));
     said = now;
   }
-  if (child.exitCode !== null)
-    return yield* new Stop({ reason: "not started", message: "It did not start." });
+  if (hasEnded()) return yield* new Stop({ reason: "not started", message: "It did not start." });
   yield* Console.log("It goes on running in the background. Stop it with --stop.");
   return said.includes(READY);
 });

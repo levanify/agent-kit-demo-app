@@ -287,4 +287,4 @@ const signalled = Effect.callback<void>((resume) => {
 });
 /** Runs until somebody ends it, or nothing of it runs any more. Then all of it has stopped. */
 export const runHere = (folder: string, kit: Kit, options: Options) =>
-  Effect.raceFirst(Effect.scoped(work(folder, kit, options)), signalled);
+  Effect.raceFirst(signalled, Effect.scoped(work(folder, kit, options)));
