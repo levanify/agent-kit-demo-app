@@ -65,19 +65,19 @@ pnpm --dir ../agent-kit-demo-app run kit "$(cd .. && pwd)/agent-kit" \
 - Leave out `--app` and `--app-env` if there is no app to connect. `--app` is its name and the address where people open it, without a path.
 - `--app-env` is the file that their app reads its settings from. Three are added, and the others stay. **Check that Git ignores this file**, and that the app loads it: plain Node does with `node --env-file-if-exists=.env server.js`.
 - Give full paths. The first time takes one to three minutes, so allow your command five.
-- It ends with "Everything is started." and the address of each product. A line that begins with `!` says what did not start, and why.
+- It ends with the address of each product and "Everything is started." If a product did not start, it says for example "Started, except Tables." instead, and the exit code is 1. A line that begins with `!` says why. The others run.
 
 Run it again at any time. It changes only what differs:
 
 | To | Run `pnpm --dir ../agent-kit-demo-app run kit <folder>` with |
 | --- | --- |
-| Start it again | `--background` |
+| Start it again, or use what you changed in `agent-kit.json` | `--background` |
 | Stop it | `--stop` |
 | Add products while it runs | `--add office,sites` |
 | Take products out while it runs. Their data stays | `--remove office` |
 | Connect an app later | `--app "Name=address" --app-env <file>` |
 
-**For the chat**, the person puts one key in `<folder>/.env`, as `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY`. Then stop and start it. With an Anthropic key, Brain and Memory use a small Claude model to sort what they are given. Say so.
+**For the chat**, the person puts one key in `<folder>/.env`, as `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY`. Then use `--stop`, and `--background`. With an Anthropic key, Brain and Memory use a small Claude model to sort what they are given. Say so.
 
 ## 3b. Or connect products on a server
 
@@ -115,11 +115,13 @@ Install the `.tgz` with the package manager of their project. Then follow the wa
 - `../agent-kit-docs/sdks/<id>.md` for each product, and `../agent-kit-docs/reference/sdks/<id>.md` for every tool that agents have
 - `../agent-kit/.agent-kit/sdks/agent-access-sdk/docs/connect.md`: only if their app has items that people share with each other
 
+**A link to what the app made** goes through the sign-in of the product. Whoever is signed in to Agent Access then sees it at once, and not a page to sign in. For the address `http://localhost:4500/#a_9b88`, that is `http://localhost:4500/access/signin?return=%2F%23a_9b88`: the path and what follows it, encoded.
+
 **Another language, or an app that signs people in with OpenID Connect already.** Agent Access is an OpenID Connect provider. The issuer is `AGENT_ACCESS_URL`, with the id and secret above. The address to come back to is the app's address with `/access/callback`.
 
 Keep their present sign-in until they say it can go. People who sign in with Agent Access have other ids than before.
 
-**If agents should reach the app too**, add `"agents": "http://localhost:3000/mcp"` to `app` in `agent-kit.json`, and start it again.
+**If agents should reach the app too**, add `"agents": "http://localhost:3000/mcp"` to `app` in `agent-kit.json`, and run it again with `--background`.
 
 ## 5. Check
 
@@ -137,14 +139,26 @@ You cannot check signing in, because that needs the owner key. Ask the person to
 
 - The address of each product, and what you changed in their app.
 - How to sign in the first time: open any product, choose **I run this server**, and paste the key from `<folder>/.agent-kit/secrets/owner-key`. After that they press **Sign in** once in each other product, and need no password or key.
-- An agent such as Claude or Codex connects to the address that is printed as **For agents**. The first time, they choose the products in their browser.
+- How to connect their agent, with the commands below. In their browser they choose the products, and press **Allow**.
 - To let the chat or their app work in the products, they press **Allow**. In the chat that is under **Keys and connections**.
 - `agent-kit.json` holds what they chose, without secrets. A teammate with that file gets the same setup.
 - How to stop it and start it again.
 
+These connect Claude Code and Codex. If another address was printed as **For agents**, use that one:
+
+```sh
+claude mcp add --scope user --transport http agent-kit http://localhost:4600/mcp
+claude mcp login agent-kit
+
+codex mcp add agent-kit --url http://localhost:4600/mcp
+codex mcp login agent-kit
+```
+
+`--scope user` is for all folders. Without it, only the folder where they run the command has it. In a conversation that is open already, they start a new one to see the products.
+
 ## If something goes wrong
 
 - Each product writes to `<folder>/.agent-kit/logs/<product>.log`.
-- **"Something else already answers"**: another program uses that port. Stop it, or change the port of that product in `agent-kit.json` and start again.
+- **"Something else already answers"**: another program uses that port. Stop it, or change the port of that product in `agent-kit.json`. Then run the setup program with `--background` again, also while the other products run.
 - More in `../agent-kit-docs/integrate/troubleshooting.md`.
 - If a product itself is broken, say so with the lines from its log. Do not change the code in `.agent-kit/sdks`: it is replaced with the next version.

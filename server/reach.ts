@@ -48,7 +48,7 @@ export function reach(people: People, organization: string) {
     /** This object lives for one step, so the list does too. The grant is checked on each request. */
     let catalog: Tool[] | undefined;
     async function usingKit<T>(work: (client: Client, tools: Tool[]) => Promise<T>) {
-      const client = new Client({ name: "agent-kit-tour", version: "0.3.0" });
+      const client = new Client({ name: "agent-kit-tour", version: "0.3.1" });
       const signals = [AbortSignal.timeout(55_000), ...(signal ? [signal] : [])];
       const transport = new StreamableHTTPClientTransport(new URL(kitResource), {
         fetch: (url, init) =>

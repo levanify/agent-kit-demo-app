@@ -120,8 +120,10 @@ async function main(): Promise<void> {
   const runs = running(folder);
   const changes =
     values.add !== undefined || values.remove !== undefined || values.app !== undefined;
-  if (runs && !changes)
-    throw new Stop("It runs already. Use --add, --remove or --app to change it, or --stop.");
+  if (runs && !changes && !values.background)
+    throw new Stop(
+      `It runs already. Use --add, --remove or --app to change it, --background after you changed ${KIT}, or --stop.`,
+    );
   if (runs && !runs.canChange)
     throw new Stop("It was started by an older version. Stop it with --stop, and start it again.");
   const before = readKit(folder);
@@ -146,7 +148,11 @@ async function main(): Promise<void> {
       `What you chose is in ${join(basename(folder), KIT)}. Your data stays in that folder.`,
     );
 
-  if (runs) return changeRunning(folder, runs);
+  if (runs) {
+    if (!(await changeRunning(folder, runs))) process.exitCode = 1;
+    if (!changes) console.log("It ran already. After a change in .env, use --stop first.");
+    return;
+  }
   const who = {
     ...(values.name && { name: values.name }),
     ...(values.email && { email: values.email }),
@@ -154,7 +160,10 @@ async function main(): Promise<void> {
   if (kit.runs === "elsewhere")
     return runElsewhere(folder, kit, who, values["replace-secrets"] ?? false);
   const from = values.from && resolve(typedIn, values.from);
-  if (values.background) return startInBackground(folder, { who, from });
+  if (values.background) {
+    if (!(await startInBackground(folder, { who, from }))) process.exitCode = 1;
+    return;
+  }
   return runHere(folder, kit, { who, from, onlySetup: values["only-setup"] ?? false });
 }
 

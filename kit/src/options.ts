@@ -17,7 +17,9 @@ export const OPTIONS = {
   "app-env": text("<file>", "where the settings of your app go, such as ../shop/.env"),
   add: text("<list>", "more products. A setup that runs has them at once"),
   remove: text("<list>", "stop these products, and take them out of Kit. Their data stays"),
-  background: flag("start, wait until everything is ready, and leave it running"),
+  background: flag(
+    "start, wait until everything is ready, and leave it running. What runs gets the changed file",
+  ),
   stop: flag("stop what runs"),
   "only-setup": flag("connect everything, start no product, and stop"),
   "replace-secrets": flag(
