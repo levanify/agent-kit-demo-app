@@ -141,6 +141,21 @@ test("a second start changes nothing that runs, and stays the same in agent-kit.
   assert.equal(setup.read("kit/agent-kit.json"), file);
 });
 
+test("of two starts at the same moment one runs, and --stop finds it", async (t) => {
+  const setup = pretendSetup(t);
+  setup.run(...setup.first("tables"), "--background");
+  setup.run("--stop");
+  // As after a crash: the number is there, and nobody runs.
+  setup.put("kit/.agent-kit/running", "999999\nsome day");
+  const both = [setup.start("--background"), setup.start("--background")];
+  const ends = await Promise.all(both.map(({ ended }) => ended));
+  const said = both.map((one) => one.said()).join();
+  assert.deepEqual(ends.map(({ status }) => status).sort(), [0, 1], said);
+  assert.match(said, /started here at the same moment/);
+  assert.equal(setup.run("--stop").stdout, "Stopped. Your data is still here.\n");
+  assert.equal(setup.isRunning(), false);
+});
+
 test("products come and go while the others run", (t) => {
   const setup = pretendSetup(t);
   assert.equal(setup.run(...setup.first("tables"), "--background").status, 0);
@@ -212,21 +227,6 @@ test("another version copies all data before Agent Access opens it, and deletes 
   assert.deepEqual(readdirSync(join(setup.at, ".agent-kit/secrets")), secrets);
 });
 
-test("--only-setup connects everything and starts no product", (t) => {
-  const setup = pretendSetup(t);
-  const { status, stdout } = setup.run(...setup.first("tables"), "--only-setup");
-  assert.equal(status, 0);
-  assert.equal(
-    stdout,
-    "Getting the products. The first time takes a minute or two.\n  access\n  kit\nStarting.\n  tables\n",
-  );
-  assert.deepEqual(setup.journal(), [
-    "start access",
-    "start kit",
-    "stop kit",
-    "ended kit",
-    "stop access",
-    "ended access",
 test("Office of another version waits until its database is copied, however long that takes", async (t) => {
   const setup = pretendSetup(t);
   setup.run(...setup.first("tables,office"), "--background");
@@ -282,6 +282,21 @@ test("Office of another version waits until its database is copied, however long
   assert.equal(dumps(), before);
 });
 
+test("--only-setup connects everything and starts no product", (t) => {
+  const setup = pretendSetup(t);
+  const { status, stdout } = setup.run(...setup.first("tables"), "--only-setup");
+  assert.equal(status, 0);
+  assert.equal(
+    stdout,
+    "Getting the products. The first time takes a minute or two.\n  access\n  kit\nStarting.\n  tables\n",
+  );
+  assert.deepEqual(setup.journal(), [
+    "start access",
+    "start kit",
+    "stop kit",
+    "ended kit",
+    "stop access",
+    "ended access",
   ]);
   assert.match(setup.read("kit/.agent-kit/settings/tables.env"), /^AGENT_ACCESS_SECRET=\w/m);
 });

@@ -8,6 +8,7 @@ import { chosen, portsOf, settingsFile } from "./chosen.ts";
 import { begin, connect } from "./connect.ts";
 import { accessProgram, gatewayProgram, gatewaySettings, kitResource } from "./core.ts";
 import { startDocParser, stopDocParser } from "./doc-parser.ts";
+import { onFiles } from "./files.ts";
 import { allIn, chosenIn, newFolder, settingsIn } from "./folder.ts";
 import { type ProductId, type SdkId, sdkFolder } from "./folders.ts";
 import type { Kit, Who } from "./kit.ts";
@@ -17,7 +18,7 @@ import { dumpPostgres, startPostgres } from "./postgres.ts";
 import { allEnded, docker, run, startProgram } from "./processes.ts";
 import { startProduct } from "./product.ts";
 import { labelOf, products } from "./products.ts";
-import { ownMark } from "./running.ts";
+import { claim } from "./running.ts";
 import { getSdks, getTools } from "./sdks.ts";
 import { isAsking } from "./settings.ts";
 import { type Left, Stop, textOf } from "./stop.ts";
@@ -60,7 +61,14 @@ const work = Effect.fn("runHere")(function* (folder: string, first: Kit, options
   const store = yield* Store;
   // Before others can know that this runs, because the signal would end it.
   const asked = yield* wishes;
-  yield* store.save("running", ownMark());
+  if (yield* onFiles(() => claim(folder)))
+    return yield* new Stop({
+      ...{
+        reason: "running",
+        message: "It was started here at the same moment, and that one runs.",
+      },
+      next: "Stop it with --stop.",
+    });
   const sdks = join(store.folder, "sdks");
   const logs = join(store.folder, "logs");
   const env = yield* allIn(join(folder, ".env"));
