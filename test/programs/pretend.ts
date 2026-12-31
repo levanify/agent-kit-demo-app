@@ -1,7 +1,7 @@
 /**
  * Stands in for the program of any product, and for Agent Access and Kit. It writes into its home folder what it was
  * given and what happens to it, answers at its port, and takes a moment to stop. Files there change what it does:
- * `breaks-tables` ends it at once, and `waits-tables` keeps it from answering.
+ * `breaks-tables` ends it at once, `waits-tables` keeps it from answering, and `deaf-tables` from stopping.
  */
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -28,9 +28,12 @@ const given = {
 };
 writeFileSync(join(home, "given", `${name}.json`), JSON.stringify(given));
 note("start");
+// Whatever happens in a test, nothing of it goes on after its folder is gone.
+setInterval(() => existsSync(home) || process.exit(1), 1000).unref();
 if (isThere(`breaks-${name}`)) process.exit(3);
 process.on("SIGTERM", () => {
   note("stop");
+  if (isThere(`deaf-${name}`)) return;
   setTimeout(() => {
     note("ended");
     process.exit(0);

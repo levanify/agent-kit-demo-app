@@ -22,7 +22,7 @@ const everything = new Set<ChildProcess>();
 process.once("exit", () => {
   for (const child of everything) child.kill("SIGTERM");
 });
-/** Longer than Kit takes to finish the calls under way. */
+/** Longer than Kit takes to finish the calls under way. The demo waits for all of them: `longestStop` in server/main.ts. */
 const PATIENCE = "60 seconds";
 /** One that could not be started has no number. */
 const hasEnded = ({ pid, exitCode, signalCode }: ChildProcess) =>

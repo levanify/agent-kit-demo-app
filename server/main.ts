@@ -27,5 +27,10 @@ const greeting = Layer.effectDiscard(
     "Starting Agent Access and the selected products. The first time takes about a minute.",
   ),
 );
-// Whoever runs it reads its output, so it may say everything. Each program has ten seconds to stop, and some wait for others.
-runProduct(main, Layer.provideMerge(live, greeting), { longestStop: "1 minute", logs: "whole" });
+/**
+ * More than all steps together: a product, then Kit, then Agent Access have a minute each before they are ended by
+ * force (`kit/src/processes.ts`), and Docker some seconds. Cut off before, a program that does not listen goes on alone.
+ */
+const longestStop = "5 minutes";
+// Whoever runs it reads its output, so it may say everything.
+runProduct(main, Layer.provideMerge(live, greeting), { longestStop, logs: "whole" });
