@@ -1,0 +1,46 @@
+/**
+ * Stands in for the program of any product, and for Agent Access and Kit. It writes into its home folder what it was
+ * given and what happens to it, answers at its port, and takes a moment to stop. Files there change what it does:
+ * `breaks-tables` ends it at once, and `waits-tables` keeps it from answering.
+ */
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { join, relative } from "node:path";
+import { pretendAccess } from "../access.ts";
+
+const { env } = process;
+const home = env.HOME ?? "";
+const entry = process.argv[1] ?? "";
+const [, sdk = ""] = /agent-(\w+)(?:-sdk)?\//.exec(entry.slice(entry.lastIndexOf("/sdks/"))) ?? [];
+const name = entry.endsWith("vite.js") ? "harness-chat" : sdk;
+const note = (what: string) => appendFileSync(join(home, "journal"), `${what} ${name}\n`);
+const isThere = (file: string) => existsSync(join(home, file));
+
+mkdirSync(join(home, "given"), { recursive: true });
+if (env.DATA_DIR) mkdirSync(env.DATA_DIR, { recursive: true });
+const given = {
+  args: process.argv.slice(1).map((one) => relative(home, one) || one),
+  cwd: relative(home, process.cwd()),
+  env: Object.fromEntries(
+    // Of macOS, and of the shell that stands in for Bun.
+    Object.entries(env).filter(([one]) => !/^(__CF|PWD$|SHLVL$|_$|OLDPWD$)/.test(one)),
+  ),
+};
+writeFileSync(join(home, "given", `${name}.json`), JSON.stringify(given));
+note("start");
+if (isThere(`breaks-${name}`)) process.exit(3);
+process.on("SIGTERM", () => {
+  note("stop");
+  setTimeout(() => {
+    note("ended");
+    process.exit(0);
+  }, 150);
+});
+console.log(`${name} began, with ${env.OWNER_KEY ?? "no key"}`);
+
+const origin = entry.endsWith("vite.js") ? env.ORIGIN : undefined;
+const port = Number(origin ? new URL(origin).port : (env.OFFICE_PORT ?? env.PORT));
+if (isThere(`waits-${name}`)) setInterval(() => {}, 1000);
+else if (name === "access")
+  await pretendAccess({ port, file: join(env.DATA_DIR ?? "", "state.json") });
+else createServer((_, response) => response.end("fine")).listen(port, "127.0.0.1");

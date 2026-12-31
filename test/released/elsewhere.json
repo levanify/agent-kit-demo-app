@@ -1,0 +1,64 @@
+{
+  "nobody runs it yet": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "Say where harness is, with --addresses harness=https://…\n"
+  },
+  "a first setup": {
+    "status": 0,
+    "stdout": "\nConnected to <access>. Start each on its server with its settings:\n\n  Agent Kit   https://kit.example.com            settings/kit.env\n  Tables      https://tables.example.com         settings/tables.env\n  Kanban      https://kanban.example.com         settings/kanban.env\n  AI chat     https://chat.example.com           settings/harness.env\n  Shop        https://shop.example.com           settings/app.env\n\nThese files hold secrets. How to run each product: https://levanify.github.io/agent-kit-docs/integrate/deploy\n",
+    "stderr": ""
+  },
+  "a wrong key": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "Set AGENT_ACCESS_OWNER_KEY to the owner key of Agent Access.\n"
+  },
+  "a wrong address of Kit": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "KIT_ORIGIN must be an address such as https://kit.example.com, without a path.\n"
+  },
+  "a path in it": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "KIT_ORIGIN must be an address such as https://kit.example.com, without a path.\n"
+  },
+  "without Kit": {
+    "status": 0,
+    "stdout": "\nConnected to <access>. Start each on its server with its settings:\n\n  Tables      https://tables.example.com         settings/tables.env\n  Kanban      https://kanban.example.com         settings/kanban.env\n  AI chat     https://chat.example.com           settings/harness.env\n  Shop        https://shop.example.com           settings/app.env\n\nThese files hold secrets. How to run each product: https://levanify.github.io/agent-kit-docs/integrate/deploy\n",
+    "stderr": ""
+  },
+  "with Kit from .env": {
+    "status": 0,
+    "stdout": "\nConnected to <access>. Start each on its server with its settings:\n\n  Agent Kit   https://kit.example.com            settings/kit.env\n  Tables      https://tables.example.com         settings/tables.env\n  Kanban      https://kanban.example.com         settings/kanban.env\n  AI chat     https://chat.example.com           settings/harness.env\n  Shop        https://shop.example.com           settings/app.env\n\nThese files hold secrets. How to run each product: https://levanify.github.io/agent-kit-docs/integrate/deploy\n",
+    "stderr": ""
+  },
+  "a lost file": {
+    "status": 0,
+    "stdout": "\nConnected to <access>. Start each on its server with its settings:\n\n  Agent Kit   https://kit.example.com            settings/kit.env\n  Tables      https://tables.example.com         settings/tables.env\n  Kanban      https://kanban.example.com         settings/kanban.env\n  Shop        https://shop.example.com           settings/app.env\n\nThe AI chat was set up before: keep the HARNESS_MASTER_KEY that its server has.\n\nLeft as they were: AI chat. Their secrets are not here, and --replace-secrets makes new ones.\n\nThese files hold secrets. How to run each product: https://levanify.github.io/agent-kit-docs/integrate/deploy\n",
+    "stderr": ""
+  },
+  "a new secret": {
+    "status": 0,
+    "stdout": "\nConnected to <access>. Start each on its server with its settings:\n\n  Agent Kit   https://kit.example.com            settings/kit.env\n  Tables      https://tables.example.com         settings/tables.env\n  Kanban      https://kanban.example.com         settings/kanban.env\n  AI chat     https://chat.example.com           settings/harness.env\n  Shop        https://shop.example.com           settings/app.env\n\nThe AI chat was set up before: keep the HARNESS_MASTER_KEY that its server has.\n\nThese files hold secrets. How to run each product: https://levanify.github.io/agent-kit-docs/integrate/deploy\n",
+    "stderr": ""
+  },
+  "one more and one less": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "Say where memory is, with --addresses memory=https://…\n"
+  },
+  "one more, with where it is": {
+    "status": 0,
+    "stdout": "\nConnected to <access>. Start each on its server with its settings:\n\n  Agent Kit   https://kit.example.com            settings/kit.env\n  Tables      https://tables.example.com         settings/tables.env\n  Memory      https://m.example.com              settings/memory.env\n  AI chat     https://chat.example.com           settings/harness.env\n  Shop        https://shop.example.com           settings/app.env\n\nThese files hold secrets. How to run each product: https://levanify.github.io/agent-kit-docs/integrate/deploy\n",
+    "stderr": ""
+  },
+  "settings/tables.env": "AGENT_ACCESS_URL=<access>\nAGENT_ACCESS_ID=app_tables\nAGENT_ACCESS_SECRET=secret-of-app_tables\nORIGIN=https://tables.example.com\n",
+  "settings/kanban.env": "AGENT_ACCESS_URL=<access>\nAGENT_ACCESS_ID=app_kanban\nAGENT_ACCESS_SECRET=secret-of-app_kanban\nORIGIN=https://kanban.example.com\nKANBAN_MANAGED=1\n",
+  "settings/harness.env": "AGENT_ACCESS_URL=<access>\nAGENT_ACCESS_ID=app_harness\nAGENT_ACCESS_SECRET=new-secret-of-app_harness\nORIGIN=https://chat.example.com\nKIT_MCP=https://kit.example.com/mcp\nHARNESS_MASTER_KEY=<made>\n",
+  "settings/kit.env": "AGENT_ACCESS_URL=<access>\nAGENT_ACCESS_ID=app_gateway\nAGENT_ACCESS_SECRET=secret-of-app_gateway\nKIT_ORIGIN=https://kit.example.com\nKIT_REFERENCE_KEYS=<made>\n",
+  "settings/app.env": "AGENT_ACCESS_URL=<access>\nAGENT_ACCESS_ID=app_4\nAGENT_ACCESS_SECRET=secret-of-app_4\n",
+  "settings/memory.env": "AGENT_ACCESS_URL=<access>\nAGENT_ACCESS_ID=app_memory\nAGENT_ACCESS_SECRET=secret-of-app_memory\nAGENT_MEMORY_ORIGIN=https://m.example.com\n",
+  "agent-kit.json": "{\n  \"organization\": \"Acme\",\n  \"runs\": \"elsewhere\",\n  \"access\": \"<access>\",\n  \"products\": {\n    \"tables\": \"https://tables.example.com\",\n    \"harness\": \"https://chat.example.com\",\n    \"memory\": \"https://m.example.com\"\n  },\n  \"app\": {\n    \"name\": \"Shop\",\n    \"url\": \"https://shop.example.com\",\n    \"env\": \"settings/app.env\"\n  }\n}\n"
+}

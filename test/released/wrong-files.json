@@ -1,0 +1,83 @@
+{
+  "{": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "<folder>/kit/agent-kit.json: this is not JSON.\n"
+  },
+  "null": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "<folder>/kit/agent-kit.json: \"organization\" must be the name of your company or team.\n"
+  },
+  "[]": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "<folder>/kit/agent-kit.json: \"organization\" must be the name of your company or team.\n"
+  },
+  "{}": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "<folder>/kit/agent-kit.json: \"organization\" must be the name of your company or team.\n"
+  },
+  "{\"organization\":1,\"runs\":\"elsewhere\",\"access\":\"https://access.example.com\",\"products\":{\"tables\":\"https://tables.example.com\"}}": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "<folder>/kit/agent-kit.json: \"organization\" must be the name of your company or team.\n"
+  },
+  "{\"organization\":\"\",\"runs\":\"elsewhere\",\"access\":\"https://access.example.com\",\"products\":{\"tables\":\"https://tables.example.com\"}}": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "<folder>/kit/agent-kit.json: \"organization\" must be the name of your company or team.\n"
+  },
+  "{\"organization\":\"Acme\",\"runs\":\"cloud\",\"access\":\"https://access.example.com\",\"products\":{\"tables\":\"https://tables.example.com\"}}": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "<folder>/kit/agent-kit.json: \"runs\" must be \"here\" or \"elsewhere\".\n"
+  },
+  "{\"organization\":\"Acme\",\"runs\":\"elsewhere\",\"access\":\"https://access.example.com/\",\"products\":{\"tables\":\"https://tables.example.com\"}}": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "<folder>/kit/agent-kit.json: \"access\" must be an address such as http://localhost:4500, without a path.\n"
+  },
+  "{\"organization\":\"Acme\",\"runs\":\"elsewhere\",\"products\":{\"tables\":\"https://tables.example.com\"}}": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "<folder>/kit/agent-kit.json: \"access\" must be an address such as http://localhost:4500, without a path.\n"
+  },
+  "{\"organization\":\"Acme\",\"runs\":\"elsewhere\",\"access\":\"https://access.example.com\",\"products\":{\"paint\":\"https://paint.example.com\"}}": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "<folder>/kit/agent-kit.json: \"paint\" is not one of office, sites, tables, whiteboard, brain, memory, video, kanban, crm, harness.\n"
+  },
+  "{\"organization\":\"Acme\",\"runs\":\"elsewhere\",\"access\":\"https://access.example.com\",\"products\":{\"tables\":\"tables\"}}": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "<folder>/kit/agent-kit.json: \"tables\" must be an address such as http://localhost:4500, without a path.\n"
+  },
+  "{\"organization\":\"Acme\",\"runs\":\"elsewhere\",\"access\":\"https://access.example.com\",\"products\":{\"tables\":null}}": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "<folder>/kit/agent-kit.json: \"tables\" must be an address such as http://localhost:4500, without a path.\n"
+  },
+  "{\"organization\":\"Acme\",\"runs\":\"elsewhere\",\"access\":\"https://access.example.com\",\"products\":{\"tables\":\"https://tables.example.com\"},\"docParser\":\"nowhere\"}": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "<folder>/kit/agent-kit.json: \"docParser\" must be an address such as http://localhost:4500, without a path.\n"
+  },
+  "{\"organization\":\"Acme\",\"runs\":\"elsewhere\",\"access\":\"https://access.example.com\",\"products\":{\"tables\":\"https://tables.example.com\"},\"app\":{\"name\":\"Shop\",\"url\":\"http://localhost:3000\"}}": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "<folder>/kit/agent-kit.json: \"app\" needs \"name\", \"url\" and \"env\".\n"
+  },
+  "{\"organization\":\"Acme\",\"runs\":\"elsewhere\",\"access\":\"https://access.example.com\",\"products\":{\"tables\":\"https://tables.example.com\"},\"app\":{\"name\":\"Shop\",\"url\":\"localhost\",\"env\":\".env\"}}": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "<folder>/kit/agent-kit.json: \"app.url\" must be an address such as http://localhost:4500, without a path.\n"
+  },
+  "for a server, without the owner key": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "Set AGENT_ACCESS_OWNER_KEY to the owner key of Agent Access.\n"
+  },
+  "the file after that": "{\n  \"organization\": \"Acme\",\n  \"runs\": \"elsewhere\",\n  \"access\": \"https://access.example.com\",\n  \"note\": \"of somebody\",\n  \"products\": {}\n}\n"
+}
