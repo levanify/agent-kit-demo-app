@@ -30,9 +30,22 @@ const orNotDone = <A, E extends Error, R>(work: Effect.Effect<A, E, R>) =>
 export const accessPages = (request: Request) =>
   Effect.flatMap(People, ({ handle }) => handle(request));
 
+/**
+ * What came, without its cookie when it names another address than ours. No browser sends our cookie there, so whoever
+ * does is a program that only says it is one.
+ */
+const cookieHere = Effect.fn("cookieHere")(function* (request: Request) {
+  const { appUrl } = yield* Demo;
+  if (!request.headers.has("cookie") || new URL(request.url).host === new URL(appUrl).host)
+    return request;
+  const without = new Request(request);
+  without.headers.delete("cookie");
+  return without;
+});
+
 /** Who sent this. Another site can make a browser send its cookie, but not name our address. */
 export const whoAsks = Effect.fn("whoAsks")(function* (request: Request) {
-  const who = yield* orNotDone((yield* People).who(request));
+  const who = yield* orNotDone((yield* People).who(yield* cookieHere(request)));
   if (!who) return yield* new SignedOut({ message: "Sign in first." });
   if (request.method !== "GET" && request.headers.get("origin") !== (yield* Demo).appUrl)
     return yield* new NotYours({ message: "This request came from another site." });
@@ -43,12 +56,13 @@ export const whoAsks = Effect.fn("whoAsks")(function* (request: Request) {
 export const pageAt = Effect.fn("pageAt")(function* (request: Request) {
   const { pathname } = new URL(request.url);
   const people = yield* People;
-  if (pathname === "/" && !(yield* orNotDone(people.who(request)))) return people.ask(request);
+  if (pathname === "/" && !(yield* orNotDone(people.who(yield* cookieHere(request)))))
+    return people.ask(request);
   return yield* (yield* Pages).at(pathname);
 });
 
 export const chat = Effect.fn("chat")(function* (request: Request) {
-  return yield* orNotDone((yield* Chat).answer(request));
+  return yield* orNotDone((yield* Chat).answer(yield* cookieHere(request)));
 });
 
 export const me = Effect.fn("me")(function* ({ person, organizations }: Identity) {
