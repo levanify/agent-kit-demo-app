@@ -109,6 +109,8 @@ const plain = (text: string) =>
     .reduce((all, [value, name]) => all.replaceAll(value ?? "", name ?? ""), text)
     .replaceAll(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "(id)")
     .replaceAll(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "(time)")
+    // Those whose programs are on this computer.
+    .replaceAll(/"models":\[.*?\}\]/g, '"models":[(models)]')
     .replaceAll(/last-modified: .+/g, "last-modified: (time)")
     .replaceAll(/org_\d+/g, "(another organization)")
     .replaceAll(/"milliseconds":\d+/g, '"milliseconds":0');

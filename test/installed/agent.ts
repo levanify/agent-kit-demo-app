@@ -12,8 +12,12 @@ import type { Person } from "../person.ts";
 
 const callback = "http://127.0.0.1:1/callback";
 
-/** Allows everything that the page offers, for `organization`. Returns the code for the client. */
-async function consent(person: Person, address: URL, organization: string): Promise<string> {
+/** Allows everything that the page offers, for `organization`. Returns what the client is told. */
+async function consent(
+  person: Person,
+  address: URL,
+  organization: string,
+): Promise<URLSearchParams> {
   const page = await (await person.open(address.href)).text();
   const request = /name="request" value="([^"]+)"/.exec(page)?.[1]?.replaceAll("&amp;", "&");
   if (!request) throw new Error("Agent Access showed no consent page.");
@@ -24,9 +28,9 @@ async function consent(person: Person, address: URL, organization: string): Prom
     ...{ request, organization, product, answer: "allow", allProducts: "yes" },
     scope: ["read", "write", "offline_access"],
   });
-  const code = new URL(answer.headers.get("location") ?? "").searchParams.get("code");
-  if (!code) throw new Error("Agent Access gave no code.");
-  return code;
+  const said = new URL(answer.headers.get("location") ?? "").searchParams;
+  if (!said.has("code")) throw new Error("Agent Access gave no code.");
+  return said;
 }
 
 export async function connectAgent(person: Person, url: string, organization: string) {
