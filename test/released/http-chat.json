@@ -332,12 +332,7 @@
     "",
     "{\"error\":{\"code\":\"not_found\",\"message\":\"There is no such conversation.\"}}"
   ],
-  "DELETE /v1/keys/anthropic as Mia": [
-    "204",
-    "cache-control: no-store",
-    "",
-    ""
-  ],
+  "DELETE /v1/keys/anthropic as Mia": ["204", "cache-control: no-store", "", ""],
   "POST /v1/keys as Mia {\"content-type\":\"application/json\"} {\"type\":\"openai\"}": [
     "404",
     "cache-control: no-store",

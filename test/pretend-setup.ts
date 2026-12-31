@@ -19,7 +19,7 @@ import manifest from "../package.json" with { type: "json" };
 
 const root = join(import.meta.dirname, "..");
 const main = join(root, "kit/src/main.ts");
-const PROGRAMS: Record<string, readonly string[]> = {
+export const PROGRAMS: Record<string, readonly string[]> = {
   access: ["targets/node/dist/main.js"],
   kit: ["src/main.ts"],
   sites: ["targets/node/dist/main.js"],
@@ -34,7 +34,7 @@ const PROGRAMS: Record<string, readonly string[]> = {
   harness: ["packages/server/src/main.ts", "examples/chat/node_modules/vite/bin/vite.js"],
   "doc-parser": ["compose.yaml"],
 };
-const DOCKER = `#!/bin/sh
+export const DOCKER = `#!/bin/sh
 echo "$* | \${POSTGRES_PASSWORD:-none} \${DOC_PARSER_KEY:-none}" >> "$HOME/docker"
 case "$*" in
   start*) test -f "$HOME/has-container";;
@@ -44,6 +44,26 @@ esac`;
 const BUN = `#!/bin/sh
 [ "$1" = --version ] && echo ${manifest.devDependencies.bun} && exit
 exec ${JSON.stringify(process.execPath)} "$3"`;
+
+/** What a program says, and how it ends. */
+export function follow(child: ChildProcess) {
+  let said = "";
+  for (const stream of [child.stdout, child.stderr])
+    stream?.on("data", (text) => {
+      said += text;
+    });
+  const ended = new Promise<{ status: number | null; signal: string | null }>((done) =>
+    child.once("close", (status, signal) => done({ status, signal })),
+  );
+  const says = async (text: string) => {
+    for (let tries = 0; !said.includes(text); tries++) {
+      if (tries === 1200 || child.exitCode !== null) throw new Error(`Not said: ${text}\n${said}`);
+      await new Promise((ready) => setTimeout(ready, 50));
+    }
+    return said;
+  };
+  return { child, ended, says, said: () => said };
+}
 
 export function pretendSetup(t: TestContext) {
   const home = realpathSync(mkdtempSync(join(tmpdir(), "setup-")));
@@ -90,23 +110,7 @@ export function pretendSetup(t: TestContext) {
       ...{ ...options, stdio: ["ignore", "pipe", "pipe"] },
     });
     children.push(child);
-    let said = "";
-    for (const stream of [child.stdout, child.stderr])
-      stream?.on("data", (text) => {
-        said += text;
-      });
-    const ended = new Promise<{ status: number | null; signal: string | null }>((done) =>
-      child.once("close", (status, signal) => done({ status, signal })),
-    );
-    const says = async (text: string) => {
-      for (let tries = 0; !said.includes(text); tries++) {
-        if (tries === 1200 || child.exitCode !== null)
-          throw new Error(`Not said: ${text}\n${said}`);
-        await new Promise((ready) => setTimeout(ready, 50));
-      }
-      return said;
-    };
-    return { child, ended, says, said: () => said };
+    return follow(child);
   }
   t.after(() => {
     for (const child of children) child.kill("SIGKILL");

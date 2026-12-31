@@ -1,11 +1,5 @@
 {
-  "GET /": [
-    "303",
-    "cache-control: no-store",
-    "location: /access/signin?return=%2F",
-    "",
-    ""
-  ],
+  "GET /": ["303", "cache-control: no-store", "location: /access/signin?return=%2F", "", ""],
   "GET /index.html": [
     "200",
     "content-length: (right)",
@@ -105,11 +99,7 @@
     "",
     "404 Not Found"
   ],
-  "GET /%2e%2e/secret.txt": [
-    "400",
-    "",
-    ""
-  ],
+  "GET /%2e%2e/secret.txt": ["400", "", ""],
   "GET /../secret.txt": [
     "404",
     "content-length: (right)",

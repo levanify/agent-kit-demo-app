@@ -3,7 +3,7 @@ import { once } from "node:events";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { json } from "node:stream/consumers";
+import { json, text } from "node:stream/consumers";
 import { connectOperator } from "@agent-access/cli";
 import type { ConnectedProject, OperatorApi, ProjectInput } from "@agent-access/client";
 
@@ -15,7 +15,12 @@ interface Known {
   owner: { name: string; email: string } | null;
 }
 /** In memory, or in `file` for one that is started again. */
-export async function pretendAccess({ isOld = false, port = 0, file = "" } = {}) {
+export async function pretendAccess({
+  isOld = false,
+  port = 0,
+  file = "",
+  onForm = (_form: string): void => {},
+} = {}) {
   const isKnown = file && existsSync(file);
   const known: Known = isKnown
     ? (JSON.parse(readFileSync(file, "utf8")) as Known)
@@ -49,6 +54,7 @@ export async function pretendAccess({ isOld = false, port = 0, file = "" } = {})
       Object.assign(projects.find((one) => one.id === id) ?? {}, { secret });
       return { secret };
     },
+    invite: () => ({ url: `${url}/invitation?code=one` }),
     permit(input: Permit) {
       known.permits = known.permits.filter(
         (one) => one.project !== input.project || one.principal !== input.principal,
@@ -58,7 +64,15 @@ export async function pretendAccess({ isOld = false, port = 0, file = "" } = {})
     },
   };
   const server = createServer(async (request, response) => {
-    const name = request.url?.split("/").at(-1) ?? "";
+    const { pathname, search } = new URL(request.url ?? "/", url);
+    const name = pathname.split("/").at(-1) ?? "";
+    // The forms that people send. Whoever does is signed in from then on.
+    if (["/signin", "/agents/allow", "/invitation"].includes(pathname)) {
+      const { cookie = "" } = request.headers;
+      onForm(`${pathname}${search} ${cookie && "signed in "}${await text(request)}`);
+      response.writeHead(303, { location: "/", "set-cookie": "session=of-somebody; Path=/" }).end();
+      return;
+    }
     if (name === "describe") {
       const basic = atob(request.headers.authorization?.split(" ")[1] ?? "");
       const isKnown = projects.some(({ id, secret }) => `${id}:${secret}` === basic);

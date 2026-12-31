@@ -1,0 +1,553 @@
+{
+  "said": [
+    "Starting Agent Access and the selected products. The first time takes about a minute.",
+    "",
+    "Open http://localhost:<port + 00>",
+    "",
+    "  You       Mia Holm, who runs it. Choose \"owner key\" and enter:  <owner-key>",
+    "  Ben Aas   a colleague, in another browser:  ben@halden.example  <colleague-password, 16 letters>",
+    "",
+    "Stop with Ctrl+C."
+  ],
+  "programs": {
+    "access": {
+      "args": [
+        "app/sdks/agent-access-sdk/targets/node/dist/main.js"
+      ],
+      "cwd": "app",
+      "env": {
+        "PATH": "<path>",
+        "HOME": "<home>",
+        "USER": "mia",
+        "PORT": "<port + 10>",
+        "APP_ORIGIN": "http://localhost:<port + 10>",
+        "DATA_DIR": "<home>/data/access",
+        "OWNER_KEY": "<owner-key>",
+        "MASTER_KEY": "<access-master-key, base64>"
+      }
+    },
+    "brain": {
+      "args": [
+        "app/sdks/agent-brain-sdk/dist/cli.js",
+        "app/sdks/agent-brain-sdk/serve"
+      ],
+      "cwd": "app/sdks/agent-brain-sdk",
+      "env": {
+        "PATH": "<path>",
+        "HOME": "<home>",
+        "USER": "mia",
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_brain",
+        "AGENT_ACCESS_SECRET": "secret-of-app_brain",
+        "PORT": "<port + 15>",
+        "AGENT_BRAIN_ORIGIN": "http://localhost:<port + 05>",
+        "AGENT_BRAIN_HOME": "<home>/data/brain"
+      }
+    },
+    "crm": {
+      "args": [
+        "app/sdks/agent-crm-sdk/dist/src/server.js"
+      ],
+      "cwd": "app/sdks/agent-crm-sdk",
+      "env": {
+        "PATH": "<path>",
+        "HOME": "<home>",
+        "USER": "mia",
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_crm",
+        "AGENT_ACCESS_SECRET": "secret-of-app_crm",
+        "PORT": "<port + 19>",
+        "CRM_ORIGIN": "http://localhost:<port + 09>",
+        "CRM_DB": "<home>/data/crm/crm.sqlite"
+      }
+    },
+    "kanban": {
+      "args": [
+        "app/sdks/agent-kanban-sdk/dist/server.js"
+      ],
+      "cwd": "app/sdks/agent-kanban-sdk",
+      "env": {
+        "PATH": "<path>",
+        "HOME": "<home>",
+        "USER": "mia",
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_kanban",
+        "AGENT_ACCESS_SECRET": "secret-of-app_kanban",
+        "PORT": "<port + 18>",
+        "ORIGIN": "http://localhost:<port + 08>",
+        "KANBAN_MANAGED": "1",
+        "KANBAN_DB": "<home>/data/kanban/kanban.sqlite"
+      }
+    },
+    "kit": {
+      "args": [
+        "app/sdks/agent-kit/src/main.ts"
+      ],
+      "cwd": "app",
+      "env": {
+        "PATH": "<path>",
+        "HOME": "<home>",
+        "USER": "mia",
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_gateway",
+        "AGENT_ACCESS_SECRET": "secret-of-app_gateway",
+        "KIT_ORIGIN": "http://localhost:<port + 22>",
+        "KIT_REFERENCE_KEYS": "<references>",
+        "PORT": "<port + 22>"
+      }
+    },
+    "memory": {
+      "args": [
+        "app/sdks/agent-memory-sdk/dist/cli.js",
+        "app/sdks/agent-memory-sdk/serve"
+      ],
+      "cwd": "app/sdks/agent-memory-sdk",
+      "env": {
+        "PATH": "<path>",
+        "HOME": "<home>",
+        "USER": "mia",
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_memory",
+        "AGENT_ACCESS_SECRET": "secret-of-app_memory",
+        "PORT": "<port + 16>",
+        "AGENT_MEMORY_ORIGIN": "http://localhost:<port + 06>",
+        "AGENT_MEMORY_HOME": "<home>/data/memory"
+      }
+    },
+    "office": {
+      "args": [
+        "app/sdks/agent-office-sdk/app/src/server/serve.ts"
+      ],
+      "cwd": "app/sdks/agent-office-sdk",
+      "env": {
+        "PATH": "<path>",
+        "HOME": "<home>",
+        "USER": "mia",
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_office",
+        "AGENT_ACCESS_SECRET": "secret-of-app_office",
+        "OFFICE_ADDRESS": "http://localhost:<port + 01>",
+        "OFFICE_PORT": "<port + 11>",
+        "OFFICE_FILES": "<home>/data/office/files",
+        "OFFICE_DATABASE": "postgres://office_owner@localhost:<port + 20>/office",
+        "OFFICE_DATABASE_PASSWORD": "<office-password>"
+      }
+    },
+    "sites": {
+      "args": [
+        "app/sdks/agent-sites-sdk/targets/node/dist/main.js"
+      ],
+      "cwd": "app/sdks/agent-sites-sdk",
+      "env": {
+        "PATH": "<path>",
+        "HOME": "<home>",
+        "USER": "mia",
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_sites",
+        "AGENT_ACCESS_SECRET": "secret-of-app_sites",
+        "PORT": "<port + 12>",
+        "APP_ORIGIN": "http://localhost:<port + 02>",
+        "SITES_HOST": "localhost:<port + 02>",
+        "DATA_DIR": "<home>/data/sites"
+      }
+    },
+    "tables": {
+      "args": [
+        "app/sdks/agent-tables-sdk/app/src/main.ts"
+      ],
+      "cwd": "app/sdks/agent-tables-sdk/app",
+      "env": {
+        "PATH": "<path>",
+        "HOME": "<home>",
+        "USER": "mia",
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_tables",
+        "AGENT_ACCESS_SECRET": "secret-of-app_tables",
+        "PORT": "<port + 13>",
+        "ORIGIN": "http://localhost:<port + 03>",
+        "NODE_ENV": "production",
+        "DATABASE": "<home>/data/tables/tables.db"
+      }
+    },
+    "video": {
+      "args": [
+        "app/sdks/agent-video-sdk/src/main.ts"
+      ],
+      "cwd": "app/sdks/agent-video-sdk",
+      "env": {
+        "PATH": "<path>",
+        "HOME": "<home>",
+        "USER": "mia",
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_video",
+        "AGENT_ACCESS_SECRET": "secret-of-app_video",
+        "PORT": "<port + 17>",
+        "ORIGIN": "http://localhost:<port + 07>",
+        "DATABASE": "<home>/data/video/video.sqlite"
+      }
+    },
+    "whiteboard": {
+      "args": [
+        "app/sdks/agent-whiteboard-sdk/app/src/main.ts"
+      ],
+      "cwd": "app/sdks/agent-whiteboard-sdk/app",
+      "env": {
+        "PATH": "<path>",
+        "HOME": "<home>",
+        "USER": "mia",
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_whiteboard",
+        "AGENT_ACCESS_SECRET": "secret-of-app_whiteboard",
+        "PORT": "<port + 14>",
+        "ORIGIN": "http://localhost:<port + 04>",
+        "NODE_ENV": "production",
+        "DATABASE": "<home>/data/whiteboard/whiteboard.db"
+      }
+    }
+  },
+  "forms": [
+    "/signin with=owner-key&key=<owner-key>&return=%2F&name=Mia+Holm&email=mia%40halden.example",
+    "/agents/allow?project=app_1&resource=http%3A%2F%2Flocalhost%3A<port + 22>%2Fmcp&return=http%3A%2F%2Flocalhost%3A<port + 00>%2F signed in do=allow&organization=org_0&scope=read&scope=write&product=app_office&product=app_sites&product=app_tables&product=app_whiteboard&product=app_brain&product=app_video&product=app_kanban&product=app_crm&allProducts=yes",
+    "/invitation?code=one name=Ben+Aas&password=<colleague-password, 16 letters>",
+    "/signin with=owner-key&key=<owner-key>&return=%2F&name=Mia+Holm&email=mia%40halden.example"
+  ],
+  "docker": [
+    "compose --project-name agent-kit-demo-parser-<port + 00> --file <home>/app/sdks/agent-doc-parser-sdk/compose.yaml up --detach | none <doc-parser-key>",
+    "exec agent-kit-demo-db-<port + 20> pg_isready -h 127.0.0.1 -U office_owner | none none",
+    "run --detach --name agent-kit-demo-db-<port + 20> --publish 127.0.0.1:<port + 20>:5432 --env POSTGRES_USER=office_owner --env POSTGRES_DB=office --env POSTGRES_PASSWORD postgres:16 | <office-password> none",
+    "start agent-kit-demo-db-<port + 20> | none none"
+  ],
+  "access": {
+    "projects": [
+      {
+        "name": "Agent Kit",
+        "url": "http://localhost:<port + 22>",
+        "callback": "http://localhost:<port + 22>/access/callback",
+        "resource": "http://localhost:<port + 22>/mcp",
+        "scopes": [
+          "read",
+          "write",
+          "publish"
+        ],
+        "kind": "gateway",
+        "id": "app_gateway",
+        "secret": "secret-of-app_gateway"
+      },
+      {
+        "name": "Agent Kit Demo",
+        "url": "http://localhost:<port + 00>",
+        "callback": "http://localhost:<port + 00>/access/callback",
+        "resource": "http://localhost:<port + 00>/v1",
+        "scopes": [
+          "read",
+          "write"
+        ],
+        "id": "app_1",
+        "secret": "secret-of-app_1"
+      },
+      {
+        "name": "Office",
+        "url": "http://localhost:<port + 01>",
+        "callback": "http://localhost:<port + 01>/access/callback",
+        "resource": "http://localhost:<port + 01>/mcp",
+        "scopes": [
+          "read",
+          "write"
+        ],
+        "kind": "work",
+        "handle": "office",
+        "id": "app_office",
+        "secret": "secret-of-app_office"
+      },
+      {
+        "name": "Sites",
+        "url": "http://localhost:<port + 02>",
+        "callback": "http://localhost:<port + 02>/access/callback",
+        "resource": "http://localhost:<port + 02>/mcp",
+        "scopes": [
+          "read",
+          "write",
+          "publish"
+        ],
+        "kind": "work",
+        "handle": "sites",
+        "id": "app_sites",
+        "secret": "secret-of-app_sites"
+      },
+      {
+        "name": "Tables",
+        "url": "http://localhost:<port + 03>",
+        "callback": "http://localhost:<port + 03>/access/callback",
+        "resource": "http://localhost:<port + 03>/mcp",
+        "scopes": [
+          "read",
+          "write"
+        ],
+        "kind": "work",
+        "handle": "tables",
+        "id": "app_tables",
+        "secret": "secret-of-app_tables"
+      },
+      {
+        "name": "Whiteboard",
+        "url": "http://localhost:<port + 04>",
+        "callback": "http://localhost:<port + 04>/access/callback",
+        "resource": "http://localhost:<port + 04>/mcp",
+        "scopes": [
+          "read",
+          "write"
+        ],
+        "kind": "work",
+        "handle": "whiteboard",
+        "id": "app_whiteboard",
+        "secret": "secret-of-app_whiteboard"
+      },
+      {
+        "name": "Brain",
+        "url": "http://localhost:<port + 05>",
+        "callback": "http://localhost:<port + 05>/access/callback",
+        "resource": "http://localhost:<port + 05>/mcp",
+        "scopes": [
+          "read",
+          "write"
+        ],
+        "kind": "work",
+        "handle": "brain",
+        "id": "app_brain",
+        "secret": "secret-of-app_brain"
+      },
+      {
+        "name": "Memory",
+        "url": "http://localhost:<port + 06>",
+        "callback": "http://localhost:<port + 06>/access/callback",
+        "resource": "http://localhost:<port + 06>/mcp",
+        "scopes": [
+          "read",
+          "write"
+        ],
+        "kind": "personal",
+        "handle": "memory",
+        "id": "app_memory",
+        "secret": "secret-of-app_memory"
+      },
+      {
+        "name": "Video",
+        "url": "http://localhost:<port + 07>",
+        "callback": "http://localhost:<port + 07>/access/callback",
+        "resource": "http://localhost:<port + 07>/mcp",
+        "scopes": [
+          "read",
+          "write"
+        ],
+        "kind": "work",
+        "handle": "video",
+        "id": "app_video",
+        "secret": "secret-of-app_video"
+      },
+      {
+        "name": "Kanban",
+        "url": "http://localhost:<port + 08>",
+        "callback": "http://localhost:<port + 08>/access/callback",
+        "resource": "http://localhost:<port + 08>/mcp",
+        "scopes": [
+          "read",
+          "write"
+        ],
+        "kind": "work",
+        "handle": "kanban",
+        "id": "app_kanban",
+        "secret": "secret-of-app_kanban"
+      },
+      {
+        "name": "CRM",
+        "url": "http://localhost:<port + 09>",
+        "callback": "http://localhost:<port + 09>/access/callback",
+        "resource": "http://localhost:<port + 09>/mcp",
+        "scopes": [
+          "read",
+          "write"
+        ],
+        "kind": "work",
+        "handle": "crm",
+        "id": "app_crm",
+        "secret": "secret-of-app_crm"
+      }
+    ],
+    "organizations": [
+      {
+        "id": "org_0",
+        "name": "Halden Capital"
+      }
+    ],
+    "permits": [
+      {
+        "project": "app_office",
+        "principal": "organization:org_0",
+        "scopes": [
+          "read",
+          "write"
+        ]
+      },
+      {
+        "project": "app_sites",
+        "principal": "organization:org_0",
+        "scopes": [
+          "read",
+          "write"
+        ]
+      },
+      {
+        "project": "app_tables",
+        "principal": "organization:org_0",
+        "scopes": [
+          "read",
+          "write"
+        ]
+      },
+      {
+        "project": "app_whiteboard",
+        "principal": "organization:org_0",
+        "scopes": [
+          "read",
+          "write"
+        ]
+      },
+      {
+        "project": "app_brain",
+        "principal": "organization:org_0",
+        "scopes": [
+          "read",
+          "write"
+        ]
+      },
+      {
+        "project": "app_memory",
+        "principal": "organization:org_0",
+        "scopes": [
+          "read",
+          "write"
+        ]
+      },
+      {
+        "project": "app_video",
+        "principal": "organization:org_0",
+        "scopes": [
+          "read",
+          "write"
+        ]
+      },
+      {
+        "project": "app_kanban",
+        "principal": "organization:org_0",
+        "scopes": [
+          "read",
+          "write"
+        ]
+      },
+      {
+        "project": "app_crm",
+        "principal": "organization:org_0",
+        "scopes": [
+          "read",
+          "write"
+        ]
+      }
+    ],
+    "owner": {
+      "name": "Mia Holm",
+      "email": "mia@halden.example"
+    }
+  },
+  "prepared": {
+    "organization": "org_0",
+    "projects": {
+      "kit": {
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_gateway",
+        "AGENT_ACCESS_SECRET": "secret-of-app_gateway"
+      },
+      "app": {
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_1",
+        "AGENT_ACCESS_SECRET": "secret-of-app_1"
+      },
+      "office": {
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_office",
+        "AGENT_ACCESS_SECRET": "secret-of-app_office"
+      },
+      "sites": {
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_sites",
+        "AGENT_ACCESS_SECRET": "secret-of-app_sites"
+      },
+      "tables": {
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_tables",
+        "AGENT_ACCESS_SECRET": "secret-of-app_tables"
+      },
+      "whiteboard": {
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_whiteboard",
+        "AGENT_ACCESS_SECRET": "secret-of-app_whiteboard"
+      },
+      "brain": {
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_brain",
+        "AGENT_ACCESS_SECRET": "secret-of-app_brain"
+      },
+      "memory": {
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_memory",
+        "AGENT_ACCESS_SECRET": "secret-of-app_memory"
+      },
+      "video": {
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_video",
+        "AGENT_ACCESS_SECRET": "secret-of-app_video"
+      },
+      "kanban": {
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_kanban",
+        "AGENT_ACCESS_SECRET": "secret-of-app_kanban"
+      },
+      "crm": {
+        "AGENT_ACCESS_URL": "http://localhost:<port + 10>",
+        "AGENT_ACCESS_ID": "app_crm",
+        "AGENT_ACCESS_SECRET": "secret-of-app_crm"
+      }
+    },
+    "colleague": {
+      "name": "Ben Aas",
+      "email": "ben@halden.example",
+      "password": "<colleague-password, 16 letters>"
+    }
+  },
+  "files": [
+    "access/state.json 644",
+    "brain-id 600",
+    "harness/harness.db.lock 644",
+    "harness/harness.db.lock-journal 644",
+    "logs/access.log 600",
+    "logs/brain.log 600",
+    "logs/crm.log 600",
+    "logs/kanban.log 600",
+    "logs/kit.log 600",
+    "logs/memory.log 600",
+    "logs/office.log 600",
+    "logs/sites.log 600",
+    "logs/tables.log 600",
+    "logs/video.log 600",
+    "logs/whiteboard.log 600",
+    "permitted 600",
+    "prepared.json 600",
+    "secrets/access-master-key 600",
+    "secrets/colleague-password 600",
+    "secrets/doc-parser-key 600",
+    "secrets/harness-master-key 600",
+    "secrets/office-password 600",
+    "secrets/owner-key 600",
+    "secrets/references 600",
+    "version 600"
+  ]
+}

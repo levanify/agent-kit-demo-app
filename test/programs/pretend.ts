@@ -42,5 +42,34 @@ const origin = entry.endsWith("vite.js") ? env.ORIGIN : undefined;
 const port = Number(origin ? new URL(origin).port : (env.OFFICE_PORT ?? env.PORT));
 if (isThere(`waits-${name}`)) setInterval(() => {}, 1000);
 else if (name === "access")
-  await pretendAccess({ port, file: join(env.DATA_DIR ?? "", "state.json") });
-else createServer((_, response) => response.end("fine")).listen(port, "127.0.0.1");
+  await pretendAccess({
+    ...{ port, file: join(env.DATA_DIR ?? "", "state.json") },
+    onForm: (form) => appendFileSync(join(home, "forms"), `${form}\n`),
+  });
+else
+  createServer((request, response) => {
+    const { url = "/", headers } = request;
+    if (url === "/page")
+      response.writeHead(200, [
+        ...["content-type", "text/html", "x-frame-options", "DENY", "set-cookie", "a=1"],
+        ...["set-cookie", "b=2", "content-security-policy", "img-src *; frame-ancestors 'none'"],
+      ]);
+    if (url === "/live") {
+      response.write("first ");
+      request.once("close", () => note("left"));
+      return;
+    }
+    if (url.startsWith("/v1/brains")) response.end('{"brain":{"id":"b_1"}}');
+    else if (url === "/echo") {
+      response.write(JSON.stringify(headers));
+      request.pipe(response);
+    } else response.end("fine");
+  })
+    .on("upgrade", (request, socket, head) => {
+      socket.write(
+        `HTTP/1.1 101 Switching Protocols\r\nupgrade: ${request.headers.upgrade}\r\n\r\n`,
+      );
+      socket.write(head);
+      socket.pipe(socket);
+    })
+    .listen(port, "127.0.0.1");
