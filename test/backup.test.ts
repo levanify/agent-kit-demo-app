@@ -52,6 +52,18 @@ test("a new setup has nothing to copy", async (t) => {
   assert.equal(await store.backUp(["data"]), undefined);
 });
 
+test("a second try in the same second makes a copy of its own", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2027-01-01T10:00:00Z") });
+  const store = newStore(t);
+  await store.save("data/tables/tables.db", "before");
+  const first = await store.backUp(["data"]);
+  await store.save("version", "0.3.1");
+  const names = [first, await store.backUp(["data"])];
+  await store.save("version", "0.3.1");
+  names.push(await store.backUp(["data"]));
+  assert.equal(new Set(names).size, 3, names.join());
+});
+
 /** As the version before left it: Tables with its data, and Office with its database. */
 function leftBefore() {
   const folder = mkdtempSync(join(tmpdir(), "updated-"));

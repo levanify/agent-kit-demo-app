@@ -3,20 +3,22 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { Cause, Console, Effect, Exit, Queue, Redacted, Scope } from "effect";
 import { answerChange, ending, wishes } from "./background.ts";
-import { backUp } from "./backup.ts";
+import { backUp, copyOffice } from "./backup.ts";
 import { chosen, portsOf, settingsFile } from "./chosen.ts";
 import { begin, connect } from "./connect.ts";
 import { accessProgram, gatewayProgram, gatewaySettings, kitResource } from "./core.ts";
 import { startDocParser, stopDocParser } from "./doc-parser.ts";
+import { onFiles } from "./files.ts";
 import { allIn, chosenIn, newFolder, settingsIn } from "./folder.ts";
 import { type ProductId, type SdkId, sdkFolder } from "./folders.ts";
 import type { Kit, Who } from "./kit.ts";
 import { Operator, operatorAt } from "./operator.ts";
 import { keptPort } from "./ports.ts";
-import { allEnded, docker, run, startPostgres, startProgram } from "./processes.ts";
+import { dumpPostgres, startPostgres } from "./postgres.ts";
+import { allEnded, docker, run, startProgram } from "./processes.ts";
 import { startProduct } from "./product.ts";
 import { labelOf, products } from "./products.ts";
-import { ownMark } from "./running.ts";
+import { claim } from "./running.ts";
 import { getSdks, getTools } from "./sdks.ts";
 import { isAsking } from "./settings.ts";
 import { type Left, Stop, textOf } from "./stop.ts";
@@ -59,11 +61,22 @@ const work = Effect.fn("runHere")(function* (folder: string, first: Kit, options
   const store = yield* Store;
   // Before others can know that this runs, because the signal would end it.
   const asked = yield* wishes;
-  yield* store.save("running", ownMark());
+  if (yield* onFiles(() => claim(folder)))
+    return yield* new Stop({
+      ...{
+        reason: "running",
+        message: "It was started here at the same moment, and that one runs.",
+      },
+      next: "Stop it with --stop.",
+    });
   const sdks = join(store.folder, "sdks");
   const logs = join(store.folder, "logs");
   const env = yield* allIn(join(folder, ".env"));
-  const keyOf = (name: string) => (env[name] ? Redacted.make(env[name]) : undefined);
+  /** One of blanks is none. */
+  const keyOf = (name: string) => {
+    const key = env[name]?.trim();
+    return key ? Redacted.make(key) : undefined;
+  };
   const dataOf = (id: string) => join(store.folder, "data", id);
   // Two kits can be on one computer.
   const mark = createHash("sha256").update(folder).digest("hex").slice(0, 8);
@@ -86,7 +99,7 @@ const work = Effect.fn("runHere")(function* (folder: string, first: Kit, options
     yield* getSdks(sdks, ids, {
       ...{ tools: tools.bin, from: options.from, onReady: (id) => Console.log(`  ${id}`) },
     });
-    if (env.GEMINI_API_KEY && ids.includes("harness")) {
+    if (keyOf("GEMINI_API_KEY") && ids.includes("harness")) {
       // Gemini runs in a program of its own, which the SDK downloads on demand.
       const script = sdkFolder(sdks, "harness", "packages/harnesses/src/install-antigravity.ts");
       if (!(yield* run(process.execPath, [script])).isDone)
@@ -97,7 +110,7 @@ const work = Effect.fn("runHere")(function* (folder: string, first: Kit, options
 
   yield* Console.log("Getting the products. The first time takes a minute or two.");
   yield* getThem(["access", "kit"]);
-  const backup = yield* backUp(["data"]);
+  const backup = yield* backUp(["data"], "data/office");
   if (backup)
     yield* Console.log(`This is a new version. A copy of your data from before is in ${backup}`);
 
@@ -133,10 +146,9 @@ const work = Effect.fn("runHere")(function* (folder: string, first: Kit, options
     const database = Effect.gen(function* () {
       const at = yield* keptPort(`${id}Database`, 55432, portsOf(kit));
       const password = yield* store.secret(`${id}-password`);
-      yield* startPostgres({
-        ...{ name: `agent-kit-${mark}-${id}`, port: at, password },
-        copyTo: backup && join(backup, `${id}.sql`),
-      });
+      const name = `agent-kit-${mark}-${id}`;
+      yield* startPostgres({ name, port: at, password });
+      yield* copyOffice((file) => dumpPostgres(name, file));
       return { address: `postgres://office_owner@localhost:${at}/office`, password };
     });
     yield* startProduct(id, logs, place, database);
