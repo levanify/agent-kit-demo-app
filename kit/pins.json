@@ -1,58 +1,58 @@
 {
   "access": {
-    "version": "0.3.0",
-    "commit": "62f64eb9b887970f99fbe1807850b9e2b5276fac"
+    "version": "0.4.0",
+    "commit": "ac13fe8a3652bea92cee322e3a2fab2c717ff09f"
   },
   "brain": {
-    "version": "0.5.0",
-    "commit": "0c66de615c9824edfd33baeeb8eae4d7803a12a3"
+    "version": "0.6.0",
+    "commit": "a8d8f8e9e5145df36e17089844ac35da4451ee51"
   },
   "crm": {
-    "version": "0.3.0",
-    "commit": "62bcb74f1d99f7138f07f0f30903810dc10a4f27"
+    "version": "0.4.0",
+    "commit": "21c4ae127a84f6dda3e451f164d72475256a1f0f"
   },
   "doc-parser": {
     "version": "0.3.0",
     "commit": "2ea0d8d109d6742149b3bd18ee3fba7471621e5b"
   },
   "harness": {
-    "version": "0.4.1",
-    "commit": "2a7092d1b417054a4aab7cb8f2562231e5dc7364"
+    "version": "0.5.0",
+    "commit": "7ca4f612dcd840411de0a90459cfb1215524977e"
   },
   "kanban": {
-    "version": "0.3.0",
-    "commit": "7d0f9ba818b977d6983ce6e5706d79aa1b3cf54d"
+    "version": "0.4.0",
+    "commit": "f1bf50af4c67fe57bc98eb657e60221de296146f"
   },
   "kit": {
-    "version": "0.1.0",
-    "commit": "b433b6ffbb895c8b87c44c870eefafa618e75417"
+    "version": "0.2.0",
+    "commit": "606552b17a117e536e47dd1b34857e073787c25c"
   },
   "memory": {
-    "version": "0.9.0",
-    "commit": "4dd8d6b223b5c8a5b8225753f4110fc7cb3ad8dc"
+    "version": "0.10.0",
+    "commit": "ae67b0bf7cf1242a63162ddd18b0727d9a36103b"
   },
   "office": {
-    "version": "0.2.1",
-    "commit": "f1bb79430b25a240ee3b9d64c4f02dde1764dc7a",
+    "version": "0.3.0",
+    "commit": "0927045b08386f0c467674e36e485910be8bb968",
     "engine": {
-      "url": "https://github.com/levanify/agent-office-sdk/releases/download/v0.2.1/office-server-0.2.1.tgz",
-      "sha256": "951c044aba603c996e1e36071464d44d0fd3b0cbbc0ae1d78e67c8d49c24d500"
+      "url": "https://github.com/levanify/agent-office-sdk/releases/download/v0.3.0/office-server-0.3.0.tgz",
+      "sha256": "293c36f6febd6d7f276c62a00fc689187add65a0755cde768a9a5135dcf5c6ab"
     }
   },
   "sites": {
-    "version": "0.5.0",
-    "commit": "8afff85b6ef0b336c813304bdf3d367ebbd8cf8e"
+    "version": "0.6.0",
+    "commit": "6ad8554f57ef58f2b84ff195a9c7ce66547eab18"
   },
   "tables": {
-    "version": "0.9.0",
-    "commit": "b669db0ca401f3b4b8868fabe845b0b0034277c9"
+    "version": "0.10.0",
+    "commit": "44cae74c8a5a11ecbbe395011f797a1d3bc47610"
   },
   "video": {
-    "version": "0.3.0",
-    "commit": "f68b43406bfbdcd50aa9663a03e39084c503bb21"
+    "version": "0.4.0",
+    "commit": "6c7625739336919ef5ee1d624dc8ed40b6014a41"
   },
   "whiteboard": {
-    "version": "0.7.0",
-    "commit": "2db20f0d06f2a54708f986a6acf874e14313807f"
+    "version": "0.8.0",
+    "commit": "314adbdc9674bca5c890b8a99455c8aeac9705d8"
   }
 }

@@ -13,8 +13,11 @@ export const ending = (failed: readonly string[]) =>
   failed.length ? `Started, except ${failed.join(", ")}.` : READY;
 const hasEnding = (said: string) => /^(Everything is started|Started, except .+)\.$/m.test(said);
 const storeOf = (folder: string) => openStore(join(folder, ".agent-kit"));
+/** In one language always: `ps` writes dates in that of the shell, and another shell may stop it. */
 const ask = (pid: number, what: "args" | "lstart") =>
-  spawnSync("ps", ["-p", String(pid), "-o", `${what}=`], { encoding: "utf8" }).stdout?.trim() ?? "";
+  spawnSync("ps", ["-p", String(pid), "-o", `${what}=`], {
+    ...{ encoding: "utf8", env: { ...process.env, LC_ALL: "C.UTF-8" } },
+  }).stdout?.trim() ?? "";
 
 /** With when it began, because the number can belong to another program later. */
 export const rememberRunning = (store: Store) =>
