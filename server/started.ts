@@ -12,14 +12,13 @@ import {
   Ref,
   Scope,
 } from "effect";
-import { backUp, copyOffice } from "../kit/src/backup.ts";
+import { backUp } from "../kit/src/backup.ts";
 import { accessProgram, gatewayProgram, gatewaySettings } from "../kit/src/core.ts";
 import { startDocParser } from "../kit/src/doc-parser.ts";
 import { newFolder } from "../kit/src/folder.ts";
 import { productIds } from "../kit/src/folders.ts";
 import { Operator, operatorAt } from "../kit/src/operator.ts";
-import { dumpPostgres, startPostgres } from "../kit/src/postgres.ts";
-import { startProgram } from "../kit/src/processes.ts";
+import { startPostgres, startProgram } from "../kit/src/processes.ts";
 import { startProduct } from "../kit/src/product.ts";
 import { type Stop, textOf } from "../kit/src/stop.ts";
 import { Store } from "../kit/src/store.ts";
@@ -55,10 +54,7 @@ const start = Effect.fn("startEverything")(function* () {
 
   const ownerKey = yield* store.secret("owner-key");
   /** Where the data of the version before is, if this is the first start of a new one. */
-  const backup = yield* backUp(
-    ["access", "harness", "story", "prepared.json", ...productIds],
-    "office",
-  );
+  const backup = yield* backUp(["access", "harness", "story", "prepared.json", ...productIds]);
   if (backup)
     yield* Console.log(`This is a new version. A copy of your data from before is in ${backup}`);
   const masterKey = yield* store.secret("access-master-key");
@@ -87,9 +83,10 @@ const start = Effect.fn("startEverything")(function* () {
     const password = demo.officePassword ?? (yield* store.secret("office-password"));
     if (demo.officeDatabase) return { address: demo.officeDatabase, password };
     const port = demo.officeDatabasePort;
-    const name = `agent-kit-demo-db-${port}`;
-    yield* startPostgres({ name, port, password });
-    yield* copyOffice((file) => dumpPostgres(name, file));
+    yield* startPostgres({
+      ...{ name: `agent-kit-demo-db-${port}`, port, password },
+      copyTo: backup && join(backup, "office.sql"),
+    });
     return { address: `postgres://office_owner@localhost:${port}/office`, password };
   });
   const startOne = Effect.fnUntraced(function* ({ id, url, port, inside }: Product) {

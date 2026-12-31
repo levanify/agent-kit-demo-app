@@ -20,6 +20,8 @@ export interface Database {
   readonly name: string;
   readonly port: number;
   readonly password: Redacted.Redacted;
+  /** Where to put a copy of what is in it, before anything uses it. */
+  readonly copyTo?: string | undefined;
 }
 /** How a product reaches its database. */
 export interface Reached {

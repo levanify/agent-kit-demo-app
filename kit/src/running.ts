@@ -14,7 +14,7 @@ const ask = (pid: number, what: "args" | "lstart") =>
   }).stdout?.trim() ?? "";
 
 /** With when it began, because the number can belong to another program later. */
-const ownMark = () => `${process.pid}\n${ask(process.pid, "lstart")}`;
+export const ownMark = () => `${process.pid}\n${ask(process.pid, "lstart")}`;
 
 export interface Running {
   readonly pid: number;

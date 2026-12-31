@@ -1,6 +1,6 @@
 /** The setup that runs for a folder, as another start of this program starts it, stops it and changes it. */
 import { spawn } from "node:child_process";
-import { closeSync, fstatSync, openSync, readSync } from "node:fs";
+import { openSync } from "node:fs";
 import { join } from "node:path";
 import { Console, Effect, Queue, Schedule, Schema } from "effect";
 import { onFiles } from "./files.ts";
@@ -22,16 +22,6 @@ export const startInBackground = Effect.fn("startInBackground")(function* (
 ) {
   const store = yield* Store;
   yield* store.save("logs/kit.log", "");
-  // Held open: another start at the same moment puts a file of its own there.
-  const log = yield* Effect.acquireRelease(
-    onFiles(() => openSync(join(store.folder, "logs/kit.log"), "r")),
-    (file) => Effect.sync(() => closeSync(file)),
-  );
-  const logged = onFiles(() => {
-    const all = Buffer.alloc(fstatSync(log).size);
-    readSync(log, all, { position: 0 });
-    return all.toString();
-  });
   const more = [
     ...(from ? ["--from", from] : []),
     ...(who.name ? ["--name", who.name] : []),
@@ -39,10 +29,10 @@ export const startInBackground = Effect.fn("startInBackground")(function* (
   ];
   // It is no part of this program: whoever stops waiting for it leaves it running.
   const child = yield* onFiles(() => {
-    const output = openSync(join(store.folder, "logs/kit.log"), "a");
+    const log = openSync(join(store.folder, "logs/kit.log"), "a");
     const main = process.argv[1] ?? "";
     const started = spawn(process.execPath, [...process.execArgv, main, folder, ...more], {
-      ...{ detached: true, stdio: ["ignore", output, output] },
+      ...{ detached: true, stdio: ["ignore", log, log] },
     });
     started.unref();
     return started;
@@ -52,22 +42,22 @@ export const startInBackground = Effect.fn("startInBackground")(function* (
   let said = "";
   while (!hasEnded() && !hasEnding(said)) {
     yield* Effect.sleep("300 millis");
-    const now = yield* logged;
+    const now = (yield* store.load("logs/kit.log")) ?? "";
     process.stdout.write(now.slice(said.length));
     said = now;
   }
   if (hasEnded()) return yield* new Stop({ reason: "not started", message: "It did not start." });
   yield* Console.log("It goes on running in the background. Stop it with --stop.");
   return said.includes(READY);
-}, Effect.scoped);
+});
 
 export const stopRunning = Effect.fn("stopRunning")(function* (folder: string, { pid }: Running) {
   const send = (signal: NodeJS.Signals) => Effect.sync(() => process.kill(pid, signal));
   yield* send("SIGTERM");
-  // Every product ends what is under way first, and one that does not listen is ended after a minute. Longer than all.
+  // Every product ends what is under way first.
   const still = yield* Effect.sync(() => running(folder)).pipe(
     Effect.repeat({
-      ...{ until: (it) => !it, times: 1_000, schedule: Schedule.spaced("300 millis") },
+      ...{ until: (it) => !it, times: 400, schedule: Schedule.spaced("300 millis") },
     }),
   );
   if (still)
