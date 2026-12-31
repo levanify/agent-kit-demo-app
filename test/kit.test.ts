@@ -1,44 +1,26 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import {
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
+import catalogue from "../catalogue.json" with { type: "json" };
 import { freePort, KIT, readKit, writeKit } from "../kit/src/kit.ts";
+import { OPTIONS } from "../kit/src/options.ts";
 import { projectFor } from "../kit/src/products.ts";
-import { COMMITS } from "../kit/src/sdks.ts";
 import { openStore } from "../kit/src/store.ts";
+import manifest from "../package.json" with { type: "json" };
 
+/** Not what pnpm says about where the tests were started. */
+const { INIT_CWD: _, ...env } = process.env;
 const root = join(import.meta.dirname, "..");
 const folder = mkdtempSync(join(tmpdir(), "kit-"));
 after(() => rmSync(folder, { recursive: true }));
 const run = (...args: string[]) =>
   spawnSync(process.execPath, [join(root, "kit/src/main.ts"), ...args], {
-    encoding: "utf8",
-    cwd: folder,
+    ...{ encoding: "utf8", cwd: folder, env },
   });
-
-test("the kit gets the same commits as this repository", () => {
-  const { stdout } = spawnSync("git", ["ls-files", "--stage", "sdks"], {
-    cwd: root,
-    encoding: "utf8",
-  });
-  const here = Object.fromEntries(
-    [
-      ...stdout.matchAll(
-        /^160000 (\w+) 0\tsdks\/agent-(kit|.+?(?=-sdk$))(?:-sdk)?$/gm,
-      ),
-    ].map(([, sha, id]) => [id, sha]),
-  );
-  assert.deepEqual(COMMITS, here);
-});
 
 test("a choice is written without secrets and read again", () => {
   const kit = {
@@ -82,32 +64,17 @@ test("a secret stays the same and is for its owner only", () => {
 });
 
 test("agents may publish in Sites, and reach the chat somewhere else", () => {
-  assert.ok(
-    projectFor("sites", "http://localhost:1").scopes.includes("publish"),
-  );
-  assert.equal(
-    projectFor("harness", "http://localhost:1").resource,
-    "http://localhost:1/v1",
-  );
+  assert.ok(projectFor("sites", "http://localhost:1").scopes.includes("publish"));
+  assert.equal(projectFor("harness", "http://localhost:1").resource, "http://localhost:1/v1");
 });
 
 test("without a terminal it says what is missing, and asks nothing", () => {
   for (const [args, says] of [
     [[], /Say --organization and --products/],
     [["--organization", "Acme"], /Say both/],
+    [["--organization", "Acme", "--products", "paint"], /"paint" is not one of/],
     [
-      ["--organization", "Acme", "--products", "paint"],
-      /"paint" is not one of/,
-    ],
-    [
-      [
-        "--organization",
-        "A",
-        "--products",
-        "tables",
-        "--access",
-        "https://access.example.com",
-      ],
+      ["--organization", "A", "--products", "tables", "--access", "https://access.example.com"],
       /--addresses tables=/,
     ],
   ] as const) {
@@ -124,4 +91,14 @@ test("the guide for agents names only what the program knows", () => {
   const commands = [...guide.matchAll(/run kit[\s\S]*?```/g)].join("\n");
   for (const [flag] of commands.matchAll(/--[a-z][a-z-]*/g))
     if (flag !== "--dir") assert.ok(stdout.includes(flag), flag);
+});
+
+test("the catalogue has every command that people have", () => {
+  /** For whoever works on this repository. */
+  const inside = ["check", "standard", "lint", "format", "typecheck", "test", "build"];
+  const scripts = Object.keys(manifest.scripts).filter(
+    (name) => !inside.includes(name) && !name.startsWith("test:") && !name.startsWith("kit"),
+  );
+  const options = Object.keys(OPTIONS).map((name) => `kit --${name}`);
+  assert.deepEqual(Object.keys(catalogue.commands).sort(), [...scripts, ...options].sort());
 });

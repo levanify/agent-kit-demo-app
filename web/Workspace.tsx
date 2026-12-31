@@ -20,18 +20,36 @@ export function Workspace(props: {
       <header>
         <div role="tablist">
           {opened.map(({ id, name }) => (
-            <button key={id} type="button" role="tab" aria-selected={id === shown} onClick={() => onShow(id)}>
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={id === shown}
+              onClick={() => onShow(id)}
+            >
               <Sign of={id} />
               {name}
             </button>
           ))}
         </div>
         {current && (
-          <a className="bare" href={current.url} target="_blank" rel="noreferrer" aria-label={`Open ${current.name} in a tab`}>
+          <a
+            className="bare"
+            href={current.url}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Open ${current.name} in a tab`}
+          >
             <Icon of="out" />
           </a>
         )}
-        <button type="button" className="bare" aria-label={isWide ? "Beside the chat" : "Full width"} aria-pressed={isWide} onClick={() => setWide(!isWide)}>
+        <button
+          type="button"
+          className="bare"
+          aria-label={isWide ? "Beside the chat" : "Full width"}
+          aria-pressed={isWide}
+          onClick={() => setWide(!isWide)}
+        >
           <Icon of="wide" />
         </button>
         <button type="button" className="bare" aria-label="Close" onClick={onClose}>

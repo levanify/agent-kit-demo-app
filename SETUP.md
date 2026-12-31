@@ -2,7 +2,7 @@
 
 You are an AI agent, and somebody asked you to set up Agent Kit for them. Follow this from top to bottom. A setup program does most of the work. Your part is to ask what they want, run it, and connect their app.
 
-Agent Kit connects selected products over MCP. Access handles identity and consent. Each client authorizes once for the selected organization. Personal Memory needs explicit consent.
+Agents reach all products through one MCP address, that of Agent Kit. Agent Access signs people in and says who may use which product. Each person allows an agent once. Memory is personal and is allowed separately.
 
 | Id | For |
 | --- | --- |
@@ -14,7 +14,7 @@ Agent Kit connects selected products over MCP. Access handles identity and conse
 | `memory` | what agents should remember about each person |
 | `kanban` | projects, tasks and links to other products |
 | `video` | video projects and review timelines |
-| `crm` | customer records and deals. Requires repository access and explicit workspace membership |
+| `crm` | people, companies, deals and follow-ups |
 | `harness` | a chat with Claude, GPT or Gemini that can use the others |
 | `doc-parser` | turns PDFs, scans and Office files into text. Needs Docker, 8 GB of memory and several gigabytes of downloads |
 
@@ -36,7 +36,7 @@ Look at the project first, so that you only ask what you cannot find out. Then a
 4. Whether it should run on this computer or connect products on a server. If they do not know: this computer.
 5. If there is an app in this folder: whether to connect it, so that people sign in to it with the same account.
 
-They need Node 24.15 or later, pnpm 10 and Git, on macOS, Linux or WSL. The program says if something is missing.
+They need Node 26 or later, pnpm 10 and Git, on macOS, Linux or WSL. The program says if something is missing.
 
 ## 2. Get the setup program
 
@@ -73,14 +73,15 @@ Run it again at any time. It changes only what differs:
 | --- | --- |
 | Start it again | `--background` |
 | Stop it | `--stop` |
-| Add products | `--stop` first, then `--add office,sites --background` |
-| Connect an app later | `--stop` first, then `--app "Name=address" --app-env <file> --background` |
+| Add products while it runs | `--add office,sites` |
+| Take products out while it runs. Their data stays | `--remove office` |
+| Connect an app later | `--app "Name=address" --app-env <file>` |
 
 **For the chat**, the person puts one key in `<folder>/.env`, as `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY`. Then stop and start it. With an Anthropic key, Brain and Memory use a small Claude model to sort what they are given. Say so.
 
 ## 3b. Or connect products on a server
 
-Agent Access must run there already: `../agent-kit-docs/integrate/deploy.md`. The person puts its owner key in the variable `AGENT_ACCESS_OWNER_KEY` where you run commands. For one managed endpoint, set `KIT_ORIGIN` to the public HTTPS origin of Agent Kit. Omitting this setting in server mode registers products for direct connections.
+Agent Access must run there already: `../agent-kit-docs/integrate/deploy.md`. The person puts its owner key in the variable `AGENT_ACCESS_OWNER_KEY` where you run commands. Set `KIT_ORIGIN` to the public address of Agent Kit, such as `https://kit.example.com`. Without it, the products are connected and Agent Kit is left out.
 
 ```sh
 pnpm --dir ../agent-kit-demo-app run kit "$(cd .. && pwd)/agent-kit" \
@@ -89,9 +90,11 @@ pnpm --dir ../agent-kit-demo-app run kit "$(cd .. && pwd)/agent-kit" \
   --addresses tables=https://tables.example.com,brain=https://brain.example.com
 ```
 
-The command writes `settings/<product>.env` for each product. Deploy each file to the corresponding server and keep it private. In managed mode, apply `settings/access-policy.env` to Access and `settings/kit.env` to the gateway. Check existing organization grants before replacing a shared policy. Reload Access first. Each client uses `$KIT_ORIGIN/mcp`. Verify discovery and a read as the intended user before enabling writes. The command does not start the servers.
+It writes `settings/<product>.env` for each product, and `settings/kit.env` for Agent Kit. Put each file on its own server and nowhere else. The program does not start the servers. It tells Agent Access which products everybody in the organization may use through Agent Kit. An admin can change that on the page **Products** there, and nothing has to be started again. Agents connect to `$KIT_ORIGIN/mcp`.
 
-Keep `.agent-kit` and the gateway reference key in a secure backup. Removing the original key during a rotation invalidates existing cross-product links. A task link grants no right to read the target.
+Agent Access must be 0.3 or later, and must not have `KIT_POLICY` in its settings.
+
+Keep a copy of `.agent-kit`. It holds the key for links between products, and without it those links stop working.
 
 ## 4. Connect their app
 
@@ -109,7 +112,7 @@ Install the `.tgz` with the package manager of their project. Then follow the wa
 - `../agent-kit-docs/examples/app/server.js`: a whole app with sign-in and a button that works in Tables. It shows how to use the client with Node's own server or Express
 - `../agent-kit-docs/examples/app/products.js`: copy this to work in the products for a person
 - `../agent-kit-docs/integrate/your-app.md`: the same, explained. You have installed the client already
-- `../agent-kit-docs/sdks/<id>.md` for each product, and `reference/tools.md` there for every tool that agents have
+- `../agent-kit-docs/sdks/<id>.md` for each product, and `../agent-kit-docs/reference/sdks/<id>.md` for every tool that agents have
 - `../agent-kit/.agent-kit/sdks/agent-access-sdk/docs/connect.md`: only if their app has items that people share with each other
 
 **Another language, or an app that signs people in with OpenID Connect already.** Agent Access is an OpenID Connect provider. The issuer is `AGENT_ACCESS_URL`, with the id and secret above. The address to come back to is the app's address with `/access/callback`.
@@ -134,7 +137,8 @@ You cannot check signing in, because that needs the owner key. Ask the person to
 
 - The address of each product, and what you changed in their app.
 - How to sign in the first time: open any product, choose **I run this server**, and paste the key from `<folder>/.agent-kit/secrets/owner-key`. After that they press **Sign in** once in each other product, and need no password or key.
-- To let the chat or their app work in the products, they press **Allow** for each. In the chat that is under **Keys and connections**.
+- An agent such as Claude or Codex connects to the address that is printed as **For agents**. The first time, they choose the products in their browser.
+- To let the chat or their app work in the products, they press **Allow**. In the chat that is under **Keys and connections**.
 - `agent-kit.json` holds what they chose, without secrets. A teammate with that file gets the same setup.
 - How to stop it and start it again.
 

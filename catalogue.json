@@ -1,0 +1,86 @@
+{
+  "endpoints": {
+    "GET /": [
+      "test/app.test.ts: somebody who is not signed in is sent to sign in, and gets nothing else"
+    ],
+    "GET /api/me": ["test/app.test.ts: me says who somebody is, and what this app may do for them"],
+    "GET /api/health": ["test/app.test.ts: health says which part does not answer, and why"],
+    "GET /api/sample.pdf": ["test/app.test.ts: the sample is the report as a PDF"],
+    "POST /api/read": [
+      "test/app.test.ts: a file comes back as text, and something else than a file is refused"
+    ],
+    "GET /api/story": ["test/app.test.ts: a tour is seen only by the person who took it"],
+    "POST /api/story/restart": [
+      "test/app.test.ts: starting the tour again forgets its results, and only one's own"
+    ],
+    "POST /api/story/:step": [
+      "test/app.test.ts: a step makes its work in a product once, also when the tour is played again",
+      "test/app.test.ts: a step does nothing for somebody who did not allow it"
+    ]
+  },
+  "commands": {
+    "kit --organization": [
+      "test/installed/installed.test.ts: an agent reaches every product through one address"
+    ],
+    "kit --products": [
+      "test/installed/installed.test.ts: an agent reaches every product through one address"
+    ],
+    "kit --name": [
+      "test/installed/installed.test.ts: an agent reaches every product through one address"
+    ],
+    "kit --email": [
+      "test/installed/installed.test.ts: an agent reaches every product through one address"
+    ],
+    "kit --access": [
+      "test/elsewhere.test.ts: products on servers get their settings, and Kit is told nothing about them"
+    ],
+    "kit --addresses": [
+      "test/elsewhere.test.ts: products on servers get their settings, and Kit is told nothing about them"
+    ],
+    "kit --app": [
+      "test/elsewhere.test.ts: --app writes the settings of somebody's app beside what is there"
+    ],
+    "kit --app-env": [
+      "test/elsewhere.test.ts: --app writes the settings of somebody's app beside what is there"
+    ],
+    "kit --add": [
+      "test/elsewhere.test.ts: --add and --remove change only the permit",
+      "test/installed/installed.test.ts: --add gives them back with their data, and restarts nothing"
+    ],
+    "kit --remove": [
+      "test/elsewhere.test.ts: --add and --remove change only the permit",
+      "test/installed/installed.test.ts: --remove takes the tools of a product away, and restarts nothing"
+    ],
+    "kit --background": [
+      "test/installed/installed.test.ts: --stop ends every program, --only-setup starts none, and --background has everything again"
+    ],
+    "kit --stop": [
+      "test/installed/installed.test.ts: --stop ends every program, --only-setup starts none, and --background has everything again"
+    ],
+    "kit --only-setup": [
+      "test/installed/installed.test.ts: --stop ends every program, --only-setup starts none, and --background has everything again"
+    ],
+    "kit --replace-secrets": [
+      "test/elsewhere.test.ts: --replace-secrets is needed before the secret of a running product changes"
+    ],
+    "kit --from": [
+      "test/sdks.test.ts: --from takes what is committed in a checkout, builds a copy, and leaves the checkout alone"
+    ],
+    "kit --help": ["test/kit.test.ts: the guide for agents names only what the program knows"],
+    "setup": [
+      "test/scripts.test.ts: setup refuses an SDK that it does not know, before it gets anything",
+      "test/sdks.test.ts: what was interrupted is built again, and what is built is not"
+    ],
+    "start": [
+      "test/integration/demo.test.ts: is known in every product after one sign-in, and lets the app do nothing at first"
+    ],
+    "dev": [
+      "test/integration/again.test.ts: the second start has what was made before, and pnpm dev serves the page from its source"
+    ],
+    "reset": ["test/scripts.test.ts: reset deletes the data of this demo and nothing beside it"],
+    "pins": [
+      "test/scripts.test.ts: pins refuses what is not a plain release",
+      "test/pins.test.ts: the newest release is the highest number, and never one that is not finished"
+    ]
+  }
+}

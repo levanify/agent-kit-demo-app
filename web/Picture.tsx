@@ -4,7 +4,11 @@ const day = (due: string) =>
   new Date(`${due}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 const initials = (name: string) => name.replace(/(\w)\w*\s*/g, "$1").slice(0, 2);
 /** Text of a source is Markdown, and only a line of it is shown. */
-const plain = (text: string) => text.replace(/^#+ .*$/gm, "").replace(/\s+/g, " ").trim();
+const plain = (text: string) =>
+  text
+    .replace(/^#+ .*$/gm, "")
+    .replace(/\s+/g, " ")
+    .trim();
 const wait = (at: number) => ({ animationDelay: `${at * 90}ms` });
 
 /** What a step really made, drawn from its own data. */
@@ -64,7 +68,13 @@ export function Picture({ show }: { show: Show }) {
       );
     }
     case "answer":
-      return <Answered question={show.question} answer={<Passage text={plain(show.passage)} />} by={show.source} />;
+      return (
+        <Answered
+          question={show.question}
+          answer={<Passage text={plain(show.passage)} />}
+          by={show.source}
+        />
+      );
     case "tables":
       return (
         <div className="grid">
@@ -92,7 +102,9 @@ export function Picture({ show }: { show: Show }) {
               ))}
             </tbody>
           </table>
-          <p>In millions of euros. A second table holds the {show.tasks} tasks until the decision.</p>
+          <p>
+            In millions of euros. A second table holds the {show.tasks} tasks until the decision.
+          </p>
         </div>
       );
     case "model":
@@ -132,14 +144,20 @@ export function Picture({ show }: { show: Show }) {
         </div>
       );
     }
-    case "memory":
-      return <blockquote className="fact">{show.text}</blockquote>;
     case "chat":
       return <Answered question={show.question} answer={plain(show.answer)} by={show.model} />;
   }
 }
 
-function Answered({ question, answer, by }: { question: string; answer: React.ReactNode; by: string }) {
+function Answered({
+  question,
+  answer,
+  by,
+}: {
+  question: string;
+  answer: React.ReactNode;
+  by: string;
+}) {
   return (
     <div className="answered">
       <p>{question}</p>
@@ -174,7 +192,11 @@ function Model({ show }: { show: Extract<Show, { kind: "model" }> }) {
         <strong>{Math.round(headroom * 100)}%</strong>
         EBITDA can fall this far before the loan is in breach
       </p>
-      <div className="chart" role="img" aria-label={`Net debt to EBITDA: ${leverage.map((one, at) => `${years[at]?.year} ${one.toFixed(1)}`).join(", ")}. Limit ${limit.toFixed(1)}.`}>
+      <div
+        className="chart"
+        role="img"
+        aria-label={`Net debt to EBITDA: ${leverage.map((one, at) => `${years[at]?.year} ${one.toFixed(1)}`).join(", ")}. Limit ${limit.toFixed(1)}.`}
+      >
         <span className="limit" style={{ bottom: `${(limit / top) * 100}%` }}>
           Lenders allow {limit.toFixed(1)}x
         </span>

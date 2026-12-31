@@ -1,61 +1,21 @@
-/** Each product of Agent Kit: what it is for, what Agent Access has to know, and how it starts. */
-import { spawn } from "node:child_process";
+/**
+ * The one list of products. `PRODUCTS` of Agent Access has their names, ports and scopes. This adds what
+ * each is for, and how it is built and started.
+ */
 import { join } from "node:path";
-import type { ProjectInput } from "@agent-access/client";
 import { PRODUCTS, type ProductId, type Settings } from "@agent-access/cli";
+import type { ProjectInput } from "@agent-access/client";
 import { sdkFolder } from "./folders.ts";
-import type { Service } from "./processes.ts";
+import type { Runner, Service } from "./processes.ts";
 
 export type { ProductId };
-export const productIds = Object.keys(PRODUCTS) as ProductId[];
-
-export const HINTS: Record<ProductId, string> = {
-  video: "video timelines, review and rendering",
-  kanban: "projects and tasks",
-  crm: "people, companies, deals and follow-ups",
-  tables: "records, views, forms and workflows",
-  office: "spreadsheets, documents and slides. Needs Docker",
-  whiteboard: "boards to draw on together",
-  sites: "small websites with their own data",
-  brain: "what your team knows, with sources",
-  memory: "what agents should remember about each person",
-  harness: "a chat with Claude, GPT or Gemini that can use the others",
-};
-
-/** The setting in which each is told its own address. */
-export const ADDRESS_SETTING: Record<ProductId, string> = {
-  video: "ORIGIN",
-  kanban: "ORIGIN",
-  crm: "CRM_ORIGIN",
-  tables: "ORIGIN",
-  office: "OFFICE_ADDRESS",
-  whiteboard: "ORIGIN",
-  sites: "APP_ORIGIN",
-  brain: "AGENT_BRAIN_ORIGIN",
-  memory: "AGENT_MEMORY_ORIGIN",
-  harness: "ORIGIN",
-};
-
-/** What Agent Access is told about a product at this address. */
-export function projectFor(id: ProductId, url: string): ProjectInput {
-  const { name, path, scopes } = PRODUCTS[id];
-  return {
-    ...{
-      name,
-      url,
-      callback: `${url}/access/callback`,
-      resource: `${url}${path}`,
-    },
-    scopes: [...scopes],
-  };
-}
-
 export interface Models {
   anthropic?: string | undefined;
   openai?: string | undefined;
   gemini?: string | undefined;
 }
-export interface Place {
+export interface Running {
+  runner: Runner;
   /** Where the SDKs are. */
   sdks: string;
   /** The address people open. */
@@ -64,242 +24,210 @@ export interface Place {
   port: number;
   /** A folder of its own. */
   data: string;
-}
-export interface Running extends Place {
   people: Settings;
   models: Models;
-  organization?: string;
+  /** The MCP address of Kit. */
+  kit: string;
+  bun: string;
+  /** A secret made once and kept. */
+  secret(name: string): string;
+  /** A Postgres of its own. */
+  postgres(): Promise<{ address: string; password: string }>;
+}
+export type Step = readonly [command: string, ...args: string[]];
+export interface Product {
+  /** What it is for, in a few words. */
+  hint: string;
+  /** The setting in which it is told its own address. */
+  address: string;
+  /** From a fresh checkout to something that starts. */
+  build: readonly Step[];
+  start(at: Running): Promise<void>;
+  /** It listens here, or on the next free port, because its page is served from in front of it. */
+  behind?: number;
 }
 
-export const accessService = (
-  { sdks, url, port, data }: Place,
-  keys: { ownerKey: string; masterKey: string },
-): Service => ({
-  name: "access",
-  command: process.execPath,
-  args: [sdkFolder(sdks, "access", "targets/node/dist/main.js")],
-  env: {
-    ...{
-      PORT: String(port),
-      APP_ORIGIN: url,
-      DATA_DIR: data,
-      OWNER_KEY: keys.ownerKey,
-    },
-    MASTER_KEY: Buffer.from(keys.masterKey, "hex").toString("base64"),
-  },
-  health: `${url}/readyz`,
-});
-
+const pnpm: readonly Step[] = [
+  ["pnpm", "install", "--frozen-lockfile"],
+  ["pnpm", "run", "build"],
+];
+/** A product that is one Node program, told everything in its environment. */
+function node(
+  id: ProductId,
+  hint: string,
+  address: string,
+  args: readonly [entry: string, ...args: string[]],
+  more: (at: Running) => Record<string, string>,
+  { cwd = "", health = "/healthz" } = {},
+): Product {
+  return {
+    hint,
+    address,
+    build: pnpm,
+    start: (at) =>
+      at.runner.start({
+        name: id,
+        command: process.execPath,
+        args: [...args],
+        cwd: sdkFolder(at.sdks, id, cwd),
+        env: { ...at.people, PORT: String(at.port), [address]: at.url, ...more(at) },
+        health: `http://127.0.0.1:${at.port}${health}`,
+      }),
+  };
+}
 /** Brain and Memory use a small model to sort what they are given. */
-const small = (key: string | undefined, setting: string) =>
-  key
-    ? { ANTHROPIC_API_KEY: key, [setting]: "anthropic/claude-haiku-5-5" }
-    : {};
+const small = (key: string | undefined, setting: string): Record<string, string> =>
+  key ? { ANTHROPIC_API_KEY: key, [setting]: "anthropic/claude-haiku-5-5" } : {};
 
-export const services: Record<
-  Exclude<ProductId, "office" | "harness">,
-  (at: Running) => Service
-> = {
-  video: ({ sdks, url, port, data, people }) => ({
-    name: "video",
-    command: process.execPath,
-    args: [sdkFolder(sdks, "video", "src/main.ts")],
-    env: {
-      ...people,
-      PORT: String(port),
-      ORIGIN: url,
-      DATABASE: join(data, "video.sqlite"),
-    },
-    health: `http://127.0.0.1:${port}/healthz`,
-  }),
-  kanban: ({ sdks, url, port, data, people }) => ({
-    name: "kanban",
-    command: process.execPath,
-    args: [sdkFolder(sdks, "kanban", "dist/server.js")],
-    env: {
-      ...people,
-      PORT: String(port),
-      ORIGIN: url,
-      KANBAN_MANAGED: "1",
-      KANBAN_DB: join(data, "kanban.sqlite"),
-    },
-    health: `http://127.0.0.1:${port}/`,
-  }),
-  crm: ({ sdks, url, port, data, people, organization }) => ({
-    name: "crm",
-    command: process.execPath,
-    args: [sdkFolder(sdks, "crm", "dist/src/server.js")],
-    env: {
-      ...people,
-      PORT: String(port),
-      CRM_ORIGIN: url,
-      CRM_ACCESS_ORGANIZATION: organization,
-      CRM_DB: join(data, "crm.sqlite"),
-    },
-    health: `http://127.0.0.1:${port}/health`,
-  }),
-  sites: ({ sdks, url, port, data, people }) => ({
-    name: "sites",
-    command: process.execPath,
-    args: [sdkFolder(sdks, "sites", "targets/node/dist/main.js")],
-    env: {
-      ...people,
-      ...{
-        PORT: String(port),
-        APP_ORIGIN: url,
-        SITES_HOST: new URL(url).host,
-        DATA_DIR: data,
-      },
-    },
-    health: `http://127.0.0.1:${port}/healthz`,
-  }),
-  tables: (at) => standalone("tables", at),
-  whiteboard: (at) => standalone("whiteboard", at),
-  brain: ({ sdks, url, port, data, people, models }) => ({
-    name: "brain",
-    command: process.execPath,
-    args: [sdkFolder(sdks, "brain", "dist/cli.js"), "serve"],
-    env: {
-      ...people,
-      ...{
-        PORT: String(port),
-        AGENT_BRAIN_HOME: data,
-        AGENT_BRAIN_ORIGIN: url,
-      },
-      ...small(models.anthropic, "AGENT_BRAIN_LLM"),
-    },
-    health: `http://127.0.0.1:${port}/healthz`,
-  }),
-  memory: ({ sdks, url, port, data, people, models }) => ({
-    name: "memory",
-    command: process.execPath,
-    args: [sdkFolder(sdks, "memory", "dist/cli.js"), "serve"],
-    env: {
-      ...people,
-      ...{
-        PORT: String(port),
-        AGENT_MEMORY_HOME: data,
-        AGENT_MEMORY_ORIGIN: url,
-      },
-      ...small(models.anthropic, "AGENT_MEMORY_LLM"),
-    },
-    health: `http://127.0.0.1:${port}/healthz`,
-  }),
-};
-/** Tables and Whiteboard are started in the same way. */
-const standalone = (
-  id: "tables" | "whiteboard",
-  { sdks, url, port, data, people }: Running,
-): Service => ({
-  name: id,
-  command: process.execPath,
-  args: ["src/main.ts"],
-  cwd: sdkFolder(sdks, id, "app"),
-  env: {
-    ...people,
-    ...{ NODE_ENV: "production", PORT: String(port), ORIGIN: url },
-    DATABASE: join(data, `${id}.db`),
-  },
-  health: `http://127.0.0.1:${port}/healthz`,
-});
-
-export const officeService = (
-  { sdks, url, port, data, people }: Running,
-  {
-    bun,
-    database,
-    password,
-  }: { bun: string; database: string; password: string },
-): Service => ({
-  name: "office",
-  command: bun,
-  args: ["--no-env-file", "--no-install", "app/src/server/serve.ts"],
-  cwd: sdkFolder(sdks, "office"),
-  env: {
-    ...people,
-    ...{
-      OFFICE_ADDRESS: url,
-      OFFICE_PORT: String(port),
-      OFFICE_FILES: join(data, "files"),
-    },
-    ...{ OFFICE_DATABASE: database, OFFICE_DATABASE_PASSWORD: password },
-  },
-  health: `http://127.0.0.1:${port}/`,
-});
-
-/** The server, and the example chat in front of it, which is what people open. */
-export function harnessServices(
-  { sdks, url, port, data, people, models }: Running,
-  {
-    masterKey,
-    trusted,
-    kit,
-  }: { masterKey: string; trusted: readonly string[]; kit?: string },
-): [Service, Service] {
-  const chat = sdkFolder(sdks, "harness", "examples/chat");
-  return [
-    {
-      name: "harness",
-      command: process.execPath,
-      args: ["packages/server/src/main.ts"],
-      cwd: sdkFolder(sdks, "harness"),
-      env: {
-        ...people,
-        ...{ PORT: String(port), ORIGIN: url, HARNESS_DATA_DIR: data },
-        HARNESS_MASTER_KEY: masterKey,
-        KIT_MCP: kit,
-        // It reaches only public addresses otherwise, and leaves the others out without a word.
-        HARNESS_TRUSTED_HOSTS: trusted.join(","),
-        HARNESS_SHARED_ANTHROPIC_KEY: models.anthropic,
-        HARNESS_SHARED_OPENAI_KEY: models.openai,
-        HARNESS_SHARED_GEMINI_KEY: models.gemini,
-      },
-      health: `http://127.0.0.1:${port}/`,
-    },
-    {
-      name: "harness-chat",
-      command: process.execPath,
-      args: [join(chat, "node_modules/vite/bin/vite.js")],
-      cwd: chat,
-      env: { ORIGIN: url, HARNESS_URL: `http://127.0.0.1:${port}` },
-      health: `${url}/`,
-    },
-  ];
-}
-
-/** Its own compose file, as its README says. The first time it downloads several gigabytes. */
-export function startDocParser(
-  sdks: string,
-  { project, port, key }: { project: string; port: number; key: string },
-): Promise<string | null> {
-  return new Promise((done) => {
-    let said = "";
-    const child = spawn(
-      "docker",
-      [
-        ...["compose", "--project-name", project],
-        ...[
-          "--file",
-          sdkFolder(sdks, "doc-parser", "compose.yaml"),
-          "up",
-          "--detach",
-        ],
-      ],
-      { env: { ...process.env, DOC_PARSER_KEY: key, PORT: String(port) } },
-    );
-    for (const stream of [child.stdout, child.stderr])
-      stream.on("data", (text) => {
-        said += text;
+/** In the order in which people see them. The demo counts its ports in this order too, so add at the end. */
+export const products: Record<ProductId, Product> = {
+  office: {
+    hint: "spreadsheets, documents and slides. Needs Docker",
+    address: "OFFICE_ADDRESS",
+    build: [
+      ["bun", "install", "--frozen-lockfile"],
+      ["bun", "--bun", "run", "--filter", "@office/app", "build"],
+    ],
+    async start({ runner, sdks, url, port, data, people, bun, postgres }) {
+      const database = await postgres();
+      await runner.start({
+        name: "office",
+        command: bun,
+        args: ["--no-env-file", "--no-install", "app/src/server/serve.ts"],
+        cwd: sdkFolder(sdks, "office"),
+        env: {
+          ...people,
+          OFFICE_ADDRESS: url,
+          OFFICE_PORT: String(port),
+          OFFICE_FILES: join(data, "files"),
+          OFFICE_DATABASE: database.address,
+          OFFICE_DATABASE_PASSWORD: database.password,
+        },
+        health: `http://127.0.0.1:${port}/`,
       });
-    // A download that is still running would otherwise start it after everything else has stopped.
-    process.once("exit", () => child.kill());
-    child.once("error", () => done("Docker is not installed."));
-    child.once("exit", (code) =>
-      done(
-        code === 0
-          ? null
-          : (said.trim().split("\n").at(-1) ?? "Docker is not running."),
-      ),
-    );
-  });
+    },
+  },
+  sites: node(
+    "sites",
+    "small websites with their own data",
+    "APP_ORIGIN",
+    ["targets/node/dist/main.js"],
+    ({ url, data }) => ({ SITES_HOST: new URL(url).host, DATA_DIR: data }),
+  ),
+  tables: node(
+    "tables",
+    "records, views, forms and workflows",
+    "ORIGIN",
+    ["src/main.ts"],
+    ({ data }) => ({ NODE_ENV: "production", DATABASE: join(data, "tables.db") }),
+    { cwd: "app" },
+  ),
+  whiteboard: node(
+    "whiteboard",
+    "boards to draw on together",
+    "ORIGIN",
+    ["src/main.ts"],
+    ({ data }) => ({ NODE_ENV: "production", DATABASE: join(data, "whiteboard.db") }),
+    { cwd: "app" },
+  ),
+  brain: node(
+    "brain",
+    "what your team knows, with sources",
+    "AGENT_BRAIN_ORIGIN",
+    ["dist/cli.js", "serve"],
+    ({ data, models }) => ({
+      AGENT_BRAIN_HOME: data,
+      ...small(models.anthropic, "AGENT_BRAIN_LLM"),
+    }),
+  ),
+  memory: node(
+    "memory",
+    "what agents should remember about each person",
+    "AGENT_MEMORY_ORIGIN",
+    ["dist/cli.js", "serve"],
+    ({ data, models }) => ({
+      AGENT_MEMORY_HOME: data,
+      ...small(models.anthropic, "AGENT_MEMORY_LLM"),
+    }),
+  ),
+  video: node(
+    "video",
+    "video timelines, review and rendering",
+    "ORIGIN",
+    ["src/main.ts"],
+    ({ data }) => ({ DATABASE: join(data, "video.sqlite") }),
+  ),
+  kanban: node(
+    "kanban",
+    "projects and tasks",
+    "ORIGIN",
+    ["dist/server.js"],
+    ({ data }) => ({ KANBAN_MANAGED: "1", KANBAN_DB: join(data, "kanban.sqlite") }),
+    { health: "/" },
+  ),
+  crm: node(
+    "crm",
+    "people, companies, deals and follow-ups",
+    "CRM_ORIGIN",
+    ["dist/src/server.js"],
+    ({ data }) => ({ CRM_DB: join(data, "crm.sqlite") }),
+    { health: "/health" },
+  ),
+  harness: {
+    hint: "a chat with Claude, GPT or Gemini that can use the others",
+    address: "ORIGIN",
+    build: [["pnpm", "install", "--frozen-lockfile"]],
+    behind: 4700,
+    /** The server, and the example chat in front of it, which is what people open. */
+    async start({ runner, sdks, url, port, data, people, models, kit, secret }) {
+      const server: Service = {
+        name: "harness",
+        command: process.execPath,
+        args: ["packages/server/src/main.ts"],
+        cwd: sdkFolder(sdks, "harness"),
+        env: {
+          ...people,
+          PORT: String(port),
+          ORIGIN: url,
+          HARNESS_DATA_DIR: data,
+          HARNESS_MASTER_KEY: secret("harness-master-key"),
+          KIT_MCP: kit,
+          // It reaches only public addresses otherwise, and leaves the others out without a word.
+          HARNESS_TRUSTED_HOSTS: new URL(kit).host,
+          HARNESS_SHARED_ANTHROPIC_KEY: models.anthropic,
+          HARNESS_SHARED_OPENAI_KEY: models.openai,
+          HARNESS_SHARED_GEMINI_KEY: models.gemini,
+        },
+        health: `http://127.0.0.1:${port}/`,
+      };
+      const chat = sdkFolder(sdks, "harness", "examples/chat");
+      await runner.start(server);
+      await runner.start({
+        name: "harness-chat",
+        command: process.execPath,
+        args: [join(chat, "node_modules/vite/bin/vite.js")],
+        cwd: chat,
+        env: { ORIGIN: url, HARNESS_URL: `http://127.0.0.1:${port}` },
+        health: `${url}/`,
+      });
+    },
+  },
+};
+export const productIds = Object.keys(products) as ProductId[];
+export const isProduct = (text: string): text is ProductId => Object.hasOwn(products, text);
+/** Harness is an app that uses Kit. The others are used through it. */
+export const isInKit = (id: ProductId) => id !== "harness";
+
+/** What Agent Access is told about a product at this address. */
+export function projectFor(id: ProductId, url: string): ProjectInput {
+  const { name, path, scopes, kind } = PRODUCTS[id];
+  return {
+    name,
+    url,
+    callback: `${url}/access/callback`,
+    resource: url + path,
+    scopes: [...scopes],
+    kind,
+    handle: id,
+  };
 }

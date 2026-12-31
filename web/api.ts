@@ -1,5 +1,5 @@
 import type { ProductId } from "../server/settings.ts";
-import type { Result, Show, Step, Task } from "../server/story.ts";
+import type { Result, Show, Step, Task } from "../server/story/types.ts";
 
 export type { ProductId, Result, Show, Step, Task };
 export interface Me {
@@ -40,8 +40,6 @@ export async function api<T>(
   }
   const said = await response.json();
   if (!response.ok)
-    throw new Error(
-      said.error?.message ?? `The server answered ${response.status}.`,
-    );
+    throw new Error(said.error?.message ?? `The server answered ${response.status}.`);
   return said;
 }

@@ -1,12 +1,6 @@
 /** A folder with what must stay between two starts, readable by this user only. */
-import { randomUUID, randomBytes } from "node:crypto";
-import {
-  renameSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { randomBytes, randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 export interface Store {
@@ -24,7 +18,7 @@ export function openStore(folder: string): Store {
   const save = (name: string, value: string) => {
     const file = join(folder, name);
     mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
-    const temp = file + "." + randomUUID();
+    const temp = `${file}.${randomUUID()}`;
     writeFileSync(temp, value, { mode: 0o600, flag: "wx", flush: true });
     renameSync(temp, file);
   };

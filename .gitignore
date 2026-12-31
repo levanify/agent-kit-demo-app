@@ -1,6 +1,7 @@
 node_modules/
 dist/
 data/
+sdks/
 .env
 *.log
 test-results/

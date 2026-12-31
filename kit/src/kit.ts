@@ -1,9 +1,10 @@
 /** What somebody chose, in a file without secrets. Whoever has it can make the same setup again. */
-import { createServer } from "node:net";
+
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { join } from "node:path";
 import { PRODUCTS } from "@agent-access/cli";
-import { type ProductId, productIds } from "./products.ts";
+import { isProduct, type ProductId, productIds } from "./products.ts";
 import { Stop } from "./stop.ts";
 
 export interface Kit {
@@ -52,8 +53,9 @@ export function readKit(folder: string): Kit | null {
   ])
     if (!isAddress(address))
       throw wrong(`"${name}" must be an address such as http://localhost:4500, without a path.`);
-  if (kit.app && !(kit.app.name && kit.app.env)) throw wrong('"app" needs "name", "url" and "env".');
-  const unknown = Object.keys(kit.products ?? {}).find((id) => !Object.hasOwn(PRODUCTS, id));
+  if (kit.app && !(kit.app.name && kit.app.env))
+    throw wrong('"app" needs "name", "url" and "env".');
+  const unknown = Object.keys(kit.products ?? {}).find((id) => !isProduct(id));
   if (unknown) throw wrong(`"${unknown}" is not one of ${productIds.join(", ")}.`);
   return { ...(kit as Kit), products: kit.products ?? {} };
 }
@@ -85,7 +87,7 @@ export async function freePort(usual: number, taken: Set<number>): Promise<numbe
   throw new Error(`No port from ${usual} on is free.`);
 }
 export const USUAL_PORTS = {
-  ...{ access: 8788, docParser: 5001, officeDatabase: 55432, harnessServer: 4700 },
+  ...{ access: 8788, docParser: 5001 },
   ...(Object.fromEntries(
     Object.entries(PRODUCTS).map(([id, { url }]) => [id, Number(new URL(url).port)]),
   ) as Record<ProductId, number>),

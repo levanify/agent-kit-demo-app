@@ -1,0 +1,58 @@
+{
+  "access": {
+    "version": "0.3.0",
+    "commit": "62f64eb9b887970f99fbe1807850b9e2b5276fac"
+  },
+  "brain": {
+    "version": "0.5.0",
+    "commit": "0c66de615c9824edfd33baeeb8eae4d7803a12a3"
+  },
+  "crm": {
+    "version": "0.3.0",
+    "commit": "62bcb74f1d99f7138f07f0f30903810dc10a4f27"
+  },
+  "doc-parser": {
+    "version": "0.3.0",
+    "commit": "2ea0d8d109d6742149b3bd18ee3fba7471621e5b"
+  },
+  "harness": {
+    "version": "0.4.1",
+    "commit": "2a7092d1b417054a4aab7cb8f2562231e5dc7364"
+  },
+  "kanban": {
+    "version": "0.3.0",
+    "commit": "7d0f9ba818b977d6983ce6e5706d79aa1b3cf54d"
+  },
+  "kit": {
+    "version": "0.1.0",
+    "commit": "b433b6ffbb895c8b87c44c870eefafa618e75417"
+  },
+  "memory": {
+    "version": "0.9.0",
+    "commit": "4dd8d6b223b5c8a5b8225753f4110fc7cb3ad8dc"
+  },
+  "office": {
+    "version": "0.2.0",
+    "commit": "61db80c81d2595e57eb38242e108d404930ddea3",
+    "engine": {
+      "url": "https://github.com/levanify/agent-office-sdk/releases/download/v0.2.0/office-server-0.2.0.tgz",
+      "sha256": "880f843644a58f39ecb151d51ea50470dc7c603e33c6f3c0ffa2f333176d5385"
+    }
+  },
+  "sites": {
+    "version": "0.5.0",
+    "commit": "8afff85b6ef0b336c813304bdf3d367ebbd8cf8e"
+  },
+  "tables": {
+    "version": "0.9.0",
+    "commit": "b669db0ca401f3b4b8868fabe845b0b0034277c9"
+  },
+  "video": {
+    "version": "0.3.0",
+    "commit": "f68b43406bfbdcd50aa9663a03e39084c503bb21"
+  },
+  "whiteboard": {
+    "version": "0.7.0",
+    "commit": "2db20f0d06f2a54708f986a6acf874e14313807f"
+  }
+}
