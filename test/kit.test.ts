@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -7,7 +8,7 @@ import { join } from "node:path";
 import { after, type TestContext, test } from "node:test";
 import catalogue from "../catalogue.json" with { type: "json" };
 import { again } from "../kit/src/again.ts";
-import { ending } from "../kit/src/background.ts";
+import { ending, running } from "../kit/src/background.ts";
 import { kitResource } from "../kit/src/core.ts";
 import { freePort, KIT, readKit, writeKit } from "../kit/src/kit.ts";
 import { OPTIONS } from "../kit/src/options.ts";
@@ -35,6 +36,24 @@ test("a download that breaks off is tried again, and what goes on failing is sai
   tries = 0;
   await assert.rejects(again(breaksOff(9), 1), /broken 3/);
   assert.equal(tries, 3);
+});
+
+test("what runs is found again by a shell in another language", async (t) => {
+  const own = mkdtempSync(join(tmpdir(), "kit-"));
+  t.after(() => rmSync(own, { recursive: true }));
+  const remember = `
+    const { rememberRunning } = await import("./kit/src/background.ts");
+    const { openStore } = await import("./kit/src/store.ts");
+    rememberRunning(openStore(${JSON.stringify(join(own, ".agent-kit"))}));
+    console.log("written");
+    setInterval(() => {}, 1000);`;
+  const started = spawn(process.execPath, ["--input-type=module", "--eval", remember], {
+    ...{ cwd: root, env: { ...env, LC_ALL: "de_DE.UTF-8" } },
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  t.after(() => started.kill());
+  await once(started.stdout, "data");
+  assert.equal(running(own)?.pid, started.pid);
 });
 
 test("a choice is written without secrets and read again", () => {
