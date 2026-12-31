@@ -8,7 +8,8 @@ const cells = (row: string) =>
     .replace(/\|\s*$/, "")
     .split("|")
     .map((cell) => cell.trim());
-const amount = (text = "") => Number(text.replace(/[^\d.-]/g, ""));
+/** A dash is how a report writes nothing. */
+const amount = (text = "") => Number(text.replace(/[^\d.-]/g, "").replace(/^-+$/, ""));
 
 export function readReport(markdown: string): Result.Result<Report, NoFigures> {
   const rows = markdown.split("\n").filter((line) => line.trim().startsWith("|"));

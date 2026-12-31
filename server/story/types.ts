@@ -117,6 +117,16 @@ export const State = Schema.Struct({
   results: Schema.Record(Schema.String, Schema.Unknown),
 });
 export type State = typeof State.Type;
+const { report: _, ...others } = Made.fields;
+const StateText = Schema.fromJsonString(State);
+const WithoutReport = Schema.fromJsonString(
+  Schema.Struct({ ...State.fields, made: Schema.Struct(others) }),
+);
+/** Without a report whose figures are not all there, as an earlier version could keep one. Doc Parser reads it again. */
+export const readState = (text: string): Effect.Effect<State, Schema.SchemaError> =>
+  Schema.decodeUnknownEffect(StateText)(text).pipe(
+    Effect.catchTag("SchemaError", () => Schema.decodeUnknownEffect(WithoutReport)(text)),
+  );
 /** What is missing, in words for the person who takes the tour. */
 export class NotYet extends Schema.TaggedError<NotYet, { readonly brand: unique symbol }>()(
   "NotYet",

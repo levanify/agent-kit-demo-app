@@ -17,7 +17,8 @@ import {
   nothingYet,
   type Result,
   readResult,
-  State,
+  readState,
+  type State,
   type Step,
   steps,
 } from "./types.ts";
@@ -30,11 +31,10 @@ const inWork = new Set<string>();
 
 const fileOf = (person: string) =>
   Effect.map(Registered, ({ organization }) => `story/${organization}/${person}.json`);
-const StateText = Schema.fromJsonString(State);
 const read = Effect.fnUntraced(function* (person: string) {
   const text = yield* (yield* Store).load(yield* fileOf(person));
   if (text === undefined) return nothingYet;
-  return yield* Schema.decodeUnknownEffect(StateText)(text);
+  return yield* readState(text);
 });
 const write = Effect.fnUntraced(function* (person: string, state: State) {
   yield* (yield* Store).save(yield* fileOf(person), JSON.stringify(state));

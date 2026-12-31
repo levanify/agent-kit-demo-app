@@ -5,6 +5,7 @@ import { Effect, Redacted, Result } from "effect";
 import { aboutDemo } from "../server/demo.ts";
 import { framedBy } from "../server/proxy.ts";
 import { headroomOf, leverageOf, readReport } from "../server/story/report.ts";
+import { readState } from "../server/story/types.ts";
 
 const text = `| Year | Revenue | EBITDA | Free cash flow | Net debt |
 | - | - | - | - | - |
@@ -29,6 +30,19 @@ test("a text without the table is refused", () => {
   const refused = readReport("Hello");
   assert.ok(Result.isFailure(refused));
   assert.match(refused.failure.message, /no table/);
+});
+test("a dash in the table is nothing", () => {
+  const { years } = Result.getOrThrow(readReport(text.replace("| 80.0 |", "| - |")));
+  assert.equal(years[0]?.cash, 0);
+});
+test("a tour goes on when an earlier version kept a report with a gap in it", async () => {
+  const year = { year: "2025", revenue: 1300, ebitda: 250, cash: null, debt: 375 };
+  const report = { years: [year], leverage: 1.5, limit: 3 };
+  const results = { access: { step: "access" } };
+  const kept = JSON.stringify({ made: { run: "r", base: "b", report }, results });
+  assert.deepEqual(await Effect.runPromise(readState(kept)), {
+    ...{ made: { run: "r", base: "b" }, results },
+  });
 });
 test("only our app may frame a product, and the rest of its policy stays", () => {
   const headers = framedBy("http://localhost:5200", {
