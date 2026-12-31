@@ -19,13 +19,19 @@ export interface Served {
   readonly organization: string;
   readonly close: () => Promise<void>;
 }
+interface Wanted {
+  readonly data: string;
+  readonly pages: string;
+  /** Each test file has a hundred ports of its own, because they run at once. */
+  readonly from: number;
+}
 /** Two products, of which one did not start. */
-export const serveDemo = ({ data, pages }: { data: string; pages: string }): Promise<Served> =>
+export const serveDemo = ({ data, from, pages }: Wanted): Promise<Served> =>
   Effect.runPromise(
     Effect.gen(function* () {
       const taken = new Set<number>();
-      const parserPort = yield* freePort(47_400, taken);
-      const port = yield* freePort(47_420, taken);
+      const parserPort = yield* freePort(from, taken);
+      const port = yield* freePort(from + 20, taken);
       const about = yield* aboutDemo({
         ...{ DEMO_DATA: data, DEMO_PORT: String(port), DEMO_PRODUCTS: "tables,memory" },
         ...{ DOC_PARSER_URL: `http://127.0.0.1:${parserPort}`, DOC_PARSER_KEY: "parser-key" },
@@ -50,8 +56,13 @@ export const serveDemo = ({ data, pages }: { data: string; pages: string }): Pro
         Layer.provideMerge(Layer.succeed(Demo, about)),
       );
       const scope = yield* Scope.make();
-      const context = yield* Layer.buildWithScope(layer, scope);
-      yield* serve(app, { port }).pipe(Effect.provideContext(context), Scope.provide(scope));
+      yield* Layer.buildWithScope(layer, scope).pipe(
+        Effect.flatMap((context) =>
+          serve(app, { port }).pipe(Effect.provideContext(context), Scope.provide(scope)),
+        ),
+        // Else what has started keeps the test from ending.
+        Effect.onError(() => Scope.close(scope, Exit.void)),
+      );
       const close = () => Effect.runPromise(Scope.close(scope, Exit.void));
       const kitPort = Number(new URL(kitOrigin).port);
       return { port, kitPort, parserPort, kitResource, people, organization, close };

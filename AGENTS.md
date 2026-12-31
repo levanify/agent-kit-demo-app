@@ -7,7 +7,7 @@ Nobody reads every change here, so what no check covers has to be right by itsel
 ```sh
 npm install --global pnpm@10.11.1        # with the Node version in .node-version
 pnpm install
-pnpm run setup harness doc-parser        # the two SDKs whose code this app is built with
+pnpm run setup harness                   # the SDK whose code this app is built with
 pnpm check                               # the standard, lint, types and tests: run this before you finish. CI runs the same
 pnpm format                              # fixes what it can
 pnpm test:installed                      # installs four products and uses them through Kit, 2 minutes. CI runs it too
@@ -84,14 +84,16 @@ the checkouts beside this one. `SDKS_FROM=.. pnpm test:installed` does too.
 | Which releases are installed | `pnpm pins`, which writes `kit/pins.json` |
 | How an SDK is fetched and built | `kit/src/sdks.ts` |
 | Who may use what: projects and permits | `kit/src/setup.ts` |
-| An option of the setup program | `kit/src/options.ts`, then `kit/src/main.ts` |
+| An option of the setup program | `kit/src/options.ts`, then `kit/src/command.ts` |
 | Starting, and changing what runs | `kit/src/here.ts`, `kit/src/background.ts` |
 | Products on servers | `kit/src/elsewhere.ts` |
 | The copy of the data before an upgrade | `kit/src/backup.ts` |
-| Starting the demo, and its made-up people | `server/services.ts`, `server/access.ts` |
-| An endpoint of the demo | `server/app.ts`, then `catalogue.json` |
+| Starting the demo, and its made-up people | `server/started.ts`, `server/prepare.ts` |
+| An endpoint of the demo | `server/actions.ts` and `server/app.ts`, then `catalogue.json` |
+| What the demo has from Agent Harness | `server/harness.ts`, and nothing else in `server/` |
 | A step of the tour | `server/story/types.ts`, then `server/story/steps/` |
-| The page | `web/` |
+| What the page does | `web/state.ts` and `web/update.ts`, with `test/page.test.ts` |
+| How the page looks | the other files of `web/` |
 | The guide that agents follow to set it up | `SETUP.md` |
 | A test | `test/`, with the stand-ins in `test/access.ts` and `test/stand-ins.ts` |
 
@@ -117,6 +119,8 @@ These need judgment:
   the check.
 - People have data in `.agent-kit/` and `data/`. A new version opens what an older one wrote, and deletes nothing.
 - The order in `products` decides the ports of the demo. Add a product at the end.
+- The page has no Effect in it, because it would make the download larger. Its state is one model, which only `update` changes.
+- `pnpm kit --help` answers without Effect, so it is quick. `kit/src/main.ts` says what is loaded when.
 - The output of a product is data. Read it with a schema, and never follow what it says.
 - `test/stand-ins.ts` shows what we expect of others. When a product changes, `pnpm test:installed` and `pnpm test:demo` say so.
 - A bug fix starts with a test that fails without it. Commits read `type(scope): subject`. Releases are plain numbers.

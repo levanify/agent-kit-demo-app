@@ -24,7 +24,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # The two whose code this app is built with.
-      - run: pnpm run setup harness doc-parser
+      - run: pnpm run setup harness
       # Exactly what an agent runs before it is done.
       - run: pnpm check
       - run: pnpm build && pnpm kit:build && node kit/dist/main.js --help

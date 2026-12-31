@@ -12,7 +12,7 @@ import { pretendKit, pretendParser } from "./stand-ins.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "demo-"));
 const { people, organization, kitResource, ...demo } = await serveDemo({
-  ...{ data: join(folder, "data"), pages: join(folder, "dist") },
+  ...{ data: join(folder, "data"), pages: join(folder, "dist"), from: 47_400 },
 });
 const appUrl = `http://localhost:${demo.port}`;
 const kit = await pretendKit(demo.kitPort);

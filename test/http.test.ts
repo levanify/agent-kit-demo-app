@@ -34,7 +34,7 @@ before(async () => {
   ] as const)
     writeFileSync(join(pages, name), text);
   writeFileSync(join(folder, "secret.txt"), "not for others");
-  demo = await serveDemo({ data: join(folder, "data"), pages });
+  demo = await serveDemo({ data: join(folder, "data"), pages, from: 47_500 });
   kit = await pretendKit(demo.kitPort);
   closeParser = await pretendParser(demo.parserPort, nordvik);
   const { people, organization } = demo;
