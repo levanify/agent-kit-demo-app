@@ -72,7 +72,11 @@ const work = Effect.fn("runHere")(function* (folder: string, first: Kit, options
   const sdks = join(store.folder, "sdks");
   const logs = join(store.folder, "logs");
   const env = yield* allIn(join(folder, ".env"));
-  const keyOf = (name: string) => (env[name] ? Redacted.make(env[name]) : undefined);
+  /** One of blanks is none. */
+  const keyOf = (name: string) => {
+    const key = env[name]?.trim();
+    return key ? Redacted.make(key) : undefined;
+  };
   const dataOf = (id: string) => join(store.folder, "data", id);
   // Two kits can be on one computer.
   const mark = createHash("sha256").update(folder).digest("hex").slice(0, 8);
@@ -95,7 +99,7 @@ const work = Effect.fn("runHere")(function* (folder: string, first: Kit, options
     yield* getSdks(sdks, ids, {
       ...{ tools: tools.bin, from: options.from, onReady: (id) => Console.log(`  ${id}`) },
     });
-    if (env.GEMINI_API_KEY && ids.includes("harness")) {
+    if (keyOf("GEMINI_API_KEY") && ids.includes("harness")) {
       // Gemini runs in a program of its own, which the SDK downloads on demand.
       const script = sdkFolder(sdks, "harness", "packages/harnesses/src/install-antigravity.ts");
       if (!(yield* run(process.execPath, [script])).isDone)

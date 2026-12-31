@@ -156,6 +156,13 @@ test("of two starts at the same moment one runs, and --stop finds it", async (t)
   assert.equal(setup.isRunning(), false);
 });
 
+test("a key of blanks in .env is none", (t) => {
+  const setup = pretendSetup(t);
+  setup.put("kit/.env", 'ANTHROPIC_API_KEY="  "\n');
+  assert.equal(setup.run(...setup.first("brain"), "--background").status, 0);
+  assert.equal(setup.given().brain?.env.ANTHROPIC_API_KEY, undefined);
+});
+
 test("products come and go while the others run", (t) => {
   const setup = pretendSetup(t);
   assert.equal(setup.run(...setup.first("tables"), "--background").status, 0);
