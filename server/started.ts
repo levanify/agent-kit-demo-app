@@ -101,7 +101,9 @@ const start = Effect.fn("startEverything")(function* () {
       models: { anthropic: demo.anthropicUrl ? undefined : demo.anthropic },
       bun: join(root, "node_modules/bun/bin/bun.exe"),
     };
-    yield* startProduct(id, logs, place, database).pipe(Scope.provide(products));
+    // In a scope of its own, so that a product ends before its database, while the others end too.
+    const own = yield* Scope.fork(products);
+    yield* startProduct(id, logs, place, database).pipe(Scope.provide(own));
   });
 
   const problems = yield* Ref.make<Problems>({});

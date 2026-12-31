@@ -8,6 +8,7 @@ import { test } from "node:test";
 import manifest from "../package.json" with { type: "json" };
 import { isFree } from "./free.ts";
 import { pretendDemo } from "./pretend-demo.ts";
+import { DOCKER } from "./pretend-setup.ts";
 import { sameAsReleased } from "./released.ts";
 
 /** Forty in a row that nobody uses, so that the last two digits say which one it is. */
@@ -111,6 +112,23 @@ test("somebody can stop it in the middle of a start, and start it again", async 
   assert.doesNotMatch(second.said(), /did not start/);
   second.child.kill("SIGTERM");
   assert.deepEqual(await second.ended, { status: 0, signal: null });
+});
+
+test("Office ends before its database, and a second Ctrl+C changes nothing", async (t) => {
+  const demo = pretendDemo(t, await firstPort());
+  demo.put("bin/docker", DOCKER.replace("case", 'echo "docker $1" >> "$HOME/journal"\ncase'));
+  const { child, says, ended, said } = demo.start([], { DEMO_PRODUCTS: "office" });
+  await says(READY);
+  child.kill("SIGINT");
+  for (let tries = 0; !demo.journal().includes("stop office"); tries++) {
+    assert.ok(tries < 1_000, said());
+    await new Promise((ready) => setTimeout(ready, 10));
+  }
+  child.kill("SIGINT");
+  assert.deepEqual(await ended, { status: 0, signal: null });
+  const journal = demo.journal();
+  assert.ok(journal.indexOf("ended office") < journal.indexOf("docker stop"), journal.join());
+  assert.equal(journal.at(-1), "ended access");
 });
 
 test("another version copies the data before anything opens it", async (t) => {
