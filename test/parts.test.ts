@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
-import { Result } from "effect";
+import { Effect, Redacted, Result } from "effect";
+import { aboutDemo } from "../server/demo.ts";
 import { framedBy } from "../server/proxy.ts";
 import { headroomOf, leverageOf, readReport } from "../server/story/report.ts";
 
@@ -39,4 +41,17 @@ test("only our app may frame a product, and the rest of its policy stays", () =>
   assert.match(policy, /default-src 'self'/);
   assert.match(policy, /frame-ancestors 'self' http:\/\/localhost:5200/);
   assert.doesNotMatch(policy, /'none'/);
+});
+
+test("a setting with nothing but spaces is not there, and a folder is meant from here", async () => {
+  const about = (env: Record<string, string>) => Effect.runPromise(aboutDemo(env));
+  const blank = await about({ OPENAI_API_KEY: "  ", ANTHROPIC_API_KEY: "", DOC_PARSER_URL: " " });
+  assert.deepEqual(
+    [blank.openai, blank.anthropic, blank.docParserUrl],
+    [undefined, undefined, undefined],
+  );
+  assert.equal(blank.data, join(import.meta.dirname, "../data"));
+  const { data, gemini } = await about({ GEMINI_API_KEY: " a key ", DEMO_DATA: "elsewhere" });
+  assert.equal(gemini && Redacted.value(gemini), "a key");
+  assert.equal(data, resolve("elsewhere"));
 });

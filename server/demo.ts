@@ -1,5 +1,5 @@
 /** This demo: its settings, and where everything of it is. */
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { DocParser } from "@agent-doc-parser/client/effect";
 import { Context, Effect, Layer } from "effect";
 import { Store, storeAt } from "../kit/src/store.ts";
@@ -20,7 +20,7 @@ export const aboutDemo = Effect.fn("aboutDemo")(function* (
   const places = placesFrom(port, products);
   const about: About = {
     ...{ ...settings, ...places },
-    data: resolve(root, settings.data),
+    data: settings.data ? resolve(settings.data) : join(root, "data"),
     docParserAt: settings.docParserUrl ?? `http://localhost:${places.docParserPort}`,
   };
   return about;

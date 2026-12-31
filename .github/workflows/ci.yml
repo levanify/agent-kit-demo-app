@@ -23,7 +23,7 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The two whose code this app is built with.
+      # The one whose code this app is built with.
       - run: pnpm run setup harness
       # Exactly what an agent runs before it is done.
       - run: pnpm check

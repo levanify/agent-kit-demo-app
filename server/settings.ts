@@ -1,6 +1,6 @@
 /** Everything that the demo is told from outside. */
 import { settings } from "@agent-kit/product/effect";
-import { Config, Option, Schema } from "effect";
+import { Config, Option, Redacted, Schema } from "effect";
 import { demoProducts } from "./api.ts";
 
 /** Undefined when it is not there, or has nothing but spaces. */
@@ -9,7 +9,7 @@ const text = (name: string) =>
     Config.map((value) => Option.getOrUndefined(value)?.trim() || undefined),
   );
 const key = (name: string) =>
-  Config.option(Config.Redacted(name)).pipe(Config.map(Option.getOrUndefined));
+  text(name).pipe(Config.map((value) => (value ? Redacted.make(value) : undefined)));
 
 const namesIn = (list: string) => list.split(",").map((name) => name.trim());
 const Products = Schema.String.check(
@@ -25,8 +25,8 @@ const Products = Schema.String.check(
 );
 
 export const readSettings = settings({
-  /** Where the demo keeps everything. */
-  data: Config.String("DEMO_DATA").pipe(Config.withDefault("data")),
+  /** Where the demo keeps everything, from the folder that somebody is in. Otherwise beside this app. */
+  data: text("DEMO_DATA"),
   /** The first port. The next forty are for the products and what they need. */
   port: Config.Port("DEMO_PORT").pipe(Config.withDefault(5200)),
   products: Config.schema(Products, "DEMO_PRODUCTS").pipe(

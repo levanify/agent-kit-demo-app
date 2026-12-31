@@ -103,6 +103,8 @@ const plain = (text: string) =>
     [eve.id, "(eve)"],
     [demo.organization, "(organization)"],
     [String(demo.port + 10), "(access)"],
+    [String(demo.port + 3), "(tables)"],
+    [String(demo.port + 6), "(memory)"],
     [String(demo.kitPort), "(kit)"],
     [String(demo.port), "(app)"],
   ]
