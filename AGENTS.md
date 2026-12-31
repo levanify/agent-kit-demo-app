@@ -19,6 +19,42 @@ the checkouts beside this one. `SDKS_FROM=.. pnpm test:installed` does too.
 
 ## Where things go
 
+<!-- map: made from standard.json by `node scripts/standard.mjs --write` -->
+
+| Path | Kind | Holds |
+| --- | --- | --- |
+| `kit/src/folders.ts` | data | the list of products in their order, and where each SDK is |
+| `kit/src/kit.ts` | data | what somebody chose |
+| `kit/src/program.ts` | data | what is told about a program that is started |
+| `kit/src/options.ts` | data | the options of the command, and its help |
+| `kit/src/pins.ts` | data | the release of each SDK, from `kit/pins.json` |
+| `kit/src/stop.ts` | data | what can go wrong, with what to do about it |
+| `kit/src/products.ts` | rules | the one list of products: what each is for, how it is built and started |
+| `kit/src/core.ts` | rules | how Agent Access and Kit are started |
+| `kit/src/chosen.ts` | rules | what follows from what somebody chose, and how `agent-kit.json` is read |
+| `kit/src/settings.ts` | settings | what the setup program is told from outside |
+| `kit/src/command.ts` | actions | what a command does: choose, change, start and stop |
+| `kit/src/run.ts` | start | runs a command that has something to do |
+| `kit/src/main.ts` | start | the start of the setup program, and what it answers at once |
+| `kit/src/` | services | one file for each thing the setup program does: files, ports, programs, SDKs, Agent Access, questions |
+| `server/` | services | the demo: what it starts, its made-up people and its tour |
+| `server/main.ts` | start | the start of the demo |
+| `web/` | pages | the page of the demo |
+| `scripts/` | script | commands for who works on this |
+
+| Kind | What it is | May import |
+| --- | --- | --- |
+| data | schemas, IDs and errors | data |
+| rules | product logic and calculations, as plain functions | rules, data |
+| settings | what the program is told from outside, read once with Config | settings, data |
+| actions | one definition for each thing that an agent or a program can do | actions, services, rules, data |
+| start | starts the program and puts all services together | everything |
+| services | rights, transactions, jobs and calls to other systems | services, rules, data, settings |
+| pages | what runs in a browser | pages, client, rules, data |
+| script | tools for the people and agents who work here | everything |
+
+<!-- /map -->
+
 | To change | Start in |
 | --- | --- |
 | A product: what it is for, how it is built and started | `kit/src/products.ts` |

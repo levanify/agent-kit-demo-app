@@ -1,101 +1,110 @@
-/** The setup that runs for a folder, as another start of this program finds it, stops it and changes it. */
-import { spawn, spawnSync } from "node:child_process";
+/** The setup that runs for a folder, as another start of this program starts it, stops it and changes it. */
+import { spawn } from "node:child_process";
 import { openSync } from "node:fs";
 import { join } from "node:path";
-import { setTimeout as wait } from "node:timers/promises";
-import type { Who } from "./connect.ts";
+import { Console, Effect, Queue, Schedule, Schema } from "effect";
+import { onFiles } from "./files.ts";
+import type { Who } from "./kit.ts";
+import { type Running, running } from "./running.ts";
 import { Stop } from "./stop.ts";
-import { openStore, type Store } from "./store.ts";
+import { Store } from "./store.ts";
 
 const READY = "Everything is started.";
 /** The last line of a start, by which the one that waits for it knows that it is over. */
 export const ending = (failed: readonly string[]) =>
   failed.length ? `Started, except ${failed.join(", ")}.` : READY;
 const hasEnding = (said: string) => /^(Everything is started|Started, except .+)\.$/m.test(said);
-const storeOf = (folder: string) => openStore(join(folder, ".agent-kit"));
-/** In one language always: `ps` writes dates in that of the shell, and another shell may stop it. */
-const ask = (pid: number, what: "args" | "lstart") =>
-  spawnSync("ps", ["-p", String(pid), "-o", `${what}=`], {
-    ...{ encoding: "utf8", env: { ...process.env, LC_ALL: "C.UTF-8" } },
-  }).stdout?.trim() ?? "";
-
-/** With when it began, because the number can belong to another program later. */
-export const rememberRunning = (store: Store) =>
-  store.save("running", `${process.pid}\n${ask(process.pid, "lstart")}`);
-
-export interface Running {
-  pid: number;
-  /** Before 0.3 it did not listen for changes, and would end. */
-  canChange: boolean;
-}
-export function running(folder: string): Running | null {
-  const [number, began] = (storeOf(folder).load("running") ?? "").split("\n");
-  const pid = Number(number);
-  if (!pid) return null;
-  const isIt = began ? ask(pid, "lstart") === began : ask(pid, "args").includes(folder);
-  return isIt ? { pid, canChange: began !== undefined } : null;
-}
 
 /** Says whether all of it was started. */
-export async function startInBackground(
+export const startInBackground = Effect.fn("startInBackground")(function* (
   folder: string,
   { who, from }: { who: Who; from: string | undefined },
-): Promise<boolean> {
-  const store = storeOf(folder);
-  store.save("logs/kit.log", "");
-  const log = openSync(join(store.folder, "logs/kit.log"), "a");
+) {
+  const store = yield* Store;
+  yield* store.save("logs/kit.log", "");
   const more = [
     ...(from ? ["--from", from] : []),
     ...(who.name ? ["--name", who.name] : []),
     ...(who.email ? ["--email", who.email] : []),
   ];
-  const child = spawn(
-    process.execPath,
-    [...process.execArgv, process.argv[1] ?? "", folder, ...more],
-    { detached: true, stdio: ["ignore", log, log] },
-  );
-  child.unref();
+  // It is no part of this program: whoever stops waiting for it leaves it running.
+  const child = yield* onFiles(() => {
+    const log = openSync(join(store.folder, "logs/kit.log"), "a");
+    const main = process.argv[1] ?? "";
+    const started = spawn(process.execPath, [...process.execArgv, main, folder, ...more], {
+      ...{ detached: true, stdio: ["ignore", log, log] },
+    });
+    started.unref();
+    return started;
+  });
   let said = "";
   while (child.exitCode === null && !hasEnding(said)) {
-    await wait(300);
-    const now = store.load("logs/kit.log") ?? "";
+    yield* Effect.sleep("300 millis");
+    const now = (yield* store.load("logs/kit.log")) ?? "";
     process.stdout.write(now.slice(said.length));
     said = now;
   }
-  if (child.exitCode !== null) throw new Stop("It did not start.");
-  console.log("It goes on running in the background. Stop it with --stop.");
+  if (child.exitCode !== null)
+    return yield* new Stop({ reason: "not started", message: "It did not start." });
+  yield* Console.log("It goes on running in the background. Stop it with --stop.");
   return said.includes(READY);
-}
+});
 
-export async function stopRunning(folder: string): Promise<void> {
-  const it = running(folder);
-  if (!it) return console.log("Nothing runs here.");
-  process.kill(it.pid, "SIGTERM");
+export const stopRunning = Effect.fn("stopRunning")(function* (folder: string, { pid }: Running) {
+  const send = (signal: NodeJS.Signals) => Effect.sync(() => process.kill(pid, signal));
+  yield* send("SIGTERM");
   // Every product ends what is under way first.
-  for (let tries = 0; tries < 400 && running(folder); tries++) await wait(300);
-  if (running(folder)) throw new Stop(`Process ${it.pid} does not stop.`);
-  console.log("Stopped. Your data is still here.");
-}
+  const still = yield* Effect.sync(() => running(folder)).pipe(
+    Effect.repeat({
+      ...{ until: (it) => !it, times: 400, schedule: Schedule.spaced("300 millis") },
+    }),
+  );
+  if (still)
+    return yield* new Stop({ reason: "running", message: `Process ${pid} does not stop.` });
+  yield* Console.log("Stopped. Your data is still here.");
+});
 
 const CHANGE = "SIGUSR2";
 /** `failed` names what did not start. 0.3.0, which can still run, does not say it. */
-type Answer = { says: string; failed?: string[] } | { problem: string };
-export const onChange = (change: () => void) => process.on(CHANGE, change);
-export const answerChange = (store: Store, answer: Answer) =>
-  store.save("answer", JSON.stringify(answer));
+const Answer = Schema.Union([
+  Schema.Struct({ says: Schema.String, failed: Schema.optionalKey(Schema.Array(Schema.String)) }),
+  Schema.Struct({ problem: Schema.String }),
+]);
+type Answer = typeof Answer.Type;
+/** Gets something each time that another start wants this one to read its file again. */
+export const wishes = Effect.gen(function* () {
+  const queue = yield* Queue.unbounded<"change">();
+  const wish = () => void Queue.offerUnsafe(queue, "change");
+  yield* Effect.acquireRelease(
+    Effect.sync(() => process.on(CHANGE, wish)),
+    () => Effect.sync(() => process.off(CHANGE, wish)),
+  );
+  return queue;
+});
+export const answerChange = Effect.fn("answerChange")(function* (answer: Answer) {
+  yield* (yield* Store).save("answer", JSON.stringify(answer));
+});
 /** Lets it read the file with what is chosen again, waits, and says whether all of it runs. */
-export async function changeRunning(folder: string, { pid }: Running): Promise<boolean> {
-  const store = storeOf(folder);
-  store.save("answer", "");
-  process.kill(pid, CHANGE);
+export const changeRunning = Effect.fn("changeRunning")(function* (
+  folder: string,
+  { pid }: Running,
+) {
+  const store = yield* Store;
+  yield* store.save("answer", "");
+  yield* Effect.sync(() => process.kill(pid, CHANGE));
   let said: string | undefined;
   while (!said) {
-    await wait(200);
-    if (!running(folder)) throw new Stop("It stopped meanwhile.");
-    said = store.load("answer");
+    yield* Effect.sleep("200 millis");
+    if (!running(folder))
+      return yield* new Stop({ reason: "running", message: "It stopped meanwhile." });
+    said = yield* store.load("answer");
   }
-  const answer = JSON.parse(said) as Answer;
-  if ("problem" in answer) throw new Stop(answer.problem);
-  console.log(answer.says);
+  const answer = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Answer))(said).pipe(
+    Effect.catchTag("SchemaError", () =>
+      Effect.succeed<Answer>({ problem: "It answers something else. Stop it with --stop." }),
+    ),
+  );
+  if ("problem" in answer) return yield* new Stop({ reason: "running", message: answer.problem });
+  yield* Console.log(answer.says);
   return !answer.failed?.length;
-}
+});

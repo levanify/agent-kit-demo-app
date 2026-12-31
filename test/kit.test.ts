@@ -6,15 +6,24 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, type TestContext, test } from "node:test";
+import { Effect, Fiber, Redacted } from "effect";
+import { TestClock } from "effect/testing";
 import catalogue from "../catalogue.json" with { type: "json" };
 import { again } from "../kit/src/again.ts";
-import { ending, running } from "../kit/src/background.ts";
+import { ending } from "../kit/src/background.ts";
+import { kitText } from "../kit/src/chosen.ts";
 import { kitResource } from "../kit/src/core.ts";
-import { freePort, KIT, readKit, writeKit } from "../kit/src/kit.ts";
+import { chosenIn, keepChosen } from "../kit/src/folder.ts";
+import { KIT, productIds } from "../kit/src/folders.ts";
+import type { Kit } from "../kit/src/kit.ts";
 import { OPTIONS } from "../kit/src/options.ts";
-import { projectFor } from "../kit/src/products.ts";
-import { openStore } from "../kit/src/store.ts";
+import { freePort } from "../kit/src/ports.ts";
+import { products, projectFor } from "../kit/src/products.ts";
+import { running } from "../kit/src/running.ts";
+import { Stop } from "../kit/src/stop.ts";
+import { storeAt } from "../kit/src/store.ts";
 import manifest from "../package.json" with { type: "json" };
+import { promised } from "./promised.ts";
 
 /** Not what pnpm says about where the tests were started. */
 const { INIT_CWD: _, ...env } = process.env;
@@ -28,13 +37,22 @@ const run = (...args: string[]) =>
 
 test("a download that breaks off is tried again, and what goes on failing is said", async () => {
   let tries = 0;
-  const breaksOff = (times: number) => async () => {
-    if (++tries <= times) throw new Error(`broken ${tries}`);
-    return "all of it";
-  };
-  assert.equal(await again(breaksOff(2), 1), "all of it");
+  const breaksOff = (times: number) =>
+    Effect.suspend(() => {
+      if (++tries > times) return Effect.succeed("all of it");
+      return new Stop({ reason: "download", message: `broken ${tries}` });
+    });
+  const tried = (times: number) =>
+    promised(
+      Effect.gen(function* () {
+        const fiber = yield* Effect.forkChild(again(breaksOff(times)));
+        yield* TestClock.adjust("1 minute");
+        return yield* Fiber.join(fiber);
+      }).pipe(Effect.provide(TestClock.layer())),
+    );
+  assert.equal(await tried(2), "all of it");
   tries = 0;
-  await assert.rejects(again(breaksOff(9), 1), /broken 3/);
+  await assert.rejects(tried(9), /broken 3/);
   assert.equal(tries, 3);
 });
 
@@ -42,9 +60,10 @@ test("what runs is found again by a shell in another language", async (t) => {
   const own = mkdtempSync(join(tmpdir(), "kit-"));
   t.after(() => rmSync(own, { recursive: true }));
   const remember = `
-    const { rememberRunning } = await import("./kit/src/background.ts");
-    const { openStore } = await import("./kit/src/store.ts");
-    rememberRunning(openStore(${JSON.stringify(join(own, ".agent-kit"))}));
+    const { ownMark } = await import("./kit/src/running.ts");
+    const { mkdirSync, writeFileSync } = await import("node:fs");
+    mkdirSync(${JSON.stringify(join(own, ".agent-kit"))});
+    writeFileSync(${JSON.stringify(join(own, ".agent-kit/running"))}, ownMark());
     console.log("written");
     setInterval(() => {}, 1000);`;
   const started = spawn(process.execPath, ["--input-type=module", "--eval", remember], {
@@ -56,8 +75,9 @@ test("what runs is found again by a shell in another language", async (t) => {
   assert.equal(running(own)?.pid, started.pid);
 });
 
-test("a choice is written without secrets and read again", () => {
-  const kit = {
+test("a choice is written without secrets and read again", async (t) => {
+  t.after(() => rmSync(join(folder, KIT)));
+  const kit: Kit = {
     ...{
       organization: "Acme",
       runs: "here" as const,
@@ -66,18 +86,21 @@ test("a choice is written without secrets and read again", () => {
     products: { tables: "http://localhost:4500" },
     app: { name: "Shop", url: "http://localhost:3000", env: "../shop/.env" },
   };
-  writeKit(folder, kit);
-  assert.deepEqual(readKit(folder), kit);
+  await promised(keepChosen(folder, kit, {}));
+  const read = () => promised(chosenIn(folder));
+  assert.deepEqual(await read(), kit);
   for (const [change, says] of [
     [{ products: { paint: "http://localhost:1" } }, /"paint" is not one of/],
     [{ products: { tables: "http://localhost:4500/x" } }, /without a path/],
     [{ runs: "cloud" }, /"here" or "elsewhere"/],
     [{ organization: " " }, /name of your company/],
+    [{ products: "tables" }, /"products" must name each product/],
+    [{ app: null }, /"app" needs "name", "url" and "env"/],
+    [{ app: { ...kit.app, agents: 1 } }, /"app" has something else than text/],
   ] as const) {
     writeFileSync(join(folder, KIT), JSON.stringify({ ...kit, ...change }));
-    assert.throws(() => readKit(folder), says);
+    await assert.rejects(read(), says);
   }
-  rmSync(join(folder, KIT));
 });
 
 test("a port that something uses is passed over, and none is given twice", async () => {
@@ -85,16 +108,22 @@ test("a port that something uses is passed over, and none is given twice", async
   await new Promise((done) => other.once("listening", done));
   const { port } = other.address() as { port: number };
   const taken = new Set<number>();
-  const first = await freePort(port, taken);
+  const first = await promised(freePort(port, taken));
   assert.notEqual(first, port);
-  assert.notEqual(await freePort(port, taken), first);
+  assert.notEqual(await promised(freePort(port, taken)), first);
   other.close();
 });
 
-test("a secret stays the same and is for its owner only", () => {
-  const store = openStore(join(folder, "store"));
-  assert.equal(store.secret("key"), store.secret("key"));
+test("a secret stays the same and is for its owner only", async () => {
+  const store = storeAt(join(folder, "store"));
+  const first = await promised(store.secret("key"));
+  assert.equal(Redacted.value(first), Redacted.value(await promised(store.secret("key"))));
+  assert.doesNotMatch(JSON.stringify([first, String(first)]), new RegExp(Redacted.value(first)));
   assert.equal(statSync(join(folder, "store/secrets/key")).mode & 0o777, 0o600);
+});
+
+test("the list of products and what is known of each have the same ones, in the same order", () => {
+  assert.deepEqual(Object.keys(products), productIds);
 });
 
 test("agents may publish in Sites, and reach the chat somewhere else", () => {
@@ -124,17 +153,20 @@ async function pretendRunning(t: TestContext, failed: string[]) {
   const at = mkdtempSync(join(tmpdir(), "running-"));
   const tables = "http://localhost:4500";
   const kit = { organization: "Acme", runs: "here" as const, access: "http://localhost:8788" };
-  writeKit(at, { ...kit, products: { tables } });
+  const write = (url: string) =>
+    writeFileSync(join(at, KIT), kitText({ ...kit, products: { tables: url } }));
+  write(tables);
   const module = (name: string) => JSON.stringify(join(root, `kit/src/${name}.ts`));
   const code = `
-    import { answerChange, onChange, rememberRunning } from ${module("background")};
-    import { readKit } from ${module("kit")};
-    import { openStore } from ${module("store")};
-    const store = openStore(${JSON.stringify(join(at, ".agent-kit"))});
-    onChange(() => answerChange(store, {
-      says: readKit(${JSON.stringify(at)}).products.tables, failed: ${JSON.stringify(failed)},
-    }));
-    rememberRunning(store);
+    import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+    import { ownMark } from ${module("running")};
+    process.chdir(${JSON.stringify(at)});
+    mkdirSync(".agent-kit");
+    process.on("SIGUSR2", () => writeFileSync(".agent-kit/answer", JSON.stringify({
+      says: JSON.parse(readFileSync("agent-kit.json", "utf8")).products.tables,
+      failed: ${JSON.stringify(failed)},
+    })));
+    writeFileSync(".agent-kit/running", ownMark());
     setInterval(() => {}, 1000);
     console.log("runs");`;
   const child = spawn(process.execPath, ["--input-type=module", "-e", code], {
@@ -145,7 +177,7 @@ async function pretendRunning(t: TestContext, failed: string[]) {
     rmSync(at, { recursive: true });
   });
   await new Promise((done) => child.stdout.once("data", done));
-  return { at, change: (url: string) => writeKit(at, { ...kit, products: { tables: url } }) };
+  return { at, change: write };
 }
 
 test("--background gives what runs already the changed file", async (t) => {

@@ -1,0 +1,95 @@
+{
+  "map": [
+    {
+      "path": "kit/src/folders.ts",
+      "kind": "data",
+      "holds": "the list of products in their order, and where each SDK is"
+    },
+    {
+      "path": "kit/src/kit.ts",
+      "kind": "data",
+      "holds": "what somebody chose"
+    },
+    {
+      "path": "kit/src/program.ts",
+      "kind": "data",
+      "holds": "what is told about a program that is started"
+    },
+    {
+      "path": "kit/src/options.ts",
+      "kind": "data",
+      "holds": "the options of the command, and its help"
+    },
+    {
+      "path": "kit/src/pins.ts",
+      "kind": "data",
+      "holds": "the release of each SDK, from `kit/pins.json`"
+    },
+    {
+      "path": "kit/src/stop.ts",
+      "kind": "data",
+      "holds": "what can go wrong, with what to do about it"
+    },
+    {
+      "path": "kit/src/products.ts",
+      "kind": "rules",
+      "holds": "the one list of products: what each is for, how it is built and started"
+    },
+    {
+      "path": "kit/src/core.ts",
+      "kind": "rules",
+      "holds": "how Agent Access and Kit are started"
+    },
+    {
+      "path": "kit/src/chosen.ts",
+      "kind": "rules",
+      "holds": "what follows from what somebody chose, and how `agent-kit.json` is read"
+    },
+    {
+      "path": "kit/src/settings.ts",
+      "kind": "settings",
+      "holds": "what the setup program is told from outside"
+    },
+    {
+      "path": "kit/src/command.ts",
+      "kind": "actions",
+      "holds": "what a command does: choose, change, start and stop"
+    },
+    {
+      "path": "kit/src/run.ts",
+      "kind": "start",
+      "holds": "runs a command that has something to do"
+    },
+    {
+      "path": "kit/src/main.ts",
+      "kind": "start",
+      "holds": "the start of the setup program, and what it answers at once"
+    },
+    {
+      "path": "kit/src/",
+      "kind": "services",
+      "holds": "one file for each thing the setup program does: files, ports, programs, SDKs, Agent Access, questions"
+    },
+    {
+      "path": "server/",
+      "kind": "services",
+      "holds": "the demo: what it starts, its made-up people and its tour"
+    },
+    {
+      "path": "server/main.ts",
+      "kind": "start",
+      "holds": "the start of the demo"
+    },
+    {
+      "path": "web/",
+      "kind": "pages",
+      "holds": "the page of the demo"
+    },
+    {
+      "path": "scripts/",
+      "kind": "script",
+      "holds": "commands for who works on this"
+    }
+  ],
+  "old": ["server/", "web/"]
+}

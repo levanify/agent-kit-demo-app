@@ -1,13 +1,14 @@
 /** What every setup has beside the products: Agent Access, and Kit in front of them. */
 import { KIT_GATEWAY, type Settings } from "@agent-access/cli";
 import type { ProjectInput } from "@agent-access/client";
+import { Redacted } from "effect";
 import { sdkFolder } from "./folders.ts";
-import type { Service } from "./processes.ts";
+import type { Program } from "./program.ts";
 
-export const accessService = (
+export const accessProgram = (
   { sdks, url, data }: { sdks: string; url: string; data: string },
-  keys: { ownerKey: string; masterKey: string },
-): Service => ({
+  keys: { ownerKey: Redacted.Redacted; masterKey: Redacted.Redacted },
+): Program => ({
   name: "access",
   command: process.execPath,
   args: [sdkFolder(sdks, "access", "targets/node/dist/main.js")],
@@ -16,7 +17,9 @@ export const accessService = (
     APP_ORIGIN: url,
     DATA_DIR: data,
     OWNER_KEY: keys.ownerKey,
-    MASTER_KEY: Buffer.from(keys.masterKey, "hex").toString("base64"),
+    MASTER_KEY: Redacted.make(
+      Buffer.from(Redacted.value(keys.masterKey), "hex").toString("base64"),
+    ),
   },
   // Agent Access 0.3.0 prints it on every computer that people reach as localhost, also when it did not make it.
   hidden: keys.ownerKey,
@@ -34,15 +37,19 @@ export const gatewayProject = (origin: string): ProjectInput => ({
 });
 
 /** Kit is told nothing about products. It asks Agent Access for each call. */
-export const gatewaySettings = (origin: string, people: Settings, referenceKey: string) => ({
+export const gatewaySettings = (
+  origin: string,
+  people: Settings,
+  referenceKeys: Redacted.Redacted,
+) => ({
   ...people,
   KIT_ORIGIN: origin,
-  KIT_REFERENCE_KEYS: referenceKey,
+  KIT_REFERENCE_KEYS: Redacted.value(referenceKeys),
 });
-export const gatewayService = (
+export const gatewayProgram = (
   sdks: string,
   settings: ReturnType<typeof gatewaySettings>,
-): Service => ({
+): Program => ({
   name: "kit",
   command: process.execPath,
   args: [sdkFolder(sdks, "kit", "src/main.ts")],

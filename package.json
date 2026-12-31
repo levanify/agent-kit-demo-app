@@ -13,7 +13,7 @@
     "standard": "node scripts/standard.mjs",
     "lint": "biome check --error-on-warnings .",
     "format": "biome check --write .",
-    "typecheck": "tsc -p .",
+    "typecheck": "effect-tsgo tsc -p .",
     "test": "node --test --test-timeout=120000 \"test/*.test.ts\"",
     "test:installed": "node --test test/installed/installed.test.ts",
     "test:demo": "node --env-file-if-exists=.env scripts/test-demo.ts",
@@ -24,18 +24,22 @@
     "dev": "node --env-file-if-exists=.env server/main.ts --dev",
     "reset": "node scripts/reset.ts",
     "build": "vite build",
-    "kit:build": "esbuild kit/src/main.ts --bundle --platform=node --target=node26 --format=esm --outfile=kit/dist/main.js"
+    "kit:build": "esbuild kit/src/main.ts --bundle --splitting --platform=node --target=node26 --format=esm --outdir=kit/dist"
   },
   "dependencies": {
     "@agent-access/cli": "file:vendor/agent-access-cli-0.3.0.tgz",
-    "@agent-access/client": "file:vendor/agent-access-client-0.3.0.tgz",
-    "@agent-doc-parser/client": "link:sdks/agent-doc-parser-sdk/packages/client",
+    "@agent-access/client": "file:vendor/agent-access-client-0.5.0.tgz",
+    "@agent-doc-parser/client": "file:vendor/agent-doc-parser-client-0.4.0.tgz",
+    "@agent-kit/product": "file:vendor/agent-kit-product-0.2.0.tgz",
+    "@effect/platform-node": "4.2.3",
     "@fontsource-variable/geist": "^6.0.0",
     "@hono/node-server": "2.1.13",
     "@levanify/harness-client": "link:sdks/agent-harness-sdk/packages/client",
     "@levanify/harness-core": "link:sdks/agent-harness-sdk/packages/core",
     "@levanify/harness-server": "link:sdks/agent-harness-sdk/packages/server",
+    "@modelcontextprotocol/client": "2.6.0",
     "@modelcontextprotocol/sdk": "1.32.3",
+    "effect": "4.2.3",
     "hono": "5.0.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -46,6 +50,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
     "@clack/prompts": "1.9.0",
+    "@effect/tsgo": "0.81.1",
     "@types/node": "^26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
@@ -61,7 +66,7 @@
       "esbuild"
     ],
     "overrides": {
-      "@agent-access/client": "file:vendor/agent-access-client-0.3.0.tgz"
+      "@agent-access/cli>@agent-access/client": "file:vendor/agent-access-client-0.3.0.tgz"
     }
   }
 }

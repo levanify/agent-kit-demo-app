@@ -1,30 +1,25 @@
-import { spawn } from "node:child_process";
+/** Doc Parser runs in Docker, with its own compose file, as its README says. */
+import { Effect, Redacted } from "effect";
 import { sdkFolder } from "./folders.ts";
+import { docker, run } from "./processes.ts";
 
-/** Its own compose file, as its README says. The first time it downloads several gigabytes. */
-export function startDocParser(
+/**
+ * Starts it, which downloads several gigabytes the first time. Says what went wrong, or null. Cutting it off
+ * ends the download, which would otherwise start it after everything else has stopped.
+ */
+export const startDocParser = Effect.fn("startDocParser")(function* (
   sdks: string,
-  { project, port, key }: { project: string; port: number; key: string },
-): Promise<string | null> {
-  return new Promise((done) => {
-    let said = "";
-    const child = spawn(
-      "docker",
-      [
-        ...["compose", "--project-name", project],
-        ...["--file", sdkFolder(sdks, "doc-parser", "compose.yaml"), "up", "--detach"],
-      ],
-      { env: { ...process.env, DOC_PARSER_KEY: key, PORT: String(port) } },
-    );
-    for (const stream of [child.stdout, child.stderr])
-      stream.on("data", (text) => {
-        said += text;
-      });
-    // A download that is still running would otherwise start it after everything else has stopped.
-    process.once("exit", () => child.kill());
-    child.once("error", () => done("Docker is not installed."));
-    child.once("exit", (code) =>
-      done(code === 0 ? null : (said.trim().split("\n").at(-1) ?? "Docker is not running.")),
-    );
-  });
-}
+  { project, port, key }: { project: string; port: number; key: Redacted.Redacted },
+) {
+  const file = sdkFolder(sdks, "doc-parser", "compose.yaml");
+  const { isDone, isMissing, output } = yield* run(
+    "docker",
+    ["compose", "--project-name", project, "--file", file, "up", "--detach"],
+    { env: { DOC_PARSER_KEY: Redacted.value(key), PORT: String(port) } },
+  );
+  if (isDone) return null;
+  if (isMissing) return "Docker is not installed.";
+  return output.split("\n").at(-1) || "Docker is not running.";
+});
+export const stopDocParser = (project: string) =>
+  docker({}, "compose", "--project-name", project, "stop");

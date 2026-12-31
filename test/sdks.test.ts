@@ -12,7 +12,9 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
+import { Effect } from "effect";
 import { getSdks } from "../kit/src/sdks.ts";
+import { promised } from "./promised.ts";
 
 const root = join(import.meta.dirname, "..");
 const folder = mkdtempSync(join(tmpdir(), "sdks-"));
@@ -28,9 +30,12 @@ const git = (...args: string[]) => {
 };
 const get = async (from?: string) => {
   const ready: string[] = [];
-  await getSdks(join(folder, "sdks"), ["kit"], {
-    ...{ tools: join(root, "node_modules/.bin"), from, onReady: (id) => ready.push(id) },
-  });
+  const onReady = (id: string) => Effect.sync(() => void ready.push(id));
+  await promised(
+    getSdks(join(folder, "sdks"), ["kit"], {
+      ...{ tools: join(root, "node_modules/.bin"), from, onReady },
+    }),
+  );
   return ready;
 };
 const copied = (file: string) => join(folder, "sdks/agent-kit", file);

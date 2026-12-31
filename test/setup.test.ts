@@ -3,10 +3,15 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
-import { connect, settingsFile } from "../kit/src/connect.ts";
+import { Effect } from "effect";
+import { settingsFile } from "../kit/src/chosen.ts";
+import { connect } from "../kit/src/connect.ts";
+import type { ProductId } from "../kit/src/folders.ts";
 import type { Kit } from "../kit/src/kit.ts";
-import type { ProductId } from "../kit/src/products.ts";
+import { asked, Operator } from "../kit/src/operator.ts";
+import { Store } from "../kit/src/store.ts";
 import { pretendAccess } from "./access.ts";
+import { promised } from "./promised.ts";
 
 const gateway = "http://localhost:4600";
 async function start(t: TestContext, more?: { isOld: boolean }) {
@@ -20,10 +25,16 @@ async function start(t: TestContext, more?: { isOld: boolean }) {
     ...{ organization: "Acme", runs: "here", access: access.operator.address },
     products: Object.fromEntries(ids.map((id, at) => [id, `http://localhost:${4500 + at}`])),
   });
+  const set = (kit: Kit, replacesSecrets = true) =>
+    promised(
+      connect(folder, kit, { replacesSecrets, gateway }).pipe(
+        Effect.provideService(Operator, asked(access.operator)),
+        Effect.provide(Store.at(join(folder, ".agent-kit"))),
+      ),
+    );
   return {
-    ...{ access, folder, kitWith },
+    ...{ access, folder, kitWith, set },
     organization: () => access.operator.call("server", {}).then((it) => it.organizations[0]?.id),
-    set: (kit: Kit) => connect(folder, kit, access.operator, { replacesSecrets: true, gateway }),
   };
 }
 
@@ -76,9 +87,7 @@ test("a lost secret is replaced only when that is allowed", async (t) => {
   const kit = kitWith("tables");
   await set(kit);
   rmSync(settingsFile(folder, kit, "tables"));
-  const { skipped } = await connect(folder, kit, access.operator, {
-    ...{ replacesSecrets: false, gateway },
-  });
+  const { skipped } = await set(kit, false);
   assert.deepEqual(skipped, ["tables"]);
   // What it may be used for is as before.
   assert.deepEqual(access.permits(), ["app_tables read,write"]);

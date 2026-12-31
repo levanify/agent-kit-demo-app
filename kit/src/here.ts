@@ -1,227 +1,223 @@
 /** Starts Agent Access, Kit and the chosen products on this computer, and changes them while they run. */
-import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { connectOperator, readEnv, readSettings } from "@agent-access/cli";
-import { isAsking } from "./ask.ts";
-import { answerChange, ending, onChange, rememberRunning } from "./background.ts";
+import { Cause, Console, Effect, Exit, Queue, Redacted, Scope } from "effect";
+import { answerChange, ending, wishes } from "./background.ts";
 import { backUp } from "./backup.ts";
-import { begin, connect, labelOf, settingsFile, type Who } from "./connect.ts";
-import { accessService, gatewayService, gatewaySettings, kitResource } from "./core.ts";
-import { startDocParser } from "./doc-parser.ts";
-import { type SdkId, sdkFolder } from "./folders.ts";
-import { chosen, freePort, type Kit, portsOf, readKit } from "./kit.ts";
-import { createRunner, docker, type Runner } from "./processes.ts";
-import { type ProductId, products } from "./products.ts";
+import { chosen, portsOf, settingsFile } from "./chosen.ts";
+import { begin, connect } from "./connect.ts";
+import { accessProgram, gatewayProgram, gatewaySettings, kitResource } from "./core.ts";
+import { startDocParser, stopDocParser } from "./doc-parser.ts";
+import { allIn, chosenIn, newFolder, settingsIn } from "./folder.ts";
+import { type ProductId, type SdkId, sdkFolder } from "./folders.ts";
+import type { Kit, Who } from "./kit.ts";
+import { Operator, operatorAt } from "./operator.ts";
+import { keptPort } from "./ports.ts";
+import { allEnded, docker, run, startPostgres, startProgram } from "./processes.ts";
+import { startProduct } from "./product.ts";
+import { labelOf, products } from "./products.ts";
+import { ownMark } from "./running.ts";
 import { getSdks, getTools } from "./sdks.ts";
-import { Stop } from "./stop.ts";
-import { openStore, type Store } from "./store.ts";
+import { isAsking } from "./settings.ts";
+import { type Left, Stop, textOf } from "./stop.ts";
+import { Store } from "./store.ts";
 
 /** What is not here, all at once and before anything is downloaded. */
-function check(kit: Kit): void {
+const check = Effect.fn("check")(function* (kit: Kit) {
   const { office } = kit.products;
-  const works = (...[command, ...args]: [string, ...string[]]) =>
-    spawnSync(command, args).status === 0;
-  const missing = [
-    ...(Number(process.versions.node.split(".")[0]) >= 26
-      ? []
-      : [`Node 26 or later, and this is ${process.versions.node}: https://nodejs.org`]),
-    ...(works("git", "--version") ? [] : ["Git: https://git-scm.com"]),
-    ...(office && !works("tar", "--version") ? ["tar to unpack the Office engine"] : []),
-  ];
+  const isMissing = (command: string) =>
+    Effect.map(run(command, ["--version"]), ({ isDone }) => !isDone);
+  const missing: string[] = [];
+  if (Number(process.versions.node.split(".")[0]) < 26)
+    missing.push(`Node 26 or later, and this is ${process.versions.node}: https://nodejs.org`);
+  if (yield* isMissing("git")) missing.push("Git: https://git-scm.com");
+  if (office && (yield* isMissing("tar"))) missing.push("tar to unpack the Office engine");
   const needDocker = [...(office ? ["Office"] : []), ...(kit.docParser ? ["Doc Parser"] : [])];
-  if (needDocker.length && !docker({}, "info").ok)
+  if (needDocker.length && !(yield* docker({}, "info")).isDone)
     missing.push(
       `Docker, running, for ${needDocker.join(" and ")}: https://docs.docker.com/get-docker`,
     );
-  if (missing.length) throw new Stop(`This is needed first:\n  ${missing.join("\n  ")}`);
-}
-
-/** Kept, because people and containers know the port. */
-async function keptPort(store: Store, name: string, usual: number, taken: Set<number>) {
-  const known = Number(store.load(`ports/${name}`));
-  if (known) return known;
-  const port = await freePort(usual, taken);
-  store.save(`ports/${name}`, String(port));
-  return port;
-}
-
-export async function runHere(
-  folder: string,
-  first: Kit,
-  options: { who: Who; from?: string | undefined; onlySetup: boolean },
-): Promise<void> {
-  check(first);
-  const store = openStore(join(folder, ".agent-kit"));
-  // One change after the other, each with what is in the file by then.
-  const started = Promise.withResolvers<void>();
-  let last = started.promise;
-  onChange(() => {
-    last = last.then(async () => {
-      try {
-        const kit = readKit(folder);
-        if (!kit) throw new Stop("The file with what you chose is gone.");
-        const { says, failed } = await apply(kit);
-        answerChange(store, { says: [...says, ending(failed)].join("\n"), failed });
-      } catch (error) {
-        answerChange(store, { problem: (error as Error).message });
-      }
+  if (missing.length)
+    return yield* new Stop({
+      ...{ reason: "needed", message: `This is needed first:\n  ${missing.join("\n  ")}` },
     });
-  });
-  rememberRunning(store);
+});
+
+export interface Options {
+  readonly who: Who;
+  readonly from?: string | undefined;
+  readonly onlySetup: boolean;
+}
+interface Changed {
+  readonly says: readonly string[];
+  readonly failed: readonly string[];
+}
+
+/** Everything that one start holds. It is stopped in the other order, so Agent Access is last. */
+const work = Effect.fn("runHere")(function* (folder: string, first: Kit, options: Options) {
+  yield* check(first);
+  const store = yield* Store;
+  // Before others can know that this runs, because the signal would end it.
+  const asked = yield* wishes;
+  yield* store.save("running", ownMark());
   const sdks = join(store.folder, "sdks");
-  const env = readEnv(join(folder, ".env"));
-  const newRunner = () => createRunner(join(store.folder, "logs"));
+  const logs = join(store.folder, "logs");
+  const env = yield* allIn(join(folder, ".env"));
+  const keyOf = (name: string) => (env[name] ? Redacted.make(env[name]) : undefined);
   const dataOf = (id: string) => join(store.folder, "data", id);
   // Two kits can be on one computer.
   const mark = createHash("sha256").update(folder).digest("hex").slice(0, 8);
   const parser = `agent-kit-${mark}-parser`;
 
-  async function getThem(ids: readonly SdkId[]) {
-    const tools = await getTools(join(store.folder, "tools"), ids.includes("office"));
-    await getSdks(sdks, ids, {
-      tools: tools.bin,
-      from: options.from,
-      onReady: (id) => console.log(`  ${id}`),
+  const all = yield* Scope.Scope;
+  const scopes = {
+    parser: yield* Scope.fork(all),
+    access: yield* Scope.fork(all),
+    kit: yield* Scope.fork(all),
+    products: yield* Scope.fork(all, "parallel"),
+  };
+  const running = new Map<ProductId, { readonly url: string; readonly scope: Scope.Closeable }>();
+  const now: { docParser?: Scope.Closeable | undefined; hasGateway: boolean } = {
+    hasGateway: false,
+  };
+
+  const getThem = Effect.fnUntraced(function* (ids: readonly SdkId[]) {
+    const tools = yield* getTools(join(store.folder, "tools"), ids.includes("office"));
+    yield* getSdks(sdks, ids, {
+      ...{ tools: tools.bin, from: options.from, onReady: (id) => Console.log(`  ${id}`) },
     });
     if (env.GEMINI_API_KEY && ids.includes("harness")) {
       // Gemini runs in a program of its own, which the SDK downloads on demand.
       const script = sdkFolder(sdks, "harness", "packages/harnesses/src/install-antigravity.ts");
-      if (spawnSync(process.execPath, [script], { stdio: "ignore" }).status !== 0)
-        console.error("! The program for Gemini could not be downloaded.");
+      if (!(yield* run(process.execPath, [script])).isDone)
+        yield* Console.error("! The program for Gemini could not be downloaded.");
     }
     return tools.bun;
-  }
+  });
 
-  const core = { access: newRunner(), kit: newRunner() };
-  const running = new Map<ProductId, { url: string; runner: Runner }>();
-  let docParser: string | undefined;
-  const stopDocParser = () => {
-    if (docParser) docker({}, "compose", "--project-name", parser, "stop");
-    docParser = undefined;
-  };
-  let stopping = false;
-  /** Agent Access last, because the others tell it what agents did. */
-  async function stop() {
-    if (stopping) return;
-    stopping = true;
-    await Promise.all([...running.values()].map(({ runner }) => runner.stop()));
-    await core.kit.stop();
-    await core.access.stop();
-    stopDocParser();
-    process.exit(0);
-  }
-  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const)
-    process.on(signal, () => void stop());
+  yield* Console.log("Getting the products. The first time takes a minute or two.");
+  yield* getThem(["access", "kit"]);
+  const backup = yield* backUp(["data"]);
+  if (backup)
+    yield* Console.log(`This is a new version. A copy of your data from before is in ${backup}`);
 
-  console.log("Getting the products. The first time takes a minute or two.");
-  await getThem(["access", "kit"]);
-  const backup = backUp(store, ["data"]);
-  if (backup) console.log(`This is a new version. A copy of your data from before is in ${backup}`);
-
-  console.log("Starting.");
-  const ownerKey = store.secret("owner-key");
-  await core.access.start(
-    accessService(
-      { sdks, url: first.access, data: dataOf("access") },
-      { ownerKey, masterKey: store.secret("access-master-key") },
-    ),
+  yield* Console.log("Starting.");
+  const ownerKey = yield* store.secret("owner-key");
+  const masterKey = yield* store.secret("access-master-key");
+  const at = { sdks, url: first.access, data: dataOf("access") };
+  yield* startProgram(logs, accessProgram(at, { ownerKey, masterKey })).pipe(
+    Scope.provide(scopes.access),
   );
-  const operator = connectOperator({ url: first.access, ownerKey });
-  await begin(operator, options.who);
-  const gateway = `http://localhost:${await keptPort(store, "kit", 4600, portsOf(first))}`;
+  const withOperator = Effect.provideService(Operator, yield* operatorAt(first.access, ownerKey));
+  yield* withOperator(begin(options.who));
+  const gateway = `http://localhost:${yield* keptPort("kit", 4600, portsOf(first))}`;
 
-  async function startProduct(id: ProductId, url: string, kit: Kit, bun: string) {
-    const people = readSettings(settingsFile(folder, kit, id));
-    if (!people) throw new Error("Its settings are not complete.");
+  const start = Effect.fnUntraced(function* (id: ProductId, url: string, kit: Kit, bun: string) {
+    const people = yield* settingsIn(settingsFile(folder, kit, id));
+    if (!people)
+      return yield* new Stop({ reason: "file", message: "Its settings are not complete." });
     const { behind } = products[id];
     const data = dataOf(id);
-    mkdirSync(data, { recursive: true, mode: 0o700 });
-    const runner = newRunner();
-    running.set(id, { url, runner });
-    try {
-      await products[id].start({
-        ...{ runner, sdks, url, data, people, bun, secret: store.secret },
-        port: behind
-          ? await keptPort(store, `${id}Server`, behind, portsOf(kit))
-          : Number(new URL(url).port),
-        models: {
-          anthropic: env.ANTHROPIC_API_KEY,
-          openai: env.OPENAI_API_KEY,
-          gemini: env.GEMINI_API_KEY,
-        },
-        kit: kitResource(gateway),
-        async postgres() {
-          const port = await keptPort(store, `${id}Database`, 55432, portsOf(kit));
-          const password = store.secret(`${id}-password`);
-          await runner.postgres({
-            ...{ name: `agent-kit-${mark}-${id}`, port, password },
-            copyTo: backup && join(backup, `${id}.sql`),
-          });
-          return { address: `postgres://office_owner@localhost:${port}/office`, password };
-        },
+    yield* newFolder(data);
+    const port = behind
+      ? yield* keptPort(`${id}Server`, behind, portsOf(kit))
+      : Number(new URL(url).port);
+    const place = {
+      ...{ sdks, url, port, data, people, bun, kit: kitResource(gateway) },
+      models: {
+        anthropic: keyOf("ANTHROPIC_API_KEY"),
+        openai: keyOf("OPENAI_API_KEY"),
+        gemini: keyOf("GEMINI_API_KEY"),
+      },
+    };
+    const database = Effect.gen(function* () {
+      const at = yield* keptPort(`${id}Database`, 55432, portsOf(kit));
+      const password = yield* store.secret(`${id}-password`);
+      yield* startPostgres({
+        ...{ name: `agent-kit-${mark}-${id}`, port: at, password },
+        copyTo: backup && join(backup, `${id}.sql`),
       });
-    } catch (error) {
-      running.delete(id);
-      await runner.stop();
-      throw error;
-    }
-  }
+      return { address: `postgres://office_owner@localhost:${at}/office`, password };
+    });
+    yield* startProduct(id, logs, place, database);
+  });
+  /** In a scope of its own, so that one product can stop while the others run. */
+  const startOne = Effect.fnUntraced(function* (id: ProductId, url: string, kit: Kit, bun: string) {
+    const scope = yield* Scope.fork(scopes.products);
+    yield* start(id, url, kit, bun).pipe(
+      Scope.provide(scope),
+      Effect.onExit((exit) => (Exit.isFailure(exit) ? Scope.close(scope, exit) : Effect.void)),
+    );
+    running.set(id, { url, scope });
+  });
 
-  function startParser(address: string) {
-    docParser = address;
-    console.log(
+  const startParser = Effect.fnUntraced(function* (address: string) {
+    const scope = yield* Scope.fork(scopes.parser);
+    now.docParser = scope;
+    yield* Console.log(
       `Doc Parser is starting at ${address}. The first time downloads several gigabytes.\n  Its key is in ${join(store.folder, "secrets/doc-parser-key")}`,
     );
-    const port = Number(new URL(address).port);
-    void startDocParser(sdks, { project: parser, port, key: store.secret("doc-parser-key") }).then(
-      (problem) => console.log(problem ? `! Doc Parser: ${problem}` : "Doc Parser is started."),
+    const key = yield* store.secret("doc-parser-key");
+    yield* Scope.addFinalizer(scope, stopDocParser(parser));
+    // It can take minutes, so nothing waits for it.
+    yield* startDocParser(sdks, { project: parser, port: Number(new URL(address).port), key }).pipe(
+      Effect.flatMap((problem) =>
+        Console.log(problem ? `! Doc Parser: ${problem}` : "Doc Parser is started."),
+      ),
+      Effect.forkIn(scope),
     );
-  }
+  });
 
-  let gatewayRuns = false;
   /** Brings everything to what is chosen. Agent Access, Kit and what stays the same go on running. */
-  async function apply(kit: Kit): Promise<{ says: string[]; failed: string[] }> {
+  const apply = Effect.fn("apply")(function* (
+    kit: Kit,
+  ): Effect.fn.Return<Changed, Stop | Left, Store> {
     if (kit.access !== first.access)
-      throw new Stop(
-        "Agent Access has another address now. Stop it with --stop, and start it again.",
-      );
-    check(kit);
+      return yield* new Stop({
+        ...{ reason: "running", message: "Agent Access has another address now." },
+        next: "Stop it with --stop, and start it again.",
+      });
+    yield* check(kit);
     const wanted = chosen(kit);
     const fresh = wanted.filter(({ id, url }) => running.get(id)?.url !== url);
-    const bun = await getThem([
+    const bun = yield* getThem([
       ...fresh.map(({ id }) => id),
-      ...(kit.docParser && !docParser ? (["doc-parser"] as const) : []),
+      ...(kit.docParser && !now.docParser ? (["doc-parser"] as const) : []),
     ]);
-    await connect(folder, kit, operator, { replacesSecrets: true, gateway });
-    if (!gatewayRuns) {
-      const people = readSettings(settingsFile(folder, kit, "kit"));
-      if (!people) throw new Error("The settings of Agent Kit are not complete.");
-      const settings = gatewaySettings(gateway, people, store.secret("references"));
-      await core.kit.start(gatewayService(sdks, settings));
-      gatewayRuns = true;
+    yield* withOperator(connect(folder, kit, { replacesSecrets: true, gateway }));
+    if (!now.hasGateway) {
+      const people = yield* settingsIn(settingsFile(folder, kit, "kit"));
+      if (!people)
+        return yield* new Stop({
+          ...{ reason: "file", message: "The settings of Agent Kit are not complete." },
+        });
+      const settings = gatewaySettings(gateway, people, yield* store.secret("references"));
+      yield* startProgram(logs, gatewayProgram(sdks, settings)).pipe(Scope.provide(scopes.kit));
+      now.hasGateway = true;
     }
     if (options.onlySetup) return { says: [], failed: [] };
-    for (const [id, { url, runner }] of running)
+    for (const [id, { url, scope }] of running)
       if (kit.products[id] !== url) {
         running.delete(id);
-        await runner.stop();
+        yield* Scope.close(scope, Exit.void);
       }
-    const results = await Promise.allSettled(
-      fresh.map(({ id, url }) => startProduct(id, url, kit, bun)),
+    const results = yield* Effect.forEach(
+      fresh,
+      ({ id, url }) => Effect.exit(startOne(id, url, kit, bun)),
+      { concurrency: "unbounded" },
     );
     // One that does not start should not keep the others from being used.
     const problems = results.flatMap((one, index) => {
       const id = fresh[index]?.id;
-      return one.status === "rejected" && id
-        ? [{ name: labelOf(id), why: (one.reason as Error).message }]
-        : [];
+      return Exit.isFailure(one) && id ? [{ name: labelOf(id), why: whyOf(one.cause) }] : [];
     });
     const says = problems.map(({ name, why }) => `! ${name}: ${why}`);
-    if (wanted.length && !running.size) throw new Stop(says.join("\n"));
-    if (!kit.docParser) stopDocParser();
-    else if (!docParser) startParser(kit.docParser);
+    if (wanted.length && !running.size)
+      return yield* new Stop({ reason: "not started", message: says.join("\n") });
+    if (!kit.docParser && now.docParser) {
+      yield* Scope.close(now.docParser, Exit.void);
+      now.docParser = undefined;
+    } else if (kit.docParser && !now.docParser) yield* startParser(kit.docParser);
     if (kit.app)
       says.push(`\nThe settings of ${kit.app.name} are in ${settingsFile(folder, kit, "app")}`);
     says.push(
@@ -233,21 +229,62 @@ export async function runHere(
       `  ${"For agents".padEnd(12)} ${kitResource(gateway)}\n`,
     );
     return { says, failed: problems.map(({ name }) => name) };
-  }
+  });
 
-  const { says, failed } = await apply(first);
-  for (const line of says) console.log(line);
-  if (options.onlySetup) return stop();
+  const { says, failed } = yield* apply(first);
+  for (const line of says) yield* Console.log(line);
+  if (options.onlySetup) return;
 
   // An agent that reads this passes on where the key is, and not the key.
-  const key = isAsking ? ownerKey : `the key in ${join(store.folder, "secrets/owner-key")}`;
-  console.log(`Sign in once for all. Choose "I run this server" and enter:\n  ${key}\n`);
+  const key = isAsking
+    ? Redacted.value(ownerKey)
+    : `the key in ${join(store.folder, "secrets/owner-key")}`;
+  yield* Console.log(`Sign in once for all. Choose "I run this server" and enter:\n  ${key}\n`);
   if (first.products.harness)
-    console.log(
+    yield* Console.log(
       'To let the chat work in the other products, open "Keys and connections" there and authorize Agent Kit once.\n',
     );
-  console.log(ending(failed));
-  if (isAsking) console.log("Stop with Ctrl+C. Start again with the same command, in this folder.");
+  yield* Console.log(ending(failed));
+  if (isAsking)
+    yield* Console.log("Stop with Ctrl+C. Start again with the same command, in this folder.");
 
-  started.resolve();
-}
+  // One change after the other, each with what is in the file by then.
+  const change = Effect.gen(function* () {
+    yield* Queue.take(asked);
+    const done = yield* Effect.exit(
+      Effect.gen(function* () {
+        const kit = yield* chosenIn(folder);
+        if (kit) return yield* apply(kit);
+        return yield* new Stop({
+          ...{ reason: "file", message: "The file with what you chose is gone." },
+        });
+      }),
+    );
+    yield* answerChange(
+      Exit.isSuccess(done)
+        ? {
+            says: [...done.value.says, ending(done.value.failed)].join("\n"),
+            failed: done.value.failed,
+          }
+        : { problem: whyOf(done.cause) },
+    );
+  });
+  yield* Effect.raceFirst(Effect.forever(change), allEnded);
+});
+const whyOf = (cause: Cause.Cause<Stop | Left>) => {
+  const error = Cause.squash(cause);
+  return error instanceof Stop ? textOf(error) : error instanceof Error ? error.message : "";
+};
+
+/** Somebody ends it. Asking a second time changes nothing: it is ending already. */
+const signalled = Effect.callback<void>((resume) => {
+  const stop = () => resume(Effect.void);
+  const signals = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+  for (const signal of signals) process.on(signal, stop);
+  return Effect.sync(() => {
+    for (const signal of signals) process.off(signal, stop);
+  });
+});
+/** Runs until somebody ends it, or nothing of it runs any more. Then all of it has stopped. */
+export const runHere = (folder: string, kit: Kit, options: Options) =>
+  Effect.raceFirst(Effect.scoped(work(folder, kit, options)), signalled);
