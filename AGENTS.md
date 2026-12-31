@@ -81,7 +81,7 @@ the checkouts beside this one. `SDKS_FROM=.. pnpm test:installed` does too.
 | --- | --- |
 | A product: what it is for, how it is built and started | `kit/src/products.ts` |
 | How Agent Access and Kit are started | `kit/src/core.ts` |
-| Which releases are installed | `pnpm pins`, which writes `kit/pins.json` |
+| Which releases are installed | `pnpm pins`, which writes `kit/pins.json`. With a new version in `package.json` and `kit/package.json` |
 | How an SDK is fetched and built | `kit/src/sdks.ts` |
 | Who may use what: projects and permits | `kit/src/setup.ts` |
 | An option of the setup program | `kit/src/options.ts`, then `kit/src/command.ts` |
@@ -118,6 +118,8 @@ These need judgment:
 - When a test or a rule looks wrong, or after three tries that failed, stop and say so in the pull request. Do not change
   the check.
 - People have data in `.agent-kit/` and `data/`. A new version opens what an older one wrote, and deletes nothing.
+- New pins need a new version in `package.json` and `kit/package.json`, in the same change. The data is copied only when that
+  version is another one, and a newer product can change its database so that the older one does not open it again.
 - The order in `products` decides the ports of the demo. Add a product at the end.
 - The page has no Effect in it, because it would make the download larger. Its state is one model, which only `update` changes.
 - `pnpm kit --help` answers without Effect, so it is quick. `kit/src/main.ts` says what is loaded when.

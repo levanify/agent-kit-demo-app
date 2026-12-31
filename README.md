@@ -49,6 +49,8 @@ The tour and the chat reach the products through Agent Kit, on port 5222. Agent 
 
 To try SDKs that are not released, add `--from <folder>` to `pnpm run setup` or `pnpm run kit`, each time. The folder has checkouts such as `agent-tables-sdk`. What is committed there is copied and built. The checkouts are only read.
 
+**Your data is not copied first with `--from`.** A newer product can change its database so that the release before does not open it any more. Stop, and copy `.agent-kit/` or `data/` yourself, or use another folder.
+
 Office has a part in Rust for large workbooks. Setup takes it from the release of Office and compares its checksum, so you need no Rust.
 
 ## Upgrade from 0.2
