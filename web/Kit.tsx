@@ -1,9 +1,8 @@
-import type { ApiKey, SavedConnection, SavedKey } from "@levanify/harness-client";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
-import type { Health, Me, ProductId, Step } from "./api.ts";
-import { client } from "./client.ts";
 import { Sign } from "./icons.tsx";
 import { names } from "./names.ts";
+import type { Tell } from "./program.ts";
+import { isUp, type Model } from "./state.ts";
+import type { Me, Step } from "./types.ts";
 
 const docs = "https://levanify.github.io/agent-kit-docs";
 const adds: Record<Step, string> = {
@@ -28,45 +27,10 @@ const labs = [
 ] as const;
 
 /** Everything that the platform is made of. Each part can be taken out, and used alone. */
-export function Kit(props: {
-  me: Me;
-  health: Health[];
-  keys: SavedKey[];
-  unplugged: string[];
-  onPlug(name: string, on: boolean): void;
-  onChanged(): Promise<void>;
-  onOpen(product: ProductId): void;
-}) {
-  const { me, health, keys, unplugged, onPlug, onChanged, onOpen } = props;
-  const [connections, setConnections] = useState<SavedConnection[]>([]);
-  const [problem, setProblem] = useState<string>();
-  const load = useCallback(async () => setConnections(await client.connections()), []);
-  const change = useCallback(
-    async (work: () => Promise<unknown>) => {
-      setProblem(undefined);
-      try {
-        await work();
-        await Promise.all([load(), onChanged()]);
-        return true;
-      } catch (error) {
-        setProblem((error as Error).message);
-        return false;
-      }
-    },
-    [load, onChanged],
-  );
-  useEffect(() => void load().catch((error: Error) => setProblem(error.message)), [load]);
-
-  const isUp = (id: string) => health.find((one) => one.id === id)?.up ?? true;
-  const saveKey = (event: FormEvent<HTMLFormElement>, type: ApiKey["type"]) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const apiKey = String(new FormData(form).get("key"));
-    void change(() => client.putKey({ type, apiKey } as ApiKey)).then(
-      (saved) => saved && form.reset(),
-    );
-  };
-
+export function Kit({ model, me, tell }: { model: Model; me: Me; tell: Tell }) {
+  const { keys, unplugged } = model;
+  const { connections, problem, typed } = model.kit;
+  const isIn = !unplugged.includes("agent-kit");
   return (
     <div className="pane kit">
       <header>
@@ -95,15 +59,15 @@ export function Kit(props: {
       {me.kit.allowed && (
         <button
           type="button"
-          aria-pressed={!unplugged.includes("agent-kit")}
-          onClick={() => onPlug("agent-kit", unplugged.includes("agent-kit"))}
+          aria-pressed={isIn}
+          onClick={() => tell({ type: "plug", name: "agent-kit", isOn: !isIn })}
         >
-          {unplugged.includes("agent-kit") ? "Enable in new chats" : "Disable in new chats"}
+          {isIn ? "Disable in new chats" : "Enable in new chats"}
         </button>
       )}
       <ul className="plugs">
         {me.products.map(({ id, allowed }) => {
-          const isOn = allowed !== null && !unplugged.includes("agent-kit");
+          const isOn = allowed !== null && isIn;
           return (
             <li key={id} data-sdk={id} data-on={isOn}>
               <Sign of={id} />
@@ -113,11 +77,15 @@ export function Kit(props: {
               </div>
               <small>{isOn ? "Connected" : "Unavailable in chat"}</small>
               <p className="links">
-                <button type="button" className="plain" onClick={() => onOpen(id)}>
+                <button
+                  type="button"
+                  className="plain"
+                  onClick={() => tell({ type: "visit", product: id })}
+                >
                   Open
                 </button>
                 <Links id={id} />
-                {!isUp(id) && <em>Not running</em>}
+                {!isUp(model, id) && <em>Not running</em>}
               </p>
             </li>
           );
@@ -133,7 +101,7 @@ export function Kit(props: {
               <h3>{names[id]}</h3>
               <p>{adds[id]}</p>
             </div>
-            <small>{isUp(id) ? "Running" : "Starting"}</small>
+            <small>{isUp(model, id) ? "Running" : "Starting"}</small>
             <p className="links">
               <Links id={id} />
             </p>
@@ -161,7 +129,7 @@ export function Kit(props: {
                   <button
                     type="button"
                     className="plain"
-                    onClick={() => change(() => client.removeKey(type))}
+                    onClick={() => tell({ type: "remove key", of: type })}
                   >
                     Remove
                   </button>
@@ -169,9 +137,18 @@ export function Kit(props: {
               ) : (
                 <>
                   {isShared && <p>Ready, with the key of this server</p>}
-                  <form onSubmit={(event) => saveKey(event, type)}>
+                  <form
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      tell({ type: "save key", of: type });
+                    }}
+                  >
                     <input
                       name="key"
+                      value={typed[type] ?? ""}
+                      onChange={({ target }) =>
+                        tell({ type: "typed", of: type, key: target.value })
+                      }
                       type="password"
                       autoComplete="off"
                       required

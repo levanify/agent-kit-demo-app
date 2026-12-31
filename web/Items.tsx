@@ -1,10 +1,9 @@
 /** What a conversation has: messages, what tools did, and what an agent asks. */
 import type { Answer, Request as Asking, ViewItem } from "@levanify/harness-client";
-import { useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import type { Me } from "./api.ts";
 import { Icon, Sign } from "./icons.tsx";
+import type { Me } from "./types.ts";
 
 type Found = Me["products"][number] | undefined;
 /** The last thing with an address of its own that a tool gave back. */
@@ -78,13 +77,16 @@ export function Item({ item, product }: { item: ViewItem; product: Found }) {
 export function Ask({
   request,
   product,
+  chosen,
+  onChoose,
   onAnswer,
 }: {
   request: Asking;
   product: Found;
+  chosen: Record<string, string[]>;
+  onChoose(question: string, label: string): void;
   onAnswer(answer: Answer): void;
 }) {
-  const [chosen, setChosen] = useState<Record<string, string[]>>({});
   if (request.type === "question")
     return (
       <div className="ask">
@@ -93,11 +95,7 @@ export function Ask({
             <legend>{text}</legend>
             {options.map(({ label }) => (
               <label key={label}>
-                <input
-                  type="radio"
-                  name={id}
-                  onChange={() => setChosen((all) => ({ ...all, [id]: [label] }))}
-                />
+                <input type="radio" name={id} onChange={() => onChoose(id, label)} />
                 {label}
               </label>
             ))}

@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from "react";
-import type { Goal } from "./App.tsx";
-import { api, type Result, type Step } from "./api.ts";
+import { useEffect, useRef } from "react";
+import { isNarrow } from "./commands.ts";
 import { Sign } from "./icons.tsx";
 import { names, steps } from "./names.ts";
 import { Picture } from "./Picture.tsx";
+import type { Tell } from "./program.ts";
+import { isPausing, isUp, type Model } from "./state.ts";
+import type { Step } from "./types.ts";
 
 /** What each does with the report, in the words of somebody who has not seen the kit. */
 const does: Record<Step, string> = {
@@ -30,24 +32,17 @@ const button: Partial<Record<Step, string>> = {
   memory: "Open Memory",
 };
 
-export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKeys(): void }) {
-  const { parserUp, onOpen, onKeys } = props;
-  const [results, setResults] = useState<Partial<Record<Step, Result>>>({});
-  const [running, setRunning] = useState<Step>();
-  const [chosen, setChosen] = useState<Step>("doc-parser");
-  const [problem, setProblem] = useState<string>();
-  const follow = useRef(true);
+export function Story({ model, tell }: { model: Model; tell: Tell }) {
+  const { chosen, isBusy, problem, results, running } = model.tour;
   const list = useRef<HTMLOListElement>(null);
 
+  // Most take a tenth of a second, and nobody would see what they made.
+  const isWaiting = isPausing(model);
   useEffect(() => {
-    api<Result[]>("/story").then(
-      (all) => {
-        setResults(Object.fromEntries(all.map((one) => [one.step, one])));
-        if (all.some(({ step }) => step === "office")) setChosen("office");
-      },
-      (error: Error) => setProblem(error.message),
-    );
-  }, []);
+    if (!isWaiting) return;
+    const timer = setTimeout(() => tell({ type: "next" }), 1_300);
+    return () => clearTimeout(timer);
+  }, [isWaiting, tell]);
 
   // The tour stays mounted while hidden. Keep the selected product visible
   // when the horizontal step list appears or the workspace changes width.
@@ -67,42 +62,6 @@ export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKe
     return () => observer.disconnect();
   }, [chosen]);
 
-  async function run(wanted: readonly Step[]) {
-    setProblem(undefined);
-    try {
-      for (const step of wanted) {
-        setRunning(step);
-        if (follow.current) setChosen(step);
-        const result = await api<Result>(`/story/${step}`, "POST");
-        setResults((all) => ({ ...all, [step]: result }));
-        setRunning(undefined);
-        if (result.status === "failed") break;
-        // Most take a tenth of a second, and nobody would see what they made.
-        if (step !== wanted.at(-1)) await new Promise((ready) => setTimeout(ready, 1_300));
-      }
-    } catch (error) {
-      setProblem((error as Error).message);
-    } finally {
-      setRunning(undefined);
-    }
-  }
-  const [isBusy, setBusy] = useState(false);
-  async function start(wanted: readonly Step[]) {
-    setBusy(true);
-    follow.current = true;
-    try {
-      if (wanted.length > 1) {
-        await api("/story/restart", "POST");
-        setResults({});
-      }
-      await run(wanted);
-    } catch (error) {
-      setProblem((error as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   const done = steps.filter((step) => results[step]).length;
   const result = running === chosen ? undefined : results[chosen];
   const { show, open } = result ?? {};
@@ -121,11 +80,18 @@ export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKe
             </a>
           </p>
         </div>
-        <button type="button" className="main" disabled={isBusy} onClick={() => start(steps)}>
+        <button
+          type="button"
+          className="main"
+          disabled={isBusy}
+          onClick={() => tell({ type: "take", steps })}
+        >
           {isBusy ? "Running…" : done > 0 ? "Run it again" : "Run the analysis"}
         </button>
       </header>
-      {!parserUp && <p>Doc Parser is not ready yet. The first start takes a few minutes.</p>}
+      {!isUp(model, "doc-parser") && (
+        <p>Doc Parser is not ready yet. The first start takes a few minutes.</p>
+      )}
       {problem && (
         <p className="problem" role="alert">
           {problem}
@@ -140,10 +106,7 @@ export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKe
                 <button
                   type="button"
                   aria-pressed={chosen === step}
-                  onClick={() => {
-                    follow.current = false;
-                    setChosen(step);
-                  }}
+                  onClick={() => tell({ type: "choose", step })}
                 >
                   <Sign of={step} />
                   <span>{names[step]}</span>
@@ -211,12 +174,20 @@ export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKe
             </ul>
             <div className="actions">
               {result && result.status !== "done" && (
-                <button type="button" disabled={isBusy} onClick={() => start([chosen])}>
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => tell({ type: "take", steps: [chosen] })}
+                >
                   Try this step again
                 </button>
               )}
               {result?.status === "skipped" && chosen === "harness" && (
-                <button type="button" className="main" onClick={onKeys}>
+                <button
+                  type="button"
+                  className="main"
+                  onClick={() => tell({ type: "go", page: "kit", isNarrow: isNarrow() })}
+                >
                   Add a key
                 </button>
               )}
@@ -226,7 +197,11 @@ export function Story(props: { parserUp: boolean; onOpen(goal: Goal): void; onKe
                 </a>
               )}
               {open && (
-                <button type="button" className="main" onClick={() => onOpen(open)}>
+                <button
+                  type="button"
+                  className="main"
+                  onClick={() => tell({ type: "visit", ...open })}
+                >
                   {button[chosen]}
                 </button>
               )}

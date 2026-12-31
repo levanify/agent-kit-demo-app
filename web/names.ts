@@ -1,4 +1,4 @@
-import type { Step } from "./api.ts";
+import type { Step } from "./types.ts";
 
 export const names: Record<Step, string> = {
   access: "Access",

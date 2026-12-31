@@ -1,18 +1,12 @@
-import { useState } from "react";
-import type { Me, ProductId } from "./api.ts";
 import { Icon, Sign } from "./icons.tsx";
+import type { Tell } from "./program.ts";
+import type { Model } from "./state.ts";
+import type { Me } from "./types.ts";
 
 /** The products beside the chat, one tab for each that was opened. */
-export function Workspace(props: {
-  products: Me["products"];
-  frames: Partial<Record<ProductId, { path: string; visit: number }>>;
-  shown: ProductId | undefined;
-  onShow(product: ProductId): void;
-  onClose(): void;
-}) {
-  const { products, frames, shown, onShow, onClose } = props;
-  const [ready, setReady] = useState<Record<string, boolean>>({});
-  const [isWide, setWide] = useState(false);
+export function Workspace({ model, me, tell }: { model: Model; me: Me; tell: Tell }) {
+  const { frames, isWide, loaded, shown } = model;
+  const { products } = me;
   const opened = products.filter(({ id }) => frames[id]);
   const current = products.find(({ id }) => id === shown);
   return (
@@ -25,7 +19,7 @@ export function Workspace(props: {
               type="button"
               role="tab"
               aria-selected={id === shown}
-              onClick={() => onShow(id)}
+              onClick={() => tell({ type: "visit", product: id })}
             >
               <Sign of={id} />
               {name}
@@ -48,11 +42,16 @@ export function Workspace(props: {
           className="bare"
           aria-label={isWide ? "Beside the chat" : "Full width"}
           aria-pressed={isWide}
-          onClick={() => setWide(!isWide)}
+          onClick={() => tell({ type: "wide", isWide: !isWide })}
         >
           <Icon of="wide" />
         </button>
-        <button type="button" className="bare" aria-label="Close" onClick={onClose}>
+        <button
+          type="button"
+          className="bare"
+          aria-label="Close"
+          onClick={() => tell({ type: "close" })}
+        >
           <Icon of="close" />
         </button>
       </header>
@@ -63,7 +62,7 @@ export function Workspace(props: {
           const key = `${id}-${frame.visit}`;
           return (
             <div key={key} hidden={id !== shown}>
-              {!ready[key] && (
+              {!loaded.includes(key) && (
                 <p className="opening">
                   <Sign of={id} />
                   Opening {name}…
@@ -73,7 +72,7 @@ export function Workspace(props: {
                 title={name}
                 // Through the product's sign-in: already signed in to Agent Access, nobody sees it.
                 src={`${url}/access/signin?return=${encodeURIComponent(frame.path)}`}
-                onLoad={() => setReady((all) => ({ ...all, [key]: true }))}
+                onLoad={() => tell({ type: "loaded", frame: key })}
                 allow="clipboard-read; clipboard-write; fullscreen"
               />
             </div>

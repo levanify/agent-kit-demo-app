@@ -104,6 +104,14 @@
             }
           },
           {
+            "include": ["web/api.ts", "web/client.ts", "web/commands.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "globalFetchInEffect": "off"
+              }
+            }
+          },
+          {
             "include": ["server/runtime.ts"],
             "options": {
               "diagnosticSeverity": {
@@ -133,7 +141,9 @@
               "kit/src/core.ts",
               "kit/src/chosen.ts",
               "server/places.ts",
-              "server/story/report.ts"
+              "server/story/report.ts",
+              "web/state.ts",
+              "web/update.ts"
             ],
             "options": {
               "diagnosticSeverity": {
@@ -151,7 +161,10 @@
               "kit/src/stop.ts",
               "server/api.ts",
               "server/story/types.ts",
-              "server/story/site.ts"
+              "server/story/site.ts",
+              "web/types.ts",
+              "web/names.ts",
+              "web/instructions.ts"
             ],
             "options": {
               "diagnosticSeverity": {
@@ -193,8 +206,7 @@
               "**/*.testing.*",
               "**/*.config.*",
               "**/generated/**/*",
-              "**/vendor/**/*",
-              "web/**/*"
+              "**/vendor/**/*"
             ],
             "options": {
               "diagnosticSeverity": {

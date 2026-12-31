@@ -1,4 +1,4 @@
-import type { Show, Task } from "./api.ts";
+import type { Show, Task } from "./types.ts";
 
 const day = (due: string) =>
   new Date(`${due}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
