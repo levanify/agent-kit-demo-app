@@ -23,16 +23,15 @@ import { running } from "../kit/src/running.ts";
 import { Stop } from "../kit/src/stop.ts";
 import { storeAt } from "../kit/src/store.ts";
 import manifest from "../package.json" with { type: "json" };
+import { outside } from "./outside.ts";
 import { promised } from "./promised.ts";
 
-/** Not what pnpm says about where the tests were started. */
-const { INIT_CWD: _, ...env } = process.env;
 const root = join(import.meta.dirname, "..");
 const folder = mkdtempSync(join(tmpdir(), "kit-"));
 after(() => rmSync(folder, { recursive: true }));
 const run = (...args: string[]) =>
   spawnSync(process.execPath, [join(root, "kit/src/main.ts"), ...args], {
-    ...{ encoding: "utf8", cwd: folder, env },
+    ...{ encoding: "utf8", cwd: folder, env: outside },
   });
 
 test("a download that breaks off is tried again, and what goes on failing is said", async () => {
@@ -67,7 +66,7 @@ test("what runs is found again by a shell in another language", async (t) => {
     console.log("written");
     setInterval(() => {}, 1000);`;
   const started = spawn(process.execPath, ["--input-type=module", "--eval", remember], {
-    ...{ cwd: root, env: { ...env, LC_ALL: "de_DE.UTF-8" } },
+    ...{ cwd: root, env: { ...outside, LC_ALL: "de_DE.UTF-8" } },
     stdio: ["ignore", "pipe", "inherit"],
   });
   t.after(() => started.kill());

@@ -16,6 +16,7 @@ import { dirname, join } from "node:path";
 import type { TestContext } from "node:test";
 import pins from "../kit/pins.json" with { type: "json" };
 import manifest from "../package.json" with { type: "json" };
+import { outside } from "./outside.ts";
 
 const root = join(import.meta.dirname, "..");
 const main = join(root, "kit/src/main.ts");
@@ -89,7 +90,6 @@ export function pretendSetup(t: TestContext) {
   putProgram(`${tools}/bun/bin/bun.exe`, BUN);
   putProgram("bin/docker", DOCKER);
 
-  const { INIT_CWD: _, ...outside } = process.env;
   const env = {
     ...{ ...outside, HOME: home, PATH: `${join(home, "bin")}:${process.env.PATH}` },
     ...{ USER: "mia", HTTPS_PROXY: "", NO_PROXY: "", NODE_EXTRA_CA_CERTS: "" },

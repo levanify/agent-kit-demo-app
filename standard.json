@@ -71,14 +71,69 @@
       "holds": "one file for each thing the setup program does: files, ports, programs, SDKs, Agent Access, questions"
     },
     {
-      "path": "server/",
-      "kind": "services",
-      "holds": "the demo: what it starts, its made-up people and its tour"
+      "path": "server/api.ts",
+      "kind": "data",
+      "holds": "what the page and the server say to each other"
+    },
+    {
+      "path": "server/story/types.ts",
+      "kind": "data",
+      "holds": "the steps of the tour, what they make, and how a tour is kept"
+    },
+    {
+      "path": "server/story/site.ts",
+      "kind": "data",
+      "holds": "the page for the committee that the tour drafts"
+    },
+    {
+      "path": "server/places.ts",
+      "kind": "rules",
+      "holds": "the ports and addresses of everything in the demo"
+    },
+    {
+      "path": "server/story/report.ts",
+      "kind": "rules",
+      "holds": "how the figures are read out of the annual report, and worked with"
+    },
+    {
+      "path": "server/settings.ts",
+      "kind": "settings",
+      "holds": "what the demo is told from outside"
+    },
+    {
+      "path": "server/story/steps/",
+      "kind": "actions",
+      "holds": "one file for each step of the tour, or for a few small ones"
+    },
+    {
+      "path": "server/story/tour.ts",
+      "kind": "actions",
+      "holds": "a tour: which steps run, and what is kept of them"
+    },
+    {
+      "path": "server/actions.ts",
+      "kind": "actions",
+      "holds": "what the page asks, and who may"
+    },
+    {
+      "path": "server/app.ts",
+      "kind": "edge",
+      "holds": "the page, its API and the chat over HTTP"
+    },
+    {
+      "path": "server/runtime.ts",
+      "kind": "runtime",
+      "holds": "what the demo is made of"
     },
     {
       "path": "server/main.ts",
       "kind": "start",
       "holds": "the start of the demo"
+    },
+    {
+      "path": "server/",
+      "kind": "services",
+      "holds": "one file for each thing the demo does: what it starts, the first people, the proxies, Kit, Harness and the files of the page"
     },
     {
       "path": "web/",
@@ -91,5 +146,5 @@
       "holds": "commands for who works on this"
     }
   ],
-  "old": ["server/", "web/"]
+  "old": ["web/"]
 }

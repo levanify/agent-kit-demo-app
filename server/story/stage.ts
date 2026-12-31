@@ -1,30 +1,37 @@
 /** What a step of the tour works with. */
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { Identity } from "@agent-access/client";
-import type { z } from "zod";
-import type { Connection } from "../reach.ts";
-import { type ProductId, root } from "../settings.ts";
-import { type Made, NotYet, type Outcome } from "./types.ts";
+import type { Identity } from "@agent-access/client/effect";
+import type { DocParserFailure } from "@agent-doc-parser/client/effect";
+import { Context, Effect, Schema } from "effect";
+import { Stop } from "../../kit/src/stop.ts";
+import type { ProductId } from "../api.ts";
+import type { ChatFailed, Question } from "../harness.ts";
+import type { Connection, KitFailed } from "../kit.ts";
+import { root } from "../places.ts";
+import { type Made, type NoFigures, NotYet, type Outcome } from "./types.ts";
 
-export interface Stage {
-  who: Identity;
-  organization: string;
+/** All but `NotYet` go to the log, and the person hears that the step could not be verified. */
+export type StepFailed = NotYet | KitFailed | ChatFailed | DocParserFailure | NoFigures | Stop;
+
+export interface Standing {
+  readonly who: Identity;
+  /** Of the browser of this person. */
+  readonly cookie: Question["cookie"];
+  readonly organization: string;
   /** The brain of the company, if Brain runs. */
-  brain: string | undefined;
-  made: Made;
+  readonly brain: string | undefined;
   /** The same for everything that one run of the tour makes. */
-  run: string;
-  products: Connection;
-  write: ReturnType<typeof writer>;
-  /** Asks the chat, with the session of this person. */
-  chat(input: Request): Promise<Response>;
-  /** Of the models that this server pays for. */
-  sharedKeys: readonly string[];
-  signal: AbortSignal | undefined;
+  readonly run: string;
+  readonly made: Effect.Effect<Made>;
+  /** For the steps after this one. It is written down with the result, or before something is made. */
+  readonly learn: (more: Partial<Made>) => Effect.Effect<void>;
+  readonly products: Connection;
+  readonly write: ReturnType<typeof writer>;
 }
-export type Play = (stage: Stage) => Promise<Outcome>;
+export class Stage extends Context.Service<Stage, Standing>()("demo/Stage") {}
+export type Play<R = never> = Effect.Effect<Outcome, StepFailed, Stage | R>;
 
 /** These take a key for the operation, so that the same call again changes nothing. */
 const REPEATABLE = new Set([
@@ -35,42 +42,52 @@ const REPEATABLE = new Set([
   "office_create",
   "video_create_video",
 ]);
-/**
- * Makes each thing once in a run, also when the tour is interrupted. `Answer` should only have ids and
- * addresses, because it is kept.
- */
-export const writer =
-  (products: Connection, made: Made, save: () => void) =>
-  async <T>(
+/** Makes each thing once in a run, also when the tour is interrupted. `keep` writes down what is known now. */
+export const writer = (
+  products: Connection,
+  made: Effect.Effect<Made>,
+  keep: (more: Partial<Made>) => Effect.Effect<void, Stop>,
+) =>
+  /** `Said` should only have ids and addresses, because it is kept. */
+  Effect.fn("Stage.write")(function* <A>(
     id: ProductId,
     action: string,
-    input: Record<string, unknown>,
-    Answer: z.ZodType<T>,
-  ): Promise<T> => {
+    input: Readonly<Record<string, unknown>>,
+    Said: Schema.ConstraintDecoder<A>,
+  ) {
     const key = `${id}_${action}`;
-    if (!(await products.tools(id)).some(({ name }) => name === key))
-      throw new NotYet(`Review Agent Kit permissions for ${id}.`);
-    made.checkpoints ??= {};
+    if (!(yield* products.tools(id)).includes(key))
+      return yield* new NotYet({ message: `Review Agent Kit permissions for ${id}.` });
     const digest = createHash("sha256").update(JSON.stringify(input)).digest("hex");
-    const prior = made.checkpoints[key];
+    const { checkpoints = {} } = yield* made;
+    const prior = checkpoints[key];
     if (prior && prior.digest !== digest)
-      throw new NotYet("The inputs changed. Review the previous step before starting another run.");
-    if (prior?.done) return Answer.parse(prior.done);
-    if (prior && !REPEATABLE.has(key))
-      throw new NotYet(
-        `The last ${key} outcome is unknown. Inspect product history before starting a new run.`,
+      return yield* new NotYet({
+        message: "The inputs changed. Review the previous step before starting another run.",
+      });
+    if (prior?.done)
+      return yield* Schema.decodeUnknownEffect(Said)(prior.done).pipe(
+        Effect.mapError(
+          ({ message }) =>
+            new Stop({
+              reason: "file",
+              message: `What ${key} made is not in the file. ${message}`,
+            }),
+        ),
       );
-    made.checkpoints[key] = { digest };
-    save();
-    const done = await products.tool(id, action, input, Answer);
-    made.checkpoints[key] = { digest, done };
-    save();
+    if (prior && !REPEATABLE.has(key))
+      return yield* new NotYet({
+        message: `The last ${key} outcome is unknown. Inspect product history before starting a new run.`,
+      });
+    yield* keep({ checkpoints: { ...checkpoints, [key]: { digest } } });
+    const done = yield* products.tool(id, action, input, Said);
+    yield* keep({ checkpoints: { ...checkpoints, [key]: { digest, done } } });
     return done;
-  };
+  });
 
-export const sample = () => readFile(join(root, "samples/nordvik-report.pdf"));
-export const same = (a: number, b: number) => Math.abs(a - b) < 0.05;
-export const pathOf = (address: string) => {
-  const { pathname, search, hash } = new URL(address);
-  return pathname + search + hash;
-};
+/** A name for one run of the tour. */
+export const newRun = Effect.sync(() => randomUUID());
+export const sample = Effect.tryPromise({
+  try: () => readFile(join(root, "samples/nordvik-report.pdf")),
+  catch: () => new Stop({ reason: "file", message: "samples/nordvik-report.pdf cannot be read." }),
+});

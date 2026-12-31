@@ -104,7 +104,22 @@
             }
           },
           {
-            "include": ["kit/src/settings.ts"],
+            "include": ["server/runtime.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "strictEffectProvide": "off",
+                "extendsNativeError": "off"
+              },
+              "allowedUnstableApis": [
+                "@effect/platform-node/NodeRuntime",
+                "@effect/platform-node/NodeServices",
+                "@effect/platform-bun/BunRuntime",
+                "@effect/platform-bun/BunServices"
+              ]
+            }
+          },
+          {
+            "include": ["kit/src/settings.ts", "server/settings.ts"],
             "options": {
               "diagnosticSeverity": {
                 "processEnv": "off",
@@ -113,7 +128,13 @@
             }
           },
           {
-            "include": ["kit/src/products.ts", "kit/src/core.ts", "kit/src/chosen.ts"],
+            "include": [
+              "kit/src/products.ts",
+              "kit/src/core.ts",
+              "kit/src/chosen.ts",
+              "server/places.ts",
+              "server/story/report.ts"
+            ],
             "options": {
               "diagnosticSeverity": {
                 "globalDate": "off"
@@ -127,7 +148,10 @@
               "kit/src/program.ts",
               "kit/src/options.ts",
               "kit/src/pins.ts",
-              "kit/src/stop.ts"
+              "kit/src/stop.ts",
+              "server/api.ts",
+              "server/story/types.ts",
+              "server/story/site.ts"
             ],
             "options": {
               "diagnosticSeverity": {
@@ -170,7 +194,6 @@
               "**/*.config.*",
               "**/generated/**/*",
               "**/vendor/**/*",
-              "server/**/*",
               "web/**/*"
             ],
             "options": {

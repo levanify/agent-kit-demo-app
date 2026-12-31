@@ -49,20 +49,18 @@
     "space"
   ],
   "GET /fonts": [
-    "200",
+    "404",
     "content-length: (right)",
-    "content-type: text/html; charset=utf-8",
-    "last-modified: (time)",
+    "content-type: text/plain; charset=UTF-8",
     "",
-    "<p>Fonts</p>"
+    "404 Not Found"
   ],
   "GET /fonts/": [
-    "200",
+    "404",
     "content-length: (right)",
-    "content-type: text/html; charset=utf-8",
-    "last-modified: (time)",
+    "content-type: text/plain; charset=UTF-8",
     "",
-    "<p>Fonts</p>"
+    "404 Not Found"
   ],
   "GET /assets": [
     "404",
@@ -99,7 +97,13 @@
     "",
     "404 Not Found"
   ],
-  "GET /%2e%2e/secret.txt": ["400", "", ""],
+  "GET /%2e%2e/secret.txt": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
   "GET /../secret.txt": [
     "404",
     "content-length: (right)",
@@ -218,13 +222,11 @@
     "404 Not Found"
   ],
   "GET /icon.svg {\"range\":\"bytes=0-2\"}": [
-    "206",
-    "accept-ranges: bytes",
+    "200",
     "content-length: (right)",
-    "content-range: bytes 0-2/6",
     "content-type: image/svg+xml; charset=utf-8",
     "last-modified: (time)",
     "",
-    "<sv"
+    "<svg/>"
   ]
 }

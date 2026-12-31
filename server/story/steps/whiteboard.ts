@@ -1,20 +1,21 @@
-import { z } from "zod";
-import { type Play, pathOf } from "../stage.ts";
+import { Effect, Schema } from "effect";
+import { pathOf } from "../report.ts";
+import { type Play, Stage } from "../stage.ts";
 import { tasksIn } from "./tables.ts";
 
-export const whiteboard: Play = async (stage) => {
-  const { run, products, write } = stage;
-  const tasks = await tasksIn(stage);
-  const { board, revision, address } = await write(
+export const whiteboard: Play = Effect.gen(function* () {
+  const { run, products, write } = yield* Stage;
+  const tasks = yield* tasksIn;
+  const { board, revision, address } = yield* write(
     "whiteboard",
     "create_board",
     { title: "Nordvik Marine, path to committee" },
-    z.object({ board: z.string(), revision: z.number(), address: z.string() }),
+    Schema.Struct({ board: Schema.String, revision: Schema.Finite, address: Schema.String }),
   );
   const boxes = tasks.map(
     ({ task, due, owner }, at) => `t${at}["${task}<br/>${due}<br/>${owner}"]`,
   );
-  await write(
+  yield* write(
     "whiteboard",
     "edit_board",
     {
@@ -24,17 +25,28 @@ export const whiteboard: Play = async (stage) => {
         { edit: "importDiagram", source: `flowchart LR\n${boxes.join(" --> ")}`, x: 0, y: 0 },
       ],
     },
-    z.object({}),
+    Schema.Struct({}),
   );
-  const [drawn, { count }] = await Promise.all([
-    products.tool(
-      "whiteboard",
-      "read_board",
-      { board },
-      z.object({ frames: z.array(z.unknown()), connectors: z.array(z.unknown()) }),
-    ),
-    products.tool("whiteboard", "check_board", { board }, z.object({ count: z.number() })),
-  ]);
+  const [drawn, { count }] = yield* Effect.all(
+    [
+      products.tool(
+        "whiteboard",
+        "read_board",
+        { board },
+        Schema.Struct({
+          frames: Schema.Array(Schema.Unknown),
+          connectors: Schema.Array(Schema.Unknown),
+        }),
+      ),
+      products.tool(
+        "whiteboard",
+        "check_board",
+        { board },
+        Schema.Struct({ count: Schema.Finite }),
+      ),
+    ],
+    { concurrency: 2 },
+  );
   return {
     says: `Drew the plan in Tables as ${drawn.frames.length} boxes and ${drawn.connectors.length} arrows.`,
     show: { kind: "plan", tasks },
@@ -47,4 +59,4 @@ export const whiteboard: Play = async (stage) => {
     ],
     open: { product: "whiteboard", path: pathOf(address) },
   };
-};
+});

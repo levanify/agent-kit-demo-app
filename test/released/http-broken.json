@@ -21,24 +21,24 @@
     "[{\"id\":\"kit\",\"up\":true,\"problem\":null},{\"id\":\"access\",\"up\":false,\"problem\":null},{\"id\":\"tables\",\"up\":false,\"problem\":null},{\"id\":\"memory\",\"up\":false,\"problem\":\"It did not start.\"},{\"id\":\"doc-parser\",\"up\":true,\"problem\":null}]"
   ],
   "POST /api/read as Mia {\"content-type\":\"multipart/form-data; boundary=b\"} nothing": [
-    "502",
+    "400",
     "content-length: (right)",
     "content-type: application/json",
     "",
-    "{\"error\":{\"message\":\"Failed to parse body as FormData.\"}}"
+    "{\"error\":{\"message\":\"Choose a file.\"}}"
   ],
   "POST /api/read as Mia {}": [
-    "502",
+    "400",
     "content-length: (right)",
     "content-type: application/json",
     "",
-    "{\"error\":{\"message\":\"Content-Type was not one of \\\"multipart/form-data\\\" or \\\"application/x-www-form-urlencoded\\\".\"}}"
+    "{\"error\":{\"message\":\"Choose a file.\"}}"
   ],
   "POST /api/read as Mia": [
-    "502",
+    "400",
     "content-length: (right)",
     "content-type: application/json",
     "",
-    "{\"error\":{\"message\":\"Content-Type was not one of \\\"multipart/form-data\\\" or \\\"application/x-www-form-urlencoded\\\".\"}}"
+    "{\"error\":{\"message\":\"Choose a file.\"}}"
   ]
 }

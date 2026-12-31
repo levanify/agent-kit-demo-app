@@ -3,30 +3,32 @@ import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 import { createHarnessClient } from "@levanify/harness-client";
 import { applyEvent, emptyView } from "@levanify/harness-core";
-import { z } from "zod";
-import type { Prepared } from "../../server/access.ts";
-import { accessUrl, appUrl, kept, load, productOf, products } from "../../server/settings.ts";
+import type { Me, ProductId } from "../../server/api.ts";
+import type { Prepared } from "../../server/prepare.ts";
 import { sample } from "../../server/story/stage.ts";
 import { type Result, type State, steps } from "../../server/story/types.ts";
-import { signInAsOperator, Visitor } from "../../server/visitor.ts";
+import { type Person, somebody } from "../person.ts";
+import { promised } from "../promised.ts";
+import { demo, load, signInAsMia } from "./running.ts";
 
-const prepared = JSON.parse(load("prepared.json") ?? "{}") as Prepared;
-let mia: Visitor;
-const ben = new Visitor(accessUrl);
+const { accessUrl, appUrl, products } = demo;
+const urlOf = (id: ProductId) => products.find((one) => one.id === id)?.url ?? "";
+const prepared = JSON.parse((await load("prepared.json")) ?? "{}") as Prepared;
+let mia: Person;
+const ben = somebody(accessUrl);
 const results = new Map<string, Result>();
 /** Every step but the products runs always. */
 const isThere = (step: string) =>
   step === "access" || step === "doc-parser" || products.some(({ id }) => id === step);
-const Me = z.object({
-  person: z.object({ id: z.string(), name: z.string() }),
-  kit: z.object({ allowPage: z.string() }),
-  products: z.array(z.object({ id: z.string(), allowed: z.array(z.string()).nullable() })),
-});
-const me = async (who: Visitor) => Me.parse(await (await who.send(`${appUrl}/api/me`)).json());
-const allowedIn = async (who: Visitor, id: string) =>
+const me = async (who: Person) => (await (await who.send(`${appUrl}/api/me`)).json()) as Me;
+const allowPageOf = ({ kit }: Me) => {
+  assert.ok(kit.allowPage);
+  return kit.allowPage;
+};
+const allowedIn = async (who: Person, id: string) =>
   (await me(who)).products.find((one) => one.id === id)?.allowed;
 
-const post = (who: Visitor, url: string, body?: object) =>
+const post = (who: Person, url: string, body?: object) =>
   who.send(url, {
     method: "POST",
     headers: {
@@ -35,10 +37,10 @@ const post = (who: Visitor, url: string, body?: object) =>
     },
     ...(body && { body: JSON.stringify(body) }),
   });
-const signIn = (who: Visitor, url: string) => who.open(`${url}/access/signin?return=/`);
+const signIn = (who: Person, url: string) => who.open(`${url}/access/signin?return=/`);
 
 before(async () => {
-  mia = await signInAsOperator(accessUrl, kept("owner-key"));
+  mia = await signInAsMia();
   await signIn(mia, appUrl);
   const { email, password } = prepared.colleague;
   await ben.submit("/signin", { email, password });
@@ -81,7 +83,7 @@ describe("a colleague", () => {
   });
 
   test("allows a product, uses it, and takes it back", async () => {
-    const path = (await me(ben)).kit.allowPage.slice(accessUrl.length);
+    const path = allowPageOf(await me(ben)).slice(accessUrl.length);
     const { organization } = prepared;
     await ben.submit(path, {
       do: "allow",
@@ -103,19 +105,19 @@ describe("a colleague", () => {
   });
 
   test("sees what the company knows, and nothing of Mia's own", async () => {
-    const brain = `${productOf("brain").url}/v1/brains/${load("brain-id")}/search`;
+    const brain = `${urlOf("brain")}/v1/brains/${await load("brain-id")}/search`;
     const found = await (await post(ben, brain, { query: "Nordvik Marine" })).json();
     assert.equal(found.passages[0]?.title, "Nordvik Marine, annual report 2025");
 
     const { organization } = prepared;
-    const facts = `${productOf("memory").url}/v1/facts?organization=${organization}`;
-    await signIn(mia, productOf("memory").url);
+    const facts = `${urlOf("memory")}/v1/facts?organization=${organization}`;
+    await signIn(mia, urlOf("memory"));
     assert.equal((await (await mia.send(facts)).json()).total, 0);
     assert.equal((await (await ben.send(facts)).json()).total, 0);
   });
 
   test("reaches a base only while it is shared with them", async () => {
-    const tables = productOf("tables").url;
+    const tables = urlOf("tables");
     const base = results.get("tables")?.open?.path.split("#")[1];
     const address = `${tables}/api/bases/${base}`;
     await signIn(mia, tables);
@@ -142,7 +144,7 @@ describe("a colleague", () => {
 });
 
 describe("a file for the chat", () => {
-  const read = (who: Visitor, name: string, content: BlobPart) => {
+  const read = (who: Person, name: string, content: BlobPart) => {
     const body = new FormData();
     body.set("file", new File([content], name));
     return who.send(`${appUrl}/api/read`, {
@@ -152,17 +154,19 @@ describe("a file for the chat", () => {
     });
   };
   test("comes back as text", async () => {
-    const answer = await (await read(ben, "report.pdf", new Uint8Array(await sample()))).json();
+    const answer = await (
+      await read(ben, "report.pdf", new Uint8Array(await promised(sample)))
+    ).json();
     assert.equal(answer.name, "report.pdf");
     assert.match(answer.text, /159\.4/);
   });
   test("is only read for somebody who is signed in", async () => {
-    assert.equal((await read(new Visitor(accessUrl), "a.txt", "Hello")).status, 401);
+    assert.equal((await read(somebody(accessUrl), "a.txt", "Hello")).status, 401);
   });
 });
 
 describe("the chat", () => {
-  const clientOf = (who: Visitor) =>
+  const clientOf = (who: Person) =>
     createHarnessClient({
       baseUrl: appUrl,
       fetch: (input, init) => {
@@ -174,7 +178,7 @@ describe("the chat", () => {
         return who.send(request.url, { ...init, headers });
       },
     });
-  async function turn(who: Visitor, text: string) {
+  async function turn(who: Person, text: string) {
     const client = clientOf(who);
     const { models } = await client.models();
     const { id } = await client.createConversation({ approval: "auto" });
@@ -231,31 +235,34 @@ describe("the chat", () => {
 
 test("Memory needs explicit consent and a replay reads the existing preference", async () => {
   assert.equal(results.get("memory")?.status, "skipped");
-  const { person, kit } = await me(mia);
+  const mine = await me(mia);
+  const { person } = mine;
+  const allowPage = allowPageOf(mine);
   const { organization } = prepared;
   const idOf = (id: "memory" | (typeof products)[number]["id"]) =>
     prepared.projects[id]?.AGENT_ACCESS_ID ?? "";
   const others = products.filter(({ id }) => id !== "memory").map(({ id }) => idOf(id));
   const consent = (product: string[]) =>
-    mia.submit(kit.allowPage.slice(accessUrl.length), {
+    mia.submit(allowPage.slice(accessUrl.length), {
       ...{ do: "allow", organization, product, scope: ["read", "write"] },
     });
   const remember = async () =>
     (await (await post(mia, `${appUrl}/api/story/memory`)).json()) as Result;
-  const checkpoint = () => {
-    const state = JSON.parse(load(`story/${organization}/${person.id}.json`) ?? "{}") as State;
+  const checkpoint = async () => {
+    const file = await load(`story/${organization}/${person.id}.json`);
+    const state = JSON.parse(file ?? "{}") as State;
     return state.made.checkpoints?.memory_remember;
   };
-  assert.equal(checkpoint(), undefined);
+  assert.equal(await checkpoint(), undefined);
   await consent([...others, idOf("memory")]);
   try {
     const first = await remember();
     assert.equal(first.status, "done", first.says);
-    const saved = checkpoint();
+    const saved = await checkpoint();
     assert.deepEqual(Object.keys(saved?.done ?? {}), ["id"]);
     const next = await remember();
     assert.equal(next.status, "done", next.says);
-    assert.deepEqual(checkpoint(), saved);
+    assert.deepEqual(await checkpoint(), saved);
   } finally {
     await consent(others);
   }

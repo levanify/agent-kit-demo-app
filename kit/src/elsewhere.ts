@@ -10,7 +10,7 @@ import { onFiles } from "./files.ts";
 import { addTo, allIn, settingsIn } from "./folder.ts";
 import { HttpsAddress, type Key, type Kit, type Who } from "./kit.ts";
 import { Operator, operatorAt } from "./operator.ts";
-import { labelOf, products } from "./products.ts";
+import { labelOf, settingsElsewhere } from "./products.ts";
 import { isAsking, kitOrigin, ownerKey } from "./settings.ts";
 import { Stop } from "./stop.ts";
 import { Store } from "./store.ts";
@@ -71,9 +71,7 @@ const connectAll = Effect.fn("connectAll")(function* (
     const needsKey =
       id === "harness" && !replaced.has(id) && !(yield* allIn(file(id))).HARNESS_MASTER_KEY;
     yield* addTo(file(id), {
-      [products[id].address]: url,
-      ...(id === "kanban" && { KANBAN_MANAGED: "1" }),
-      ...(id === "harness" && gateway && { KIT_MCP: kitResource(gateway) }),
+      ...settingsElsewhere(id, url, gateway && kitResource(gateway)),
       ...(needsKey && {
         HARNESS_MASTER_KEY: Redacted.value(yield* store.secret("harness-master-key")),
       }),

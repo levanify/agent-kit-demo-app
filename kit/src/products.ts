@@ -240,3 +240,10 @@ export function projectFor(id: ProductId, url: string): ProjectInput {
     handle: id,
   };
 }
+
+/** What a product on a server of its own is told, beside its registration. */
+export const settingsElsewhere = (id: ProductId, url: string, kit: string | undefined) => ({
+  [products[id].address]: url,
+  ...(id === "kanban" && { KANBAN_MANAGED: "1" }),
+  ...(id === "harness" && kit && { KIT_MCP: kit }),
+});

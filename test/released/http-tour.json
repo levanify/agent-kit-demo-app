@@ -137,7 +137,7 @@
     "content-length: (right)",
     "content-type: application/json",
     "",
-    "[{\"says\":\"Mia Holm signed in once. This app may work in 1 products as an agent o… (2359 bytes)"
+    "[{\"says\":\"Mia Holm signed in once. This app may work in 1 products as an agent o… (2288 bytes)"
   ],
   "POST /api/read {\"content-type\":\"multipart/form-data; boundary=b\"} --b\r\ncontent-disposition: form-data; name=\"file\"; filename=\"": [
     "401",
@@ -168,10 +168,10 @@
     "{\"error\":{\"message\":\"This request came from another site.\"}}"
   ],
   "POST /api/read as Mia {\"content-type\":\"multipart/form-data; boundary=b\",\"content-length\":\"25000001\"}": [
-    "502",
+    "413",
     "content-length: (right)",
     "content-type: application/json",
     "",
-    "{\"error\":{\"message\":\"\"}}"
+    "{\"error\":{\"message\":\"This is too large. A file may have 25 MB.\"}}"
   ]
 }

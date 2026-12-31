@@ -37,8 +37,19 @@ the checkouts beside this one. `SDKS_FROM=.. pnpm test:installed` does too.
 | `kit/src/run.ts` | start | runs a command that has something to do |
 | `kit/src/main.ts` | start | the start of the setup program, and what it answers at once |
 | `kit/src/` | services | one file for each thing the setup program does: files, ports, programs, SDKs, Agent Access, questions |
-| `server/` | services | the demo: what it starts, its made-up people and its tour |
+| `server/api.ts` | data | what the page and the server say to each other |
+| `server/story/types.ts` | data | the steps of the tour, what they make, and how a tour is kept |
+| `server/story/site.ts` | data | the page for the committee that the tour drafts |
+| `server/places.ts` | rules | the ports and addresses of everything in the demo |
+| `server/story/report.ts` | rules | how the figures are read out of the annual report, and worked with |
+| `server/settings.ts` | settings | what the demo is told from outside |
+| `server/story/steps/` | actions | one file for each step of the tour, or for a few small ones |
+| `server/story/tour.ts` | actions | a tour: which steps run, and what is kept of them |
+| `server/actions.ts` | actions | what the page asks, and who may |
+| `server/app.ts` | edge | the page, its API and the chat over HTTP |
+| `server/runtime.ts` | runtime | what the demo is made of |
 | `server/main.ts` | start | the start of the demo |
+| `server/` | services | one file for each thing the demo does: what it starts, the first people, the proxies, Kit, Harness and the files of the page |
 | `web/` | pages | the page of the demo |
 | `scripts/` | script | commands for who works on this |
 
@@ -50,6 +61,8 @@ the checkouts beside this one. `SDKS_FROM=.. pnpm test:installed` does too.
 | actions | one definition for each thing that an agent or a program can do | actions, services, rules, data |
 | start | starts the program and puts all services together | everything |
 | services | rights, transactions, jobs and calls to other systems | services, rules, data, settings |
+| edge | MCP, HTTP and commands: takes a call and gives it to an action | edge, actions, data, settings, views, client |
+| runtime | the one bridge between promises and Effect, and the public functions with promises | everything |
 | pages | what runs in a browser | pages, client, rules, data |
 | script | tools for the people and agents who work here | everything |
 

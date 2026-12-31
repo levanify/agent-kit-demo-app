@@ -66,9 +66,9 @@
     "404",
     "cache-control: no-store",
     "content-length: (right)",
-    "content-type: text/plain; charset=UTF-8",
+    "content-type: application/json",
     "",
-    "404 Not Found"
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
   ],
   "GET /v1/": [
     "401",
@@ -81,9 +81,9 @@
     "404",
     "cache-control: no-store",
     "content-length: (right)",
-    "content-type: text/plain; charset=UTF-8",
+    "content-type: application/json",
     "",
-    "404 Not Found"
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
   ],
   "GET /v1/missing": [
     "401",
@@ -96,9 +96,9 @@
     "404",
     "cache-control: no-store",
     "content-length: (right)",
-    "content-type: text/plain; charset=UTF-8",
+    "content-type: application/json",
     "",
-    "404 Not Found"
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
   ],
   "GET /v1/me": [
     "401",
@@ -200,9 +200,9 @@
     "404",
     "cache-control: no-store",
     "content-length: (right)",
-    "content-type: text/plain; charset=UTF-8",
+    "content-type: application/json",
     "",
-    "404 Not Found"
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
   ],
   "GET //v1/me": [
     "404",
@@ -219,19 +219,18 @@
     "404 Not Found"
   ],
   "GET /%761/me": [
-    "401",
+    "404",
     "content-length: (right)",
-    "content-type: application/json",
+    "content-type: text/plain; charset=UTF-8",
     "",
-    "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Sign in, or send a valid token as a bearer token.\"}}"
+    "404 Not Found"
   ],
   "GET /%761/me as Mia": [
-    "200",
-    "cache-control: no-store",
+    "404",
     "content-length: (right)",
-    "content-type: application/json",
+    "content-type: text/plain; charset=UTF-8",
     "",
-    "{\"person\":{\"id\":\"(mia)\",\"name\":\"Mia Holm\"},\"organizations\":[{\"id\":\"(organization)\",\"name\":\"Halden Capital\"}],\"alone\":false}"
+    "404 Not Found"
   ],
   "GET /v1/%6de": [
     "401",
@@ -259,9 +258,9 @@
     "404",
     "cache-control: no-store",
     "content-length: (right)",
-    "content-type: text/plain; charset=UTF-8",
+    "content-type: application/json",
     "",
-    "404 Not Found"
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
   ],
   "HEAD /v1/me as Mia": [
     "200",
@@ -274,9 +273,9 @@
     "404",
     "cache-control: no-store",
     "content-length: (right)",
-    "content-type: text/plain; charset=UTF-8",
+    "content-type: application/json",
     "",
-    "404 Not Found"
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
   ],
   "GET /v1/me {\"authorization\":\"Bearer wrong\"}": [
     "401",
@@ -337,8 +336,8 @@
     "404",
     "cache-control: no-store",
     "content-length: (right)",
-    "content-type: text/plain; charset=UTF-8",
+    "content-type: application/json",
     "",
-    "404 Not Found"
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
   ]
 }

@@ -183,18 +183,18 @@
     "404 Not Found"
   ],
   "GET /%61pi/me": [
-    "401",
+    "404",
     "content-length: (right)",
-    "content-type: application/json",
+    "content-type: text/plain; charset=UTF-8",
     "",
-    "{\"error\":{\"message\":\"Sign in first.\"}}"
+    "404 Not Found"
   ],
   "GET /%61pi/me as Mia": [
-    "200",
+    "404",
     "content-length: (right)",
-    "content-type: application/json",
+    "content-type: text/plain; charset=UTF-8",
     "",
-    "{\"person\":{\"id\":\"(mia)\",\"name\":\"Mia Holm\",\"email\":\"mia.holm@example.com\"},\"organizations\":[{\"id\":\"(organization)\",\"name\":\"Halden Capital\",\"role\":\"member\"}],\"accessUrl\":\"http://localhost:(access)\",\"organization\":\"(organization)\",\"kit\":{\"resource\":\"http://localhost:(kit)/mcp\",\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\",\"allowed\":true},\"sharedKeys\":[],\"products\":[{\"id\":\"tables\",\"name\":\"Tables\",\"url\":\"http://localhost:47423\",\"allowed\":[\"read\",\"write\"],\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"},{\"id\":\"memory\",\"name\":\"Memory\",\"url\":\"http://localhost:47426\",\"allowed\":null,\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"}]}"
+    "404 Not Found"
   ],
   "GET /api/%6de": [
     "401",
@@ -204,11 +204,11 @@
     "{\"error\":{\"message\":\"Sign in first.\"}}"
   ],
   "GET /api/%6de as Mia": [
-    "200",
+    "404",
     "content-length: (right)",
-    "content-type: application/json",
+    "content-type: text/plain; charset=UTF-8",
     "",
-    "{\"person\":{\"id\":\"(mia)\",\"name\":\"Mia Holm\",\"email\":\"mia.holm@example.com\"},\"organizations\":[{\"id\":\"(organization)\",\"name\":\"Halden Capital\",\"role\":\"member\"}],\"accessUrl\":\"http://localhost:(access)\",\"organization\":\"(organization)\",\"kit\":{\"resource\":\"http://localhost:(kit)/mcp\",\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\",\"allowed\":true},\"sharedKeys\":[],\"products\":[{\"id\":\"tables\",\"name\":\"Tables\",\"url\":\"http://localhost:47423\",\"allowed\":[\"read\",\"write\"],\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"},{\"id\":\"memory\",\"name\":\"Memory\",\"url\":\"http://localhost:47426\",\"allowed\":null,\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"}]}"
+    "404 Not Found"
   ],
   "GET /x/../api/me": [
     "401",

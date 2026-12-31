@@ -17,7 +17,7 @@
     "303",
     "cache-control: no-store",
     "location: /",
-    "set-cookie: pretend-session=; Path=/; Max-Age=0",
+    "set-cookie: pretend-session=; Max-Age=0; Path=/",
     "",
     ""
   ],

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Result } from "effect";
 import { framedBy } from "../server/proxy.ts";
 import { headroomOf, leverageOf, readReport } from "../server/story/report.ts";
 
@@ -12,7 +13,7 @@ Net debt was 1.5 times EBITDA. It may not
 exceed 3.0 times EBITDA.`;
 
 test("a report is read with its thousands and decimals", () => {
-  const { years, leverage, limit } = readReport(text);
+  const { years, leverage, limit } = Result.getOrThrow(readReport(text));
   assert.deepEqual(years[0], { year: "2024", revenue: 1204.5, ebitda: 200, cash: 80, debt: 400 });
   assert.equal(years.length, 2);
   assert.deepEqual([leverage, limit], [1.5, 3]);
@@ -23,7 +24,9 @@ test("a report is read with its thousands and decimals", () => {
   assert.equal(headroomOf(last, limit), 0.5);
 });
 test("a text without the table is refused", () => {
-  assert.throws(() => readReport("Hello"), /no table/);
+  const refused = readReport("Hello");
+  assert.ok(Result.isFailure(refused));
+  assert.match(refused.failure.message, /no table/);
 });
 test("only our app may frame a product, and the rest of its policy stays", () => {
   const headers = framedBy("http://localhost:5200", {

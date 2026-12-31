@@ -7,7 +7,8 @@ import { spawn } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { after, before, test } from "node:test";
-import { freePort } from "../../kit/src/kit.ts";
+import { freePort } from "../../kit/src/ports.ts";
+import { promised } from "../promised.ts";
 import { newKit } from "./kit.ts";
 
 const kit = newKit();
@@ -129,7 +130,7 @@ test("a product whose port is taken is named, and starts on another port while t
   const others = kit.programs();
 
   const file = kit.read("agent-kit.json");
-  const moved = `http://localhost:${await freePort(Number(new URL(tables).port) + 1, new Set())}`;
+  const moved = `http://localhost:${await promised(freePort(Number(new URL(tables).port) + 1, new Set()))}`;
   writeFileSync(join(kit.folder, "agent-kit.json"), file.replace(tables, moved));
   const { ok, says } = kit.run("--background", ...from);
   assert.ok(ok, says);

@@ -11,9 +11,7 @@
   ],
   "programs": {
     "access": {
-      "args": [
-        "app/sdks/agent-access-sdk/targets/node/dist/main.js"
-      ],
+      "args": ["app/sdks/agent-access-sdk/targets/node/dist/main.js"],
       "cwd": "app",
       "env": {
         "PATH": "<path>",
@@ -27,10 +25,7 @@
       }
     },
     "brain": {
-      "args": [
-        "app/sdks/agent-brain-sdk/dist/cli.js",
-        "app/sdks/agent-brain-sdk/serve"
-      ],
+      "args": ["app/sdks/agent-brain-sdk/dist/cli.js", "app/sdks/agent-brain-sdk/serve"],
       "cwd": "app/sdks/agent-brain-sdk",
       "env": {
         "PATH": "<path>",
@@ -45,9 +40,7 @@
       }
     },
     "crm": {
-      "args": [
-        "app/sdks/agent-crm-sdk/dist/src/server.js"
-      ],
+      "args": ["app/sdks/agent-crm-sdk/dist/src/server.js"],
       "cwd": "app/sdks/agent-crm-sdk",
       "env": {
         "PATH": "<path>",
@@ -62,9 +55,7 @@
       }
     },
     "kanban": {
-      "args": [
-        "app/sdks/agent-kanban-sdk/dist/server.js"
-      ],
+      "args": ["app/sdks/agent-kanban-sdk/dist/server.js"],
       "cwd": "app/sdks/agent-kanban-sdk",
       "env": {
         "PATH": "<path>",
@@ -80,9 +71,7 @@
       }
     },
     "kit": {
-      "args": [
-        "app/sdks/agent-kit/src/main.ts"
-      ],
+      "args": ["app/sdks/agent-kit/src/main.ts"],
       "cwd": "app",
       "env": {
         "PATH": "<path>",
@@ -97,10 +86,7 @@
       }
     },
     "memory": {
-      "args": [
-        "app/sdks/agent-memory-sdk/dist/cli.js",
-        "app/sdks/agent-memory-sdk/serve"
-      ],
+      "args": ["app/sdks/agent-memory-sdk/dist/cli.js", "app/sdks/agent-memory-sdk/serve"],
       "cwd": "app/sdks/agent-memory-sdk",
       "env": {
         "PATH": "<path>",
@@ -115,9 +101,7 @@
       }
     },
     "office": {
-      "args": [
-        "app/sdks/agent-office-sdk/app/src/server/serve.ts"
-      ],
+      "args": ["app/sdks/agent-office-sdk/app/src/server/serve.ts"],
       "cwd": "app/sdks/agent-office-sdk",
       "env": {
         "PATH": "<path>",
@@ -134,9 +118,7 @@
       }
     },
     "sites": {
-      "args": [
-        "app/sdks/agent-sites-sdk/targets/node/dist/main.js"
-      ],
+      "args": ["app/sdks/agent-sites-sdk/targets/node/dist/main.js"],
       "cwd": "app/sdks/agent-sites-sdk",
       "env": {
         "PATH": "<path>",
@@ -152,9 +134,7 @@
       }
     },
     "tables": {
-      "args": [
-        "app/sdks/agent-tables-sdk/app/src/main.ts"
-      ],
+      "args": ["app/sdks/agent-tables-sdk/app/src/main.ts"],
       "cwd": "app/sdks/agent-tables-sdk/app",
       "env": {
         "PATH": "<path>",
@@ -170,9 +150,7 @@
       }
     },
     "video": {
-      "args": [
-        "app/sdks/agent-video-sdk/src/main.ts"
-      ],
+      "args": ["app/sdks/agent-video-sdk/src/main.ts"],
       "cwd": "app/sdks/agent-video-sdk",
       "env": {
         "PATH": "<path>",
@@ -187,9 +165,7 @@
       }
     },
     "whiteboard": {
-      "args": [
-        "app/sdks/agent-whiteboard-sdk/app/src/main.ts"
-      ],
+      "args": ["app/sdks/agent-whiteboard-sdk/app/src/main.ts"],
       "cwd": "app/sdks/agent-whiteboard-sdk/app",
       "env": {
         "PATH": "<path>",
@@ -224,11 +200,7 @@
         "url": "http://localhost:<port + 22>",
         "callback": "http://localhost:<port + 22>/access/callback",
         "resource": "http://localhost:<port + 22>/mcp",
-        "scopes": [
-          "read",
-          "write",
-          "publish"
-        ],
+        "scopes": ["read", "write", "publish"],
         "kind": "gateway",
         "id": "app_gateway",
         "secret": "secret-of-app_gateway"
@@ -238,10 +210,7 @@
         "url": "http://localhost:<port + 00>",
         "callback": "http://localhost:<port + 00>/access/callback",
         "resource": "http://localhost:<port + 00>/v1",
-        "scopes": [
-          "read",
-          "write"
-        ],
+        "scopes": ["read", "write"],
         "id": "app_1",
         "secret": "secret-of-app_1"
       },
@@ -250,10 +219,7 @@
         "url": "http://localhost:<port + 01>",
         "callback": "http://localhost:<port + 01>/access/callback",
         "resource": "http://localhost:<port + 01>/mcp",
-        "scopes": [
-          "read",
-          "write"
-        ],
+        "scopes": ["read", "write"],
         "kind": "work",
         "handle": "office",
         "id": "app_office",
@@ -264,11 +230,7 @@
         "url": "http://localhost:<port + 02>",
         "callback": "http://localhost:<port + 02>/access/callback",
         "resource": "http://localhost:<port + 02>/mcp",
-        "scopes": [
-          "read",
-          "write",
-          "publish"
-        ],
+        "scopes": ["read", "write", "publish"],
         "kind": "work",
         "handle": "sites",
         "id": "app_sites",
@@ -279,10 +241,7 @@
         "url": "http://localhost:<port + 03>",
         "callback": "http://localhost:<port + 03>/access/callback",
         "resource": "http://localhost:<port + 03>/mcp",
-        "scopes": [
-          "read",
-          "write"
-        ],
+        "scopes": ["read", "write"],
         "kind": "work",
         "handle": "tables",
         "id": "app_tables",
@@ -293,10 +252,7 @@
         "url": "http://localhost:<port + 04>",
         "callback": "http://localhost:<port + 04>/access/callback",
         "resource": "http://localhost:<port + 04>/mcp",
-        "scopes": [
-          "read",
-          "write"
-        ],
+        "scopes": ["read", "write"],
         "kind": "work",
         "handle": "whiteboard",
         "id": "app_whiteboard",
@@ -307,10 +263,7 @@
         "url": "http://localhost:<port + 05>",
         "callback": "http://localhost:<port + 05>/access/callback",
         "resource": "http://localhost:<port + 05>/mcp",
-        "scopes": [
-          "read",
-          "write"
-        ],
+        "scopes": ["read", "write"],
         "kind": "work",
         "handle": "brain",
         "id": "app_brain",
@@ -321,10 +274,7 @@
         "url": "http://localhost:<port + 06>",
         "callback": "http://localhost:<port + 06>/access/callback",
         "resource": "http://localhost:<port + 06>/mcp",
-        "scopes": [
-          "read",
-          "write"
-        ],
+        "scopes": ["read", "write"],
         "kind": "personal",
         "handle": "memory",
         "id": "app_memory",
@@ -335,10 +285,7 @@
         "url": "http://localhost:<port + 07>",
         "callback": "http://localhost:<port + 07>/access/callback",
         "resource": "http://localhost:<port + 07>/mcp",
-        "scopes": [
-          "read",
-          "write"
-        ],
+        "scopes": ["read", "write"],
         "kind": "work",
         "handle": "video",
         "id": "app_video",
@@ -349,10 +296,7 @@
         "url": "http://localhost:<port + 08>",
         "callback": "http://localhost:<port + 08>/access/callback",
         "resource": "http://localhost:<port + 08>/mcp",
-        "scopes": [
-          "read",
-          "write"
-        ],
+        "scopes": ["read", "write"],
         "kind": "work",
         "handle": "kanban",
         "id": "app_kanban",
@@ -363,10 +307,7 @@
         "url": "http://localhost:<port + 09>",
         "callback": "http://localhost:<port + 09>/access/callback",
         "resource": "http://localhost:<port + 09>/mcp",
-        "scopes": [
-          "read",
-          "write"
-        ],
+        "scopes": ["read", "write"],
         "kind": "work",
         "handle": "crm",
         "id": "app_crm",
@@ -383,74 +324,47 @@
       {
         "project": "app_office",
         "principal": "organization:org_0",
-        "scopes": [
-          "read",
-          "write"
-        ]
+        "scopes": ["read", "write"]
       },
       {
         "project": "app_sites",
         "principal": "organization:org_0",
-        "scopes": [
-          "read",
-          "write"
-        ]
+        "scopes": ["read", "write"]
       },
       {
         "project": "app_tables",
         "principal": "organization:org_0",
-        "scopes": [
-          "read",
-          "write"
-        ]
+        "scopes": ["read", "write"]
       },
       {
         "project": "app_whiteboard",
         "principal": "organization:org_0",
-        "scopes": [
-          "read",
-          "write"
-        ]
+        "scopes": ["read", "write"]
       },
       {
         "project": "app_brain",
         "principal": "organization:org_0",
-        "scopes": [
-          "read",
-          "write"
-        ]
+        "scopes": ["read", "write"]
       },
       {
         "project": "app_memory",
         "principal": "organization:org_0",
-        "scopes": [
-          "read",
-          "write"
-        ]
+        "scopes": ["read", "write"]
       },
       {
         "project": "app_video",
         "principal": "organization:org_0",
-        "scopes": [
-          "read",
-          "write"
-        ]
+        "scopes": ["read", "write"]
       },
       {
         "project": "app_kanban",
         "principal": "organization:org_0",
-        "scopes": [
-          "read",
-          "write"
-        ]
+        "scopes": ["read", "write"]
       },
       {
         "project": "app_crm",
         "principal": "organization:org_0",
-        "scopes": [
-          "read",
-          "write"
-        ]
+        "scopes": ["read", "write"]
       }
     ],
     "owner": {

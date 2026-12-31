@@ -212,7 +212,7 @@ function Model({ show }: { show: Extract<Show, { kind: "model" }> }) {
     </div>
   );
 }
-const Plan = ({ tasks }: { tasks: Task[] }) => (
+const Plan = ({ tasks }: { tasks: readonly Task[] }) => (
   <ol className="plan">
     {tasks.map(({ task, due, owner }, at) => (
       <li key={task} style={wait(at)}>

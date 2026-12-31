@@ -1,68 +1,83 @@
 /** A person in front of a browser, for what only a person can do. */
-type Form = Record<string, string | readonly string[]>;
-/** A browser that only knows cookies and forms. */
-export class Visitor {
-  readonly #cookies = new Map<string, string>();
-  readonly #access: string;
-  /** `access`: the Agent Access where this person signs in. */
-  constructor(access: string) {
-    this.#access = access;
-  }
+import { Effect, Redacted, Schema } from "effect";
+import { Stop } from "../kit/src/stop.ts";
 
-  async send(address: string, init: RequestInit = {}): Promise<Response> {
-    const url = new URL(address, this.#access);
+type Form = Readonly<Record<string, string | readonly string[]>>;
+type Answer<A> = Effect.Effect<A, Stop>;
+/** A browser that only knows cookies and forms. */
+export interface Visitor {
+  readonly send: (address: string, init?: RequestInit) => Answer<Response>;
+  /** Follows redirects, on any of our servers. Cookies of localhost are shared by all ports. */
+  readonly open: (address: string) => Answer<Response>;
+  readonly submit: (path: string, form: Form) => Answer<Response>;
+}
+const refused = (message: string) => new Stop({ reason: "access", message });
+export const textOf = (response: Response) =>
+  Effect.tryPromise({
+    try: () => response.text(),
+    catch: () => refused(`${response.url || "Agent Access"} broke off.`),
+  });
+
+/** To a program, Agent Access names the next address in JSON. */
+const Next = Schema.fromJsonString(
+  Schema.Struct({ redirect: Schema.Literal(true), url: Schema.String }),
+);
+const nextOf = Effect.fnUntraced(function* (response: Response) {
+  const location = response.headers.get("location");
+  if (location !== null) return location;
+  if (!response.headers.get("content-type")?.startsWith("application/json")) return undefined;
+  const said = Schema.decodeUnknownOption(Next)(yield* textOf(response.clone()));
+  return said._tag === "Some" ? said.value.url : undefined;
+});
+
+/** `access`: the Agent Access where this person signs in. */
+export function visitorOf(access: string): Visitor {
+  const cookies = new Map<string, string>();
+  const send = Effect.fn("Visitor.send")(function* (address: string, init: RequestInit = {}) {
+    const url = new URL(address, access);
     const headers = new Headers(init.headers);
-    headers.set("cookie", [...this.#cookies].map(([name, value]) => `${name}=${value}`).join("; "));
-    const response = await fetch(url, { ...init, headers, redirect: "manual" });
+    headers.set("cookie", [...cookies].map(([name, value]) => `${name}=${value}`).join("; "));
+    const response = yield* Effect.tryPromise({
+      try: (signal) => fetch(url, { ...init, headers, redirect: "manual", signal }),
+      catch: () => refused(`${url.origin} does not answer.`),
+    });
     for (const line of response.headers.getSetCookie()) {
       const [, name = "", value = ""] = /^([^=]+)=([^;]*)/.exec(line) ?? [];
-      if (/max-age=0/i.test(line)) this.#cookies.delete(name);
-      else this.#cookies.set(name, value);
+      if (/max-age=0/i.test(line)) cookies.delete(name);
+      else cookies.set(name, value);
     }
     return response;
-  }
-  /** Follows redirects, on any of our servers. Cookies of localhost are shared by all ports. */
-  async open(address: string): Promise<Response> {
-    let url = new URL(address, this.#access);
+  });
+  const open = Effect.fn("Visitor.open")(function* (address: string) {
+    let url = new URL(address, access);
     for (let step = 0; step < 10; step++) {
-      const response = await this.send(url.href);
-      // To a program, Agent Access names the next address in JSON.
-      const isJson = response.headers.get("content-type")?.startsWith("application/json");
-      const said = isJson ? await response.clone().json() : undefined;
-      const next = response.headers.get("location") ?? (said?.redirect ? said.url : undefined);
+      const response = yield* send(url.href);
+      const next = yield* nextOf(response);
       if (!next) return response;
       url = new URL(next, url);
     }
-    throw new Error(`${address} leads in circles.`);
-  }
-  async submit(path: string, form: Form): Promise<Response> {
+    return yield* refused(`${address} leads in circles.`);
+  });
+  const submit = Effect.fn("Visitor.submit")(function* (path: string, form: Form) {
     const pairs = Object.entries(form).flatMap(([name, value]) =>
       [value].flat().map((one): [string, string] => [name, one]),
     );
-    const response = await this.send(path, {
-      method: "POST",
-      body: new URLSearchParams(pairs),
-      headers: { origin: this.#access },
-    });
-    if (response.status >= 400) {
-      const why = /class="failed"[^>]*>([^<]+)</.exec(await response.text())?.[1];
-      throw new Error(`Agent Access refused ${path}: ${why ?? response.status}`);
-    }
-    return response;
-  }
+    const body = new URLSearchParams(pairs);
+    const response = yield* send(path, { method: "POST", body, headers: { origin: access } });
+    if (response.status < 400) return response;
+    const why = /class="failed"[^>]*>([^<]+)</.exec(yield* textOf(response))?.[1];
+    return yield* refused(`Agent Access refused ${path}: ${why ?? response.status}`);
+  });
+  return { send, open, submit };
 }
 
-export async function signInAsOperator(
+export const signInAsOperator = Effect.fn("signInAsOperator")(function* (
   access: string,
-  ownerKey: string,
-  who?: { name: string; email: string },
-): Promise<Visitor> {
-  const visitor = new Visitor(access);
-  await visitor.submit("/signin", {
-    with: "owner-key",
-    key: ownerKey,
-    return: "/",
-    ...who,
-  });
+  ownerKey: Redacted.Redacted,
+  who?: { readonly name: string; readonly email: string },
+) {
+  const visitor = visitorOf(access);
+  const key = Redacted.value(ownerKey);
+  yield* visitor.submit("/signin", { with: "owner-key", key, return: "/", ...who });
   return visitor;
-}
+});

@@ -3,39 +3,24 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { pretendPeople } from "@agent-access/client/testing";
-import { projectOf } from "@levanify/harness-server";
 import catalogue from "../catalogue.json" with { type: "json" };
-import { freePort } from "../kit/src/kit.ts";
+import { app } from "../server/app.ts";
 import type { Result, Step } from "../server/story/types.ts";
 import { nordvik } from "./nordvik.ts";
+import { serveDemo } from "./served.ts";
 import { pretendKit, pretendParser } from "./stand-ins.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "demo-"));
-const taken = new Set<number>();
-const parserPort = await freePort(47_300, taken);
-const port = await freePort(47_320, taken);
-Object.assign(process.env, {
-  ...{ DEMO_DATA: folder, DEMO_PORT: String(port), DEMO_PRODUCTS: "tables,memory" },
-  ...{ DOC_PARSER_URL: `http://127.0.0.1:${parserPort}`, DOC_PARSER_KEY: "parser-key" },
-  ...{ ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", GEMINI_API_KEY: "" },
+const { people, organization, kitResource, ...demo } = await serveDemo({
+  ...{ data: join(folder, "data"), pages: join(folder, "dist") },
 });
-// These read where they are when they are loaded.
-const { createApp } = await import("../server/app.ts");
-const { appUrl, kitOrigin, kitResource } = await import("../server/settings.ts");
-
-const kit = await pretendKit(Number(new URL(kitOrigin).port));
-const closeParser = await pretendParser(parserPort, nordvik);
-const people = pretendPeople(projectOf(appUrl));
-const organization = people.organization("Halden Capital");
-people.project("Agent Kit", kitResource);
-const { app, harness } = await createApp({
-  ...{ people, organization, brain: undefined, problems: { memory: "It did not start." } },
-});
+const appUrl = `http://localhost:${demo.port}`;
+const kit = await pretendKit(demo.kitPort);
+const closeParser = await pretendParser(demo.parserPort, nordvik);
 after(async () => {
   kit.close();
   closeParser();
-  await harness.close();
+  await demo.close();
   rmSync(folder, { recursive: true, force: true });
 });
 
@@ -43,8 +28,8 @@ const mia = people.person("Mia Holm", organization);
 const ben = people.person("Ben Aas", organization);
 people.letIn(mia.id, kitResource, organization);
 const ask = (path: string, who?: { cookie: string }, init: RequestInit = {}) =>
-  app.request(`${appUrl}${path}`, {
-    ...init,
+  fetch(`${appUrl}${path}`, {
+    ...{ ...init, redirect: "manual" },
     headers: { ...(who && { cookie: who.cookie }), origin: appUrl, ...init.headers },
   });
 const get = async (path: string, who: { cookie: string }) => {
@@ -174,10 +159,9 @@ test("somebody of another organization cannot take the tour in this one", async 
 
 test("the catalogue has every endpoint of this app", () => {
   // Those of Harness are in the catalogue of its own repository.
-  const theirs = new Set(harness.app.routes.map(({ method, path }) => `${method} ${path}`));
+  const theirs = ["/health", "/healthz", "/v1", "/v1/*"];
   const ours = app.routes
-    .filter(({ method }) => method !== "ALL")
-    .map(({ method, path }) => `${method} ${path}`)
-    .filter((route) => !theirs.has(route));
-  assert.deepEqual([...new Set(ours)].sort(), Object.keys(catalogue.endpoints).sort());
+    .filter(({ path }) => !theirs.includes(path) && !/^\/api(\/\*)?$/.test(path))
+    .flatMap(({ methods, path }) => methods.map((method) => `${method} ${path}`));
+  assert.deepEqual(ours.sort(), Object.keys(catalogue.endpoints).sort());
 });

@@ -1,21 +1,19 @@
 /** An MCP client that somebody connects through their browser, as Claude or Cursor does. */
 
 import {
+  Client,
+  type OAuthClientInformationMixed,
   type OAuthClientProvider,
+  type OAuthTokens,
+  StreamableHTTPClientTransport,
   UnauthorizedError,
-} from "@modelcontextprotocol/sdk/client/auth.js";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import type {
-  OAuthClientInformationMixed,
-  OAuthTokens,
-} from "@modelcontextprotocol/sdk/shared/auth.js";
-import type { Visitor } from "../../server/visitor.ts";
+} from "@modelcontextprotocol/client";
+import type { Person } from "../person.ts";
 
 const callback = "http://127.0.0.1:1/callback";
 
 /** Allows everything that the page offers, for `organization`. Returns the code for the client. */
-async function consent(person: Visitor, address: URL, organization: string): Promise<string> {
+async function consent(person: Person, address: URL, organization: string): Promise<string> {
   const page = await (await person.open(address.href)).text();
   const request = /name="request" value="([^"]+)"/.exec(page)?.[1]?.replaceAll("&amp;", "&");
   if (!request) throw new Error("Agent Access showed no consent page.");
@@ -31,7 +29,7 @@ async function consent(person: Visitor, address: URL, organization: string): Pro
   return code;
 }
 
-export async function connectAgent(person: Visitor, url: string, organization: string) {
+export async function connectAgent(person: Person, url: string, organization: string) {
   let known: OAuthClientInformationMixed | undefined;
   let tokens: OAuthTokens | undefined;
   let verifier = "";
@@ -59,7 +57,7 @@ export async function connectAgent(person: Visitor, url: string, organization: s
     const transport = new StreamableHTTPClientTransport(new URL(url), { authProvider: auth });
     const client = new Client({ name: "test-agent", version: "1.0.0" });
     try {
-      await client.connect(transport as Parameters<typeof client.connect>[0]);
+      await client.connect(transport);
     } catch (error) {
       if (!(error instanceof UnauthorizedError) || !page) throw error;
       await transport.finishAuth(await consent(person, page, organization));
