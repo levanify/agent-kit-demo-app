@@ -1,6 +1,6 @@
 /** The demo as somebody starts it: what it says, what it starts and with what, and how it ends. */
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { request } from "node:http";
 import { connect } from "node:net";
 import { join } from "node:path";
@@ -84,6 +84,33 @@ test("a product that breaks is named, and the others are there", async (t) => {
   assert.equal(status, 502);
   child.kill("SIGTERM");
   assert.deepEqual(await ended, { status: 0, signal: null });
+});
+
+test("somebody can stop it in the middle of a start, and start it again", async (t) => {
+  const port = await firstPort();
+  const demo = pretendDemo(t, port);
+  const only = { DEMO_PRODUCTS: "tables,crm" };
+  // Tables never answers, so the start waits for it.
+  demo.put("waits-tables", "");
+  const first = demo.start([], only);
+  for (let tries = 0; !demo.journal().includes("start tables"); tries++) {
+    assert.ok(tries < 1_000, first.said());
+    await new Promise((ready) => setTimeout(ready, 50));
+  }
+  first.child.kill("SIGTERM");
+  assert.deepEqual(await first.ended, { status: 0, signal: null }, first.said());
+  const journal = demo.journal();
+  const of = (what: string) =>
+    journal.flatMap((line) => (line.startsWith(`${what} `) ? line.slice(what.length + 1) : []));
+  assert.deepEqual(of("ended").sort(), of("start").sort(), "each program has ended");
+  assert.equal(journal.at(-1), "ended access");
+
+  rmSync(join(demo.home, "waits-tables"));
+  const second = demo.start([], only);
+  await second.says(READY);
+  assert.doesNotMatch(second.said(), /did not start/);
+  second.child.kill("SIGTERM");
+  assert.deepEqual(await second.ended, { status: 0, signal: null });
 });
 
 test("another version copies the data before anything opens it", async (t) => {
