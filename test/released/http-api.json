@@ -1,0 +1,232 @@
+{
+  "GET /api/me": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"Sign in first.\"}}"
+  ],
+  "GET /api/me as Mia": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"person\":{\"id\":\"(mia)\",\"name\":\"Mia Holm\",\"email\":\"mia.holm@example.com\"},\"organizations\":[{\"id\":\"(organization)\",\"name\":\"Halden Capital\",\"role\":\"member\"}],\"accessUrl\":\"http://localhost:(access)\",\"organization\":\"(organization)\",\"kit\":{\"resource\":\"http://localhost:(kit)/mcp\",\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\",\"allowed\":true},\"sharedKeys\":[],\"products\":[{\"id\":\"tables\",\"name\":\"Tables\",\"url\":\"http://localhost:47423\",\"allowed\":[\"read\",\"write\"],\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"},{\"id\":\"memory\",\"name\":\"Memory\",\"url\":\"http://localhost:47426\",\"allowed\":null,\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"}]}"
+  ],
+  "GET /api/health": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"Sign in first.\"}}"
+  ],
+  "GET /api/health as Mia": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "[{\"id\":\"kit\",\"up\":true,\"problem\":null},{\"id\":\"access\",\"up\":false,\"problem\":null},{\"id\":\"tables\",\"up\":false,\"problem\":null},{\"id\":\"memory\",\"up\":false,\"problem\":\"It did not start.\"},{\"id\":\"doc-parser\",\"up\":true,\"problem\":null}]"
+  ],
+  "GET /api/story": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"Sign in first.\"}}"
+  ],
+  "GET /api/story as Mia": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "[]"
+  ],
+  "GET /api": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"Sign in first.\"}}"
+  ],
+  "GET /api as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /api/": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"Sign in first.\"}}"
+  ],
+  "GET /api/ as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /api/missing": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"Sign in first.\"}}"
+  ],
+  "GET /api/missing as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /api/me as Ben": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"person\":{\"id\":\"(ben)\",\"name\":\"Ben Aas\",\"email\":\"ben.aas@example.com\"},\"organizations\":[{\"id\":\"(organization)\",\"name\":\"Halden Capital\",\"role\":\"member\"}],\"accessUrl\":\"http://localhost:(access)\",\"organization\":\"(organization)\",\"kit\":{\"resource\":\"http://localhost:(kit)/mcp\",\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\",\"allowed\":false},\"sharedKeys\":[],\"products\":[{\"id\":\"tables\",\"name\":\"Tables\",\"url\":\"http://localhost:47423\",\"allowed\":null,\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"},{\"id\":\"memory\",\"name\":\"Memory\",\"url\":\"http://localhost:47426\",\"allowed\":null,\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"}]}"
+  ],
+  "GET /api/me as Eve": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"person\":{\"id\":\"(eve)\",\"name\":\"Eve\",\"email\":\"eve@example.com\"},\"organizations\":[{\"id\":\"(another organization)\",\"name\":\"Elsewhere\",\"role\":\"member\"}],\"accessUrl\":\"http://localhost:(access)\",\"organization\":\"(organization)\",\"kit\":{\"resource\":\"http://localhost:(kit)/mcp\",\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\",\"allowed\":false},\"sharedKeys\":[],\"products\":[{\"id\":\"tables\",\"name\":\"Tables\",\"url\":\"http://localhost:47423\",\"allowed\":null,\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"},{\"id\":\"memory\",\"name\":\"Memory\",\"url\":\"http://localhost:47426\",\"allowed\":null,\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"}]}"
+  ],
+  "GET /api/me as Mia {\"origin\":\"https://evil.example\"}": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"person\":{\"id\":\"(mia)\",\"name\":\"Mia Holm\",\"email\":\"mia.holm@example.com\"},\"organizations\":[{\"id\":\"(organization)\",\"name\":\"Halden Capital\",\"role\":\"member\"}],\"accessUrl\":\"http://localhost:(access)\",\"organization\":\"(organization)\",\"kit\":{\"resource\":\"http://localhost:(kit)/mcp\",\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\",\"allowed\":true},\"sharedKeys\":[],\"products\":[{\"id\":\"tables\",\"name\":\"Tables\",\"url\":\"http://localhost:47423\",\"allowed\":[\"read\",\"write\"],\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"},{\"id\":\"memory\",\"name\":\"Memory\",\"url\":\"http://localhost:47426\",\"allowed\":null,\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"}]}"
+  ],
+  "HEAD /api/me as Mia": [
+    "200",
+    "content-type: application/json",
+    "",
+    ""
+  ],
+  "POST /api/me as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "OPTIONS /api/me as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "DELETE /api/me as Mia {\"origin\":\"https://evil.example\"}": [
+    "403",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"This request came from another site.\"}}"
+  ],
+  "GET /api/me/ as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /api/me?x=1 as Mia": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"person\":{\"id\":\"(mia)\",\"name\":\"Mia Holm\",\"email\":\"mia.holm@example.com\"},\"organizations\":[{\"id\":\"(organization)\",\"name\":\"Halden Capital\",\"role\":\"member\"}],\"accessUrl\":\"http://localhost:(access)\",\"organization\":\"(organization)\",\"kit\":{\"resource\":\"http://localhost:(kit)/mcp\",\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\",\"allowed\":true},\"sharedKeys\":[],\"products\":[{\"id\":\"tables\",\"name\":\"Tables\",\"url\":\"http://localhost:47423\",\"allowed\":[\"read\",\"write\"],\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"},{\"id\":\"memory\",\"name\":\"Memory\",\"url\":\"http://localhost:47426\",\"allowed\":null,\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"}]}"
+  ],
+  "GET /API/me": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /API/me as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET //api/me": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET //api/me as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /api//me": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"Sign in first.\"}}"
+  ],
+  "GET /api//me as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /%61pi/me": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"Sign in first.\"}}"
+  ],
+  "GET /%61pi/me as Mia": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"person\":{\"id\":\"(mia)\",\"name\":\"Mia Holm\",\"email\":\"mia.holm@example.com\"},\"organizations\":[{\"id\":\"(organization)\",\"name\":\"Halden Capital\",\"role\":\"member\"}],\"accessUrl\":\"http://localhost:(access)\",\"organization\":\"(organization)\",\"kit\":{\"resource\":\"http://localhost:(kit)/mcp\",\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\",\"allowed\":true},\"sharedKeys\":[],\"products\":[{\"id\":\"tables\",\"name\":\"Tables\",\"url\":\"http://localhost:47423\",\"allowed\":[\"read\",\"write\"],\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"},{\"id\":\"memory\",\"name\":\"Memory\",\"url\":\"http://localhost:47426\",\"allowed\":null,\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"}]}"
+  ],
+  "GET /api/%6de": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"Sign in first.\"}}"
+  ],
+  "GET /api/%6de as Mia": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"person\":{\"id\":\"(mia)\",\"name\":\"Mia Holm\",\"email\":\"mia.holm@example.com\"},\"organizations\":[{\"id\":\"(organization)\",\"name\":\"Halden Capital\",\"role\":\"member\"}],\"accessUrl\":\"http://localhost:(access)\",\"organization\":\"(organization)\",\"kit\":{\"resource\":\"http://localhost:(kit)/mcp\",\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\",\"allowed\":true},\"sharedKeys\":[],\"products\":[{\"id\":\"tables\",\"name\":\"Tables\",\"url\":\"http://localhost:47423\",\"allowed\":[\"read\",\"write\"],\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"},{\"id\":\"memory\",\"name\":\"Memory\",\"url\":\"http://localhost:47426\",\"allowed\":null,\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"}]}"
+  ],
+  "GET /x/../api/me": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"Sign in first.\"}}"
+  ],
+  "GET /x/../api/me as Mia": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"person\":{\"id\":\"(mia)\",\"name\":\"Mia Holm\",\"email\":\"mia.holm@example.com\"},\"organizations\":[{\"id\":\"(organization)\",\"name\":\"Halden Capital\",\"role\":\"member\"}],\"accessUrl\":\"http://localhost:(access)\",\"organization\":\"(organization)\",\"kit\":{\"resource\":\"http://localhost:(kit)/mcp\",\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\",\"allowed\":true},\"sharedKeys\":[],\"products\":[{\"id\":\"tables\",\"name\":\"Tables\",\"url\":\"http://localhost:47423\",\"allowed\":[\"read\",\"write\"],\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"},{\"id\":\"memory\",\"name\":\"Memory\",\"url\":\"http://localhost:47426\",\"allowed\":null,\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"}]}"
+  ]
+}

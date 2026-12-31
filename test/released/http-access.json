@@ -1,0 +1,59 @@
+{
+  "GET /access/signin?return=/": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /access/signout": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "POST /access/signout as Ben": [
+    "303",
+    "cache-control: no-store",
+    "location: /",
+    "set-cookie: pretend-session=; Path=/; Max-Age=0",
+    "",
+    ""
+  ],
+  "GET /access/callback": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /access/missing": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /.well-known/oauth-protected-resource": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /.well-known/oauth-protected-resource/v1": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /.well-known/missing": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ]
+}

@@ -1,0 +1,240 @@
+{
+  "GET /": [
+    "303",
+    "cache-control: no-store",
+    "location: /access/signin?return=%2F",
+    "",
+    ""
+  ],
+  "GET /index.html": [
+    "200",
+    "content-length: (right)",
+    "content-type: text/html; charset=utf-8",
+    "last-modified: (time)",
+    "",
+    "<!doctype html><title>The demo</title>"
+  ],
+  "GET /assets/index-abc.js": [
+    "200",
+    "content-length: (right)",
+    "content-type: text/javascript; charset=utf-8",
+    "last-modified: (time)",
+    "",
+    "console.log(1)"
+  ],
+  "GET /assets/index-abc.css": [
+    "200",
+    "content-length: (right)",
+    "content-type: text/css; charset=utf-8",
+    "last-modified: (time)",
+    "",
+    "body{}"
+  ],
+  "GET /assets/geist.woff2": [
+    "200",
+    "content-length: (right)",
+    "content-type: font/woff2",
+    "last-modified: (time)",
+    "",
+    "font"
+  ],
+  "GET /icon.svg": [
+    "200",
+    "content-length: (right)",
+    "content-type: image/svg+xml; charset=utf-8",
+    "last-modified: (time)",
+    "",
+    "<svg/>"
+  ],
+  "GET /with%20space.txt": [
+    "200",
+    "content-length: (right)",
+    "content-type: text/plain; charset=utf-8",
+    "last-modified: (time)",
+    "",
+    "space"
+  ],
+  "GET /fonts": [
+    "200",
+    "content-length: (right)",
+    "content-type: text/html; charset=utf-8",
+    "last-modified: (time)",
+    "",
+    "<p>Fonts</p>"
+  ],
+  "GET /fonts/": [
+    "200",
+    "content-length: (right)",
+    "content-type: text/html; charset=utf-8",
+    "last-modified: (time)",
+    "",
+    "<p>Fonts</p>"
+  ],
+  "GET /assets": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /missing": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /assets/missing.js": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /?a=1": [
+    "303",
+    "cache-control: no-store",
+    "location: /access/signin?return=%2F%3Fa%3D1",
+    "",
+    ""
+  ],
+  "GET //": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /%2e%2e/secret.txt": [
+    "400",
+    "",
+    ""
+  ],
+  "GET /../secret.txt": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /..%2fsecret.txt": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /assets/..%2f..%2f..%2fsecret.txt": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /%zz": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET / as Mia": [
+    "200",
+    "content-length: (right)",
+    "content-type: text/html; charset=utf-8",
+    "last-modified: (time)",
+    "",
+    "<!doctype html><title>The demo</title>"
+  ],
+  "GET /index.html as Mia": [
+    "200",
+    "content-length: (right)",
+    "content-type: text/html; charset=utf-8",
+    "last-modified: (time)",
+    "",
+    "<!doctype html><title>The demo</title>"
+  ],
+  "GET /missing as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /?a=1 as Mia": [
+    "200",
+    "content-length: (right)",
+    "content-type: text/html; charset=utf-8",
+    "last-modified: (time)",
+    "",
+    "<!doctype html><title>The demo</title>"
+  ],
+  "HEAD / as Mia": [
+    "200",
+    "content-length: 38",
+    "content-type: text/html; charset=utf-8",
+    "last-modified: (time)",
+    "",
+    ""
+  ],
+  "HEAD /icon.svg as Mia": [
+    "200",
+    "content-length: 6",
+    "content-type: image/svg+xml; charset=utf-8",
+    "last-modified: (time)",
+    "",
+    ""
+  ],
+  "POST / as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "POST /icon.svg as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "OPTIONS / as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "OPTIONS /icon.svg as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "DELETE / as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "DELETE /icon.svg as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /icon.svg {\"range\":\"bytes=0-2\"}": [
+    "206",
+    "accept-ranges: bytes",
+    "content-length: (right)",
+    "content-range: bytes 0-2/6",
+    "content-type: image/svg+xml; charset=utf-8",
+    "last-modified: (time)",
+    "",
+    "<sv"
+  ]
+}

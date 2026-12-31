@@ -1,0 +1,177 @@
+{
+  "POST /api/story/doc-parser": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"Sign in first.\"}}"
+  ],
+  "POST /api/story/doc-parser as Mia {\"origin\":\"https://evil.example\"}": [
+    "403",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"This request came from another site.\"}}"
+  ],
+  "GET /api/story/doc-parser as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "POST /api/story/doc-parser as Mia": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"says\":\"Read the report into text, with its key figures as a table: 3 years.\",\"show\":{\"kind\":\"report\",\"report\":{\"years\":[{\"year\":\"2023\",\"revenue\":412,\"ebitda\":74.2,\"cash\":31.5,\"debt\":182},{\"year\":\"2024\",\"revenue\":451,\"ebitda\":85.7,\"cash\":38.9,\"debt\":171.4},{\"year\":\"2025\",\"revenue\":498,\"ebitda\":99.6,\"cash\":47.2,\"debt\":159.4}],\"leverage\":1.6,\"limit\":3}},\"text\":\"# Nordvik Marine\\n\\nAnnual report 2025, summary for lenders and investors\\n\\n## Key figures\\n\\nIn millions of euros.\\n\\n| Year | Revenue | EBITDA | Free cash flow | Net debt |\\n| - | - | - | - | - |\\n| 2023 | 412.0 | 74.2 | 31.5 | 182.0 |\\n| 2024 | 451.0 | 85.7 | 38.9 | 171.4 |\\n| 2025 | 498.0 | 99.6 | 47.2 | 159.4 |\\n\\n## Debt\\n\\nAt the end of 2025, net debt was 1.6 times EBITDA. Under the loan agreement, net debt may not exceed\\n3.0 times EBITDA at the end of any quarter. The loan falls due in June 2029.\",\"checks\":[{\"says\":\"Net debt to EBITDA works out at 1.6x, as the report says\",\"ok\":true},{\"says\":\"Found the lenders' limit, 3.0x\",\"ok\":true}],\"step\":\"doc-parser\",\"status\":\"done\",\"milliseconds\":0}"
+  ],
+  "POST /api/story/tables as Mia": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"says\":\"Made a base with 3 years of figures, and 4 tasks until the decision.\",\"show\":{\"kind\":\"tables\",\"years\":[{\"year\":\"2023\",\"revenue\":412,\"ebitda\":74.2,\"cash\":31.5,\"debt\":182,\"leverage\":2.452830188679245},{\"year\":\"2024\",\"revenue\":451,\"ebitda\":85.7,\"cash\":38.9,\"debt\":171.4,\"leverage\":2},{\"year\":\"2025\",\"revenue\":498,\"ebitda\":99.6,\"cash\":47.2,\"debt\":159.4,\"leverage\":1.600401606425703}],\"tasks\":4},\"checks\":[{\"says\":\"Its own formula gives the same leverage for every year\",\"ok\":true}],\"open\":{\"product\":\"tables\",\"path\":\"/#a_0\"},\"step\":\"tables\",\"status\":\"done\",\"milliseconds\":0}"
+  ],
+  "POST /api/story/tables as Ben": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"step\":\"tables\",\"status\":\"failed\",\"says\":\"Allow Agent Kit for this organization first.\",\"checks\":[],\"milliseconds\":0}"
+  ],
+  "POST /api/story/tables as Eve": [
+    "403",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"You are not in the organization of this demo.\"}}"
+  ],
+  "POST /api/story/access as Mia": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"says\":\"Mia Holm signed in once. This app may work in 1 products as an agent of Mia Holm.\",\"show\":{\"kind\":\"access\",\"person\":\"Mia Holm\",\"products\":[\"Tables\"]},\"checks\":[{\"says\":\"Belongs to Halden Capital\",\"ok\":true},{\"says\":\"Agent Kit is connected to this organization\",\"ok\":true}],\"step\":\"access\",\"status\":\"done\",\"milliseconds\":0}"
+  ],
+  "POST /api/story/crm as Mia": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"step\":\"crm\",\"status\":\"skipped\",\"says\":\"Product not installed.\",\"checks\":[],\"milliseconds\":0}"
+  ],
+  "POST /api/story/memory as Mia": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"step\":\"memory\",\"status\":\"skipped\",\"says\":\"This product is unavailable for the current grant.\",\"checks\":[],\"milliseconds\":0}"
+  ],
+  "POST /api/story/harness as Mia": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"status\":\"skipped\",\"says\":\"Add a key for Claude, GPT or Gemini under Your kit, then try this step again.\",\"checks\":[],\"step\":\"harness\",\"milliseconds\":0}"
+  ],
+  "POST /api/story/paint as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"There is no such step.\"}}"
+  ],
+  "POST /api/story/Tables as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"There is no such step.\"}}"
+  ],
+  "POST /api/story/%74ables as Ben": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"step\":\"tables\",\"status\":\"failed\",\"says\":\"Allow Agent Kit for this organization first.\",\"checks\":[],\"milliseconds\":0}"
+  ],
+  "POST /api/story/tables/ as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "POST /api/story/constructor as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"There is no such step.\"}}"
+  ],
+  "GET /api/story/restart as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "POST /api/story/restart as Ben {\"origin\":\"https://evil.example\"}": [
+    "403",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"This request came from another site.\"}}"
+  ],
+  "POST /api/story/restart as Ben": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "[]"
+  ],
+  "GET /api/story as Mia {\"accept\":\"text/html\"}": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "[{\"says\":\"Mia Holm signed in once. This app may work in 1 products as an agent o… (2359 bytes)"
+  ],
+  "POST /api/read {\"content-type\":\"multipart/form-data; boundary=b\"} --b\r\ncontent-disposition: form-data; name=\"file\"; filename=\"": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"Sign in first.\"}}"
+  ],
+  "POST /api/read as Mia {\"content-type\":\"multipart/form-data; boundary=b\"} --b\r\ncontent-disposition: form-data; name=\"file\"; filename=\"": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"name\":\"a.pdf\",\"text\":\"# Nordvik Marine\\n\\nAnnual report 2025, summary for lenders and investors\\n\\n## Key figures\\n\\nIn millions of euros.\\n\\n| Year | Revenue | EBITDA | Free cash flow | Net debt |\\n| - | - | - | - | - |\\n| 2023 | 412.0 | 74.2 | 31.5 | 182.0 |\\n| 2024 | 451.0 | 85.7 | 38.9 | 171.4 |\\n| 2025 | 498.0 | 99.6 | 47.2 | 159.4 |\\n\\n## Debt\\n\\nAt the end of 2025, net debt was 1.6 times EBITDA. Under the loan agreement, net debt may not exceed\\n3.0 times EBITDA at the end of any quarter. The loan falls due in June 2029.\"}"
+  ],
+  "POST /api/read as Mia {\"content-type\":\"multipart/form-data; boundary=b\"} --b\r\ncontent-disposition: form-data; name=\"file\"\r\n\r\nno file\r": [
+    "400",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"Choose a file.\"}}"
+  ],
+  "POST /api/read as Mia {\"content-type\":\"multipart/form-data; boundary=b\",\"origin\":\"https://evil.example\"} --b\r\ncontent-disposition: form-data; name=\"file\"; filename=\"": [
+    "403",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"This request came from another site.\"}}"
+  ],
+  "POST /api/read as Mia {\"content-type\":\"multipart/form-data; boundary=b\",\"content-length\":\"25000001\"}": [
+    "502",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"\"}}"
+  ]
+}

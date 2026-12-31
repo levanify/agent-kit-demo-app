@@ -1,0 +1,44 @@
+{
+  "POST /api/read as Mia {\"content-type\":\"multipart/form-data; boundary=b\"} --b\r\ncontent-disposition: form-data; name=\"file\"; filename=\"": [
+    "502",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"The document parser does not accept the key.\"}}"
+  ],
+  "POST /api/story/doc-parser as Mia": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"step\":\"doc-parser\",\"status\":\"failed\",\"says\":\"Step could not be verified. Check permissions and product history.\",\"checks\":[],\"milliseconds\":0}"
+  ],
+  "GET /api/health as Mia": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "[{\"id\":\"kit\",\"up\":true,\"problem\":null},{\"id\":\"access\",\"up\":false,\"problem\":null},{\"id\":\"tables\",\"up\":false,\"problem\":null},{\"id\":\"memory\",\"up\":false,\"problem\":\"It did not start.\"},{\"id\":\"doc-parser\",\"up\":true,\"problem\":null}]"
+  ],
+  "POST /api/read as Mia {\"content-type\":\"multipart/form-data; boundary=b\"} nothing": [
+    "502",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"Failed to parse body as FormData.\"}}"
+  ],
+  "POST /api/read as Mia {}": [
+    "502",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"Content-Type was not one of \\\"multipart/form-data\\\" or \\\"application/x-www-form-urlencoded\\\".\"}}"
+  ],
+  "POST /api/read as Mia": [
+    "502",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"Content-Type was not one of \\\"multipart/form-data\\\" or \\\"application/x-www-form-urlencoded\\\".\"}}"
+  ]
+}
