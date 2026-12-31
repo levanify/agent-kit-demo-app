@@ -9,7 +9,7 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { type Duration, Effect, Option, Redacted, Schedule } from "effect";
 import { onFiles } from "./files.ts";
@@ -140,6 +140,15 @@ const environmentOf = (env: Program["env"]) => ({
   ),
 });
 
+/** Somebody can remove the folder of the logs meanwhile, or fill the disk. That is no reason to stop a product. */
+function write(file: string, text: string) {
+  try {
+    mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+    appendFileSync(file, text);
+  } catch (error) {
+    process.stderr.write(`${file}: ${String(error)}\n`);
+  }
+}
 /** What it prints goes to the file, without the secret that it prints. */
 function begin(file: string, { command, args, cwd, env, hidden }: Program): ChildProcess {
   const secret = hidden && Redacted.value(hidden);
@@ -153,8 +162,7 @@ function begin(file: string, { command, args, cwd, env, hidden }: Program): Chil
   });
   closeSync(log);
   for (const input of [child.stdout, child.stderr])
-    if (input)
-      createInterface({ input }).on("line", (line) => appendFileSync(file, `${clean(line)}\n`));
+    if (input) createInterface({ input }).on("line", (line) => write(file, `${clean(line)}\n`));
   everything.add(child);
   child.once("exit", () => everything.delete(child));
   child.once("error", () => everything.delete(child));
