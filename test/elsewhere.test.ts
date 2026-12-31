@@ -6,9 +6,9 @@ import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { parseEnv } from "node:util";
 import { pretendAccess } from "./access.ts";
+import { outside } from "./outside.ts";
 
 const main = join(import.meta.dirname, "../kit/src/main.ts");
-const { INIT_CWD: _, ...env } = process.env;
 
 /** Products that run on servers already, and an Agent Access there. */
 async function start(t: TestContext) {
@@ -21,7 +21,7 @@ async function start(t: TestContext) {
   const run = async (...options: string[]) => {
     const child = spawn(process.execPath, [main, "kit", ...options], {
       cwd: folder,
-      env: { ...env, AGENT_ACCESS_OWNER_KEY: "owner", KIT_ORIGIN: "https://kit.example.com" },
+      env: { ...outside, AGENT_ACCESS_OWNER_KEY: "owner", KIT_ORIGIN: "https://kit.example.com" },
     });
     let says = "";
     for (const stream of [child.stdout, child.stderr])

@@ -1,29 +1,4 @@
-import type { ProductId } from "../server/settings.ts";
-import type { Result, Show, Step, Task } from "../server/story/types.ts";
-
-export type { ProductId, Result, Show, Step, Task };
-export interface Me {
-  person: { id: string; name: string; email: string };
-  organizations: { id: string; name: string; role: string }[];
-  accessUrl: string;
-  organization: string;
-  kit: { resource: string; allowPage: string | null; allowed: boolean };
-  /** Of models that this server pays for. */
-  sharedKeys: string[];
-  products: {
-    id: ProductId;
-    name: string;
-    url: string;
-    allowed: string[] | null;
-    allowPage: string | null;
-  }[];
-}
-export interface Health {
-  id: string;
-  up: boolean;
-  problem: string | null;
-}
-
+/** Asks the server of this page. */
 export async function api<T>(
   path: string,
   method: "GET" | "POST" = "GET",

@@ -81,5 +81,8 @@ else {
   for (const id of ids)
     if (next[id]?.commit !== pins[id].commit)
       console.log(`  ${id.padEnd(11)} ${pins[id].version} -> ${next[id]?.version}`);
-  console.log("Wrote kit/pins.json. Test it with: pnpm test:installed");
+  console.log(
+    `Wrote kit/pins.json. Test it with: pnpm test:installed
+Raise "version" in package.json and kit/package.json in the same change. Only a new version copies people's data before the new products open it.`,
+  );
 }

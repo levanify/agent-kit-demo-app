@@ -1,0 +1,16 @@
+[
+  [
+    "502",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"Wait for the current step\"}}"
+  ],
+  [
+    "502",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"message\":\"Wait for this step to finish\"}}"
+  ]
+]

@@ -1,0 +1,343 @@
+{
+  "GET /health": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"ok\":true}"
+  ],
+  "GET /health as Mia": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"ok\":true}"
+  ],
+  "GET /healthz": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"ok\":true}"
+  ],
+  "GET /healthz as Mia": [
+    "200",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"ok\":true}"
+  ],
+  "GET /Healthz": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /Healthz as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /healthz/": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /healthz/ as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /v1": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Sign in, or send a valid token as a bearer token.\"}}"
+  ],
+  "GET /v1 as Mia": [
+    "404",
+    "cache-control: no-store",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
+  ],
+  "GET /v1/": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Sign in, or send a valid token as a bearer token.\"}}"
+  ],
+  "GET /v1/ as Mia": [
+    "404",
+    "cache-control: no-store",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
+  ],
+  "GET /v1/missing": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Sign in, or send a valid token as a bearer token.\"}}"
+  ],
+  "GET /v1/missing as Mia": [
+    "404",
+    "cache-control: no-store",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
+  ],
+  "GET /v1/me": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Sign in, or send a valid token as a bearer token.\"}}"
+  ],
+  "GET /v1/me as Mia": [
+    "200",
+    "cache-control: no-store",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"person\":{\"id\":\"(mia)\",\"name\":\"Mia Holm\"},\"organizations\":[{\"id\":\"(organization)\",\"name\":\"Halden Capital\"}],\"alone\":false}"
+  ],
+  "GET /v1/products": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Sign in, or send a valid token as a bearer token.\"}}"
+  ],
+  "GET /v1/products as Mia": [
+    "200",
+    "cache-control: no-store",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"products\":[{\"name\":\"agent-kit\",\"label\":\"Agent Kit\",\"url\":\"http://localhost:(kit)/mcp\",\"page\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)\",\"allowed\":{\"organization\":\"(organization)\"}}]}"
+  ],
+  "GET /v1/models": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Sign in, or send a valid token as a bearer token.\"}}"
+  ],
+  "GET /v1/models as Mia": [
+    "200",
+    "cache-control: no-store",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"models\":[(models)],\"tools\":[\"mcp\"]}"
+  ],
+  "GET /v1/keys": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Sign in, or send a valid token as a bearer token.\"}}"
+  ],
+  "GET /v1/keys as Mia": [
+    "200",
+    "cache-control: no-store",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"keys\":[]}"
+  ],
+  "GET /v1/conversations": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Sign in, or send a valid token as a bearer token.\"}}"
+  ],
+  "GET /v1/conversations as Mia": [
+    "200",
+    "cache-control: no-store",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"conversations\":[]}"
+  ],
+  "GET /V1/me": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /V1/me as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /v1//me": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Sign in, or send a valid token as a bearer token.\"}}"
+  ],
+  "GET /v1//me as Mia": [
+    "404",
+    "cache-control: no-store",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
+  ],
+  "GET //v1/me": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET //v1/me as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /%761/me": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /%761/me as Mia": [
+    "404",
+    "content-length: (right)",
+    "content-type: text/plain; charset=UTF-8",
+    "",
+    "404 Not Found"
+  ],
+  "GET /v1/%6de": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Sign in, or send a valid token as a bearer token.\"}}"
+  ],
+  "GET /v1/%6de as Mia": [
+    "200",
+    "cache-control: no-store",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"person\":{\"id\":\"(mia)\",\"name\":\"Mia Holm\"},\"organizations\":[{\"id\":\"(organization)\",\"name\":\"Halden Capital\"}],\"alone\":false}"
+  ],
+  "GET /v1/me/": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Sign in, or send a valid token as a bearer token.\"}}"
+  ],
+  "GET /v1/me/ as Mia": [
+    "404",
+    "cache-control: no-store",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
+  ],
+  "HEAD /v1/me as Mia": [
+    "200",
+    "cache-control: no-store",
+    "content-type: application/json",
+    "",
+    ""
+  ],
+  "OPTIONS /v1/me as Mia": [
+    "404",
+    "cache-control: no-store",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
+  ],
+  "GET /v1/me {\"authorization\":\"Bearer wrong\"}": [
+    "401",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Sign in, or send a valid token as a bearer token.\"}}"
+  ],
+  "POST /v1/conversations as Mia {\"content-type\":\"application/json\"} {\"title\":\"One\"}": [
+    "201",
+    "cache-control: no-store",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"id\":\"(id)\",\"organization\":\"(organization)\",\"title\":\"One\",\"createdAt\":\"(time)\",\"updatedAt\":\"(time)\",\"allowed\":[],\"instructions\":\"\",\"tools\":\"mcp\",\"approval\":\"ask\",\"connections\":[\"agent-kit\"]}"
+  ],
+  "POST /v1/conversations as Mia {\"content-type\":\"application/json\"} {": [
+    "400",
+    "cache-control: no-store",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"invalid\",\"message\":\"The body must be JSON.\"}}"
+  ],
+  "POST /v1/conversations as Mia {\"content-type\":\"application/json\"} {\"titel\":1}": [
+    "400",
+    "cache-control: no-store",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"invalid\",\"message\":\"â Unrecognized key: \\\"titel\\\"\"}}"
+  ],
+  "POST /v1/conversations as Mia {\"content-type\":\"application/json\",\"origin\":\"https://evil.example\"} {\"title\":\"Two\"}": [
+    "403",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"forbidden\",\"message\":\"This request came from another site.\"}}"
+  ],
+  "GET /v1/conversations/nothing as Mia": [
+    "404",
+    "cache-control: no-store",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is no such conversation.\"}}"
+  ],
+  "GET /v1/conversations/nothing/events as Mia": [
+    "404",
+    "cache-control: no-store",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is no such conversation.\"}}"
+  ],
+  "DELETE /v1/keys/anthropic as Mia": ["204", "cache-control: no-store", "", ""],
+  "POST /v1/keys as Mia {\"content-type\":\"application/json\"} {\"type\":\"openai\"}": [
+    "404",
+    "cache-control: no-store",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
+  ]
+}

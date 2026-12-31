@@ -1,147 +1,37 @@
-import type { ClientConversation, Model, Product, SavedKey } from "@levanify/harness-client";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, type Health, type Me, type ProductId } from "./api.ts";
+import { useEffect } from "react";
 import { Chat } from "./Chat.tsx";
-import { client } from "./client.ts";
+import { isNarrow } from "./commands.ts";
 import { Icon, Sign } from "./icons.tsx";
 import { Kit } from "./Kit.tsx";
+import { useProgram } from "./program.ts";
 import { Story } from "./Story.tsx";
+import { isUp } from "./state.ts";
 import { Workspace } from "./Workspace.tsx";
 
-export interface Goal {
-  product: ProductId;
-  path: string;
-}
-type Page = "chat" | "tour" | "kit";
-/** Which keys can pay for the models of a lab. */
-const keysFor = {
-  claude: ["anthropic", "bedrock"],
-  codex: ["openai"],
-  antigravity: ["gemini"],
-};
-
-const read = () => {
-  const [page, id] = location.hash.slice(1).split("/");
-  return {
-    page: (page === "tour" || page === "kit" ? page : "chat") as Page,
-    id: page === "chat" ? id : undefined,
-  };
-};
-
 export function App() {
-  const [me, setMe] = useState<Me>();
-  const [health, setHealth] = useState<Health[]>([]);
-  const [place, setPlace] = useState(read);
-  const [conversations, setConversations] = useState<ClientConversation[]>([]);
-  const [models, setModels] = useState<readonly Model[]>([]);
-  const [keys, setKeys] = useState<SavedKey[]>([]);
-  /** As Harness knows them, with the names that a conversation connects them by. */
-  const [plugs, setPlugs] = useState<Product[]>([]);
-  const [unplugged, setUnplugged] = useState<string[]>(["agent-kit"]);
-  /** A product has a frame from its first visit on, so that nothing in it is lost. */
-  const [frames, setFrames] = useState<Partial<Record<ProductId, { path: string; visit: number }>>>(
-    {},
-  );
-  const [shown, setShown] = useState<ProductId>();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [problem, setProblem] = useState<string>();
-
+  const [model, tell] = useProgram();
+  const { conversations, isMenuOpen, me, place, problem, shown } = model;
   useEffect(() => {
-    const look = () =>
-      Promise.all([
-        api<Me>("/me").then((user) => {
-          setMe(user);
-          const legacy = localStorage.getItem("unplugged");
-          const key = `kit-disabled:${user.person.id}`;
-          const disabled = localStorage.getItem(key);
-          setUnplugged((disabled ?? legacy ?? "[]") === "[]" ? [] : ["agent-kit"]);
-        }),
-        api<Health[]>("/health").then(setHealth),
-      ]).then(
-        () => setProblem(undefined),
-        (error: Error) => setProblem(error.message),
-      );
-    void look();
-    const timer = setInterval(look, 15_000);
-    const onHash = () => {
-      setPlace(read());
-      setMenuOpen(false);
-      if (matchMedia("(max-width: 1180px)").matches) setShown(undefined);
-    };
-    addEventListener("hashchange", onHash);
-    return () => {
-      clearInterval(timer);
-      removeEventListener("hashchange", onHash);
-    };
-  }, []);
-  useEffect(() => {
-    if (!menuOpen) return;
+    if (!isMenuOpen) return;
     const onKey = ({ key }: KeyboardEvent) => {
-      if (key !== "Escape") return;
-      setMenuOpen(false);
-      document.querySelector<HTMLButtonElement>(".menu")?.focus();
+      if (key === "Escape") tell({ type: "menu", isOpen: false, byKey: true });
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [menuOpen]);
-  const refresh = useCallback(async () => {
-    const [kept, offer, saved, products] = await Promise.all([
-      client.conversations(),
-      client.models(),
-      client.keys(),
-      client.products(location.href),
-    ]);
-    setConversations(kept);
-    setModels(offer.models);
-    setKeys(saved);
-    setPlugs(products);
-  }, []);
-  useEffect(() => void refresh().catch((error: Error) => setProblem(error.message)), [refresh]);
-
-  const go = useCallback((page: Page, id?: string) => {
-    if (matchMedia("(max-width: 1180px)").matches) setShown(undefined);
-    location.hash = id ? `${page}/${id}` : page;
-    setMenuOpen(false);
-  }, []);
-  const visit = useCallback((product: ProductId, path?: string) => {
-    setShown(product);
-    setMenuOpen(false);
-    setFrames((all) => {
-      const now = all[product];
-      if (now && (path === undefined || path === now.path)) return all;
-      return {
-        ...all,
-        [product]: { path: path ?? "/", visit: (now?.visit ?? 0) + 1 },
-      };
-    });
-  }, []);
-  const plug = (name: string, on: boolean) => {
-    const next = on ? unplugged.filter((one) => one !== name) : [...unplugged, name];
-    if (me) localStorage.setItem(`kit-disabled:${me.person.id}`, JSON.stringify(next));
-    setUnplugged(next);
-  };
-  const usable = useMemo(() => {
-    const types = new Set<string>([...(me?.sharedKeys ?? []), ...keys.map(({ type }) => type)]);
-    return models.filter(({ harness }) => keysFor[harness].some((type) => types.has(type)));
-  }, [me, keys, models]);
+  }, [isMenuOpen, tell]);
 
   if (!me) return <p className="starting">{problem ?? <Sign of="harness" />}</p>;
-  const isUp = (id: string) => health.find((one) => one.id === id)?.up ?? true;
-  const remove = async (id: string, title: string) => {
-    if (!confirm(`Delete "${title}"? It cannot be brought back.`)) return;
-    await client.deleteConversation(id);
-    if (place.id === id) go("chat");
-    await refresh();
-  };
+  const go = (page: "chat" | "tour" | "kit", id?: string) =>
+    tell({ type: "go", page, ...(id && { id }), isNarrow: isNarrow() });
 
   return (
-    <div className="app" data-workspace={shown !== undefined} data-menu={menuOpen}>
-      {menuOpen && (
+    <div className="app" data-workspace={shown !== undefined} data-menu={isMenuOpen}>
+      {isMenuOpen && (
         <button
           className="shade"
           type="button"
           aria-label="Close menu"
-          onClick={() => setMenuOpen(false)}
+          onClick={() => tell({ type: "menu", isOpen: false })}
         />
       )}
       <nav aria-label="Agent Kit">
@@ -171,10 +61,15 @@ export function App() {
         </button>
         <h2>Products</h2>
         {me.products.map(({ id, name }) => (
-          <button key={id} type="button" aria-pressed={shown === id} onClick={() => visit(id)}>
+          <button
+            key={id}
+            type="button"
+            aria-pressed={shown === id}
+            onClick={() => tell({ type: "visit", product: id })}
+          >
             <Sign of={id} />
             {name}
-            {!isUp(id) && <em>Not running</em>}
+            {!isUp(model, id) && <em>Not running</em>}
           </button>
         ))}
         <h2>Chats</h2>
@@ -192,7 +87,7 @@ export function App() {
                 type="button"
                 className="bare"
                 aria-label={`Delete ${title || "this chat"}`}
-                onClick={() => remove(id, title || "Untitled")}
+                onClick={() => tell({ type: "remove", id, title: title || "Untitled" })}
               >
                 <Icon of="bin" />
               </button>
@@ -221,14 +116,8 @@ export function App() {
           type="button"
           className="bare menu"
           aria-label="Menu"
-          aria-expanded={menuOpen}
-          onClick={() => {
-            setMenuOpen(!menuOpen);
-            if (!menuOpen)
-              requestAnimationFrame(() =>
-                document.querySelector<HTMLButtonElement>("nav .new")?.focus(),
-              );
-          }}
+          aria-expanded={isMenuOpen}
+          onClick={() => tell({ type: "menu", isOpen: !isMenuOpen })}
         >
           <Icon of="menu" />
         </button>
@@ -238,50 +127,15 @@ export function App() {
           </p>
         )}
         {place.page === "chat" && (
-          <Chat
-            key={place.id ?? "new"}
-            me={me}
-            id={place.id}
-            models={usable}
-            plugs={plugs}
-            unplugged={unplugged}
-            shown={shown}
-            onPlug={plug}
-            onStarted={(id) => {
-              go("chat", id);
-              void refresh();
-            }}
-            onOpen={visit}
-            onPage={go}
-          />
+          <Chat key={place.id ?? "new"} model={model} me={me} tell={tell} />
         )}
-        {place.page === "kit" && (
-          <Kit
-            me={me}
-            health={health}
-            keys={keys}
-            unplugged={unplugged}
-            onPlug={plug}
-            onChanged={refresh}
-            onOpen={visit}
-          />
-        )}
+        {place.page === "kit" && <Kit model={model} me={me} tell={tell} />}
         {/* Stays, so that it goes on while somebody looks elsewhere. */}
         <div className="pane" hidden={place.page !== "tour"}>
-          <Story
-            parserUp={isUp("doc-parser")}
-            onOpen={({ product, path }) => visit(product, path)}
-            onKeys={() => go("kit")}
-          />
+          <Story model={model} tell={tell} />
         </div>
       </main>
-      <Workspace
-        products={me.products}
-        frames={frames}
-        shown={shown}
-        onShow={visit}
-        onClose={() => setShown(undefined)}
-      />
+      <Workspace model={model} me={me} tell={tell} />
     </div>
   );
 }

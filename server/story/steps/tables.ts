@@ -1,7 +1,7 @@
-import { z } from "zod";
-import { leverageOf, type Year } from "../report.ts";
-import { type Play, pathOf, type Stage, same } from "../stage.ts";
-import { need, type Task } from "../types.ts";
+import { Effect, Schema } from "effect";
+import { leverageOf, pathOf, same } from "../report.ts";
+import { type Play, Stage } from "../stage.ts";
+import { need, type Year } from "../types.ts";
 
 const plan = [
   { Task: "Check the model", Owner: "Ben Aas", Due: "2027-01-11", Stage: "To do" },
@@ -12,28 +12,31 @@ const plan = [
 /** How Tables shows money, in millions. */
 const euro = { format: "money", symbol: "€", decimals: 1 };
 
-const Figure = z.object({
-  values: z.object({
-    Year: z.string(),
-    Revenue: z.number(),
-    EBITDA: z.number(),
-    "Free cash flow": z.number(),
-    "Net debt": z.number(),
-    "Net debt to EBITDA": z.number(),
+const Figure = Schema.Struct({
+  values: Schema.Struct({
+    Year: Schema.String,
+    Revenue: Schema.Finite,
+    EBITDA: Schema.Finite,
+    "Free cash flow": Schema.Finite,
+    "Net debt": Schema.Finite,
+    "Net debt to EBITDA": Schema.Finite,
   }),
 });
-const Planned = z.object({
-  id: z.string(),
-  values: z.object({ Task: z.string(), Due: z.string(), Owner: z.string() }),
+const Planned = Schema.Struct({
+  id: Schema.String,
+  values: Schema.Struct({ Task: Schema.String, Due: Schema.String, Owner: Schema.String }),
 });
-const recordsOf = <T extends z.ZodType>(record: T) => z.object({ records: z.array(record) });
+const recordsOf = <S extends Schema.Constraint>(record: S) =>
+  Schema.Struct({ records: Schema.Array(record) });
 
 /** What the steps after this one take from Tables. */
-export async function figuresIn({ made, products }: Stage) {
-  const { records } = await products.tool(
+export const figuresIn = Effect.gen(function* () {
+  const { made, products } = yield* Stage;
+  const base = yield* need((yield* made).base, "Tables");
+  const { records } = yield* products.tool(
     "tables",
     "read_records",
-    { base: need(made.base, "Tables"), table: "Figures" },
+    { base, table: "Figures" },
     recordsOf(Figure),
   );
   return records.map(({ values }) => ({
@@ -44,20 +47,22 @@ export async function figuresIn({ made, products }: Stage) {
     debt: values["Net debt"],
     leverage: values["Net debt to EBITDA"],
   }));
-}
-export async function tasksIn({ made, products }: Stage): Promise<(Task & { id: string })[]> {
-  const { records } = await products.tool(
+});
+export const tasksIn = Effect.gen(function* () {
+  const { made, products } = yield* Stage;
+  const base = yield* need((yield* made).base, "Tables");
+  const { records } = yield* products.tool(
     "tables",
     "read_records",
-    { base: need(made.base, "Tables"), table: "Plan" },
+    { base, table: "Plan" },
     recordsOf(Planned),
   );
   return records.map(({ id, values: { Task: task, Due: due, Owner: owner } }) => ({
     ...{ id, task, due, owner },
   }));
-}
+});
 
-const edits = (years: Year[]) => [
+const edits = (years: readonly Year[]) => [
   {
     edit: "addTable",
     name: "Figures",
@@ -103,29 +108,29 @@ const edits = (years: Year[]) => [
   { edit: "addRecords", table: "Plan", records: plan.map((values) => ({ values })) },
 ];
 
-export const tables: Play = async (stage) => {
-  const { made, run, write } = stage;
-  const { years } = need(made.report, "Doc Parser");
-  const { base, revision, address } = await write(
+export const tables: Play = Effect.gen(function* () {
+  const { made, learn, run, write } = yield* Stage;
+  const { years } = yield* need((yield* made).report, "Doc Parser");
+  const { base, revision, address } = yield* write(
     "tables",
     "create_base",
     { title: "Nordvik Marine" },
-    z.object({ base: z.string(), revision: z.number(), address: z.string() }),
+    Schema.Struct({ base: Schema.String, revision: Schema.Finite, address: Schema.String }),
   );
-  await write(
+  yield* write(
     "tables",
     "edit_base",
     {
       ...{ base, revision, operationKey: run, edits: edits(years) },
       says: "Set up the case from the annual report",
     },
-    z.object({ revision: z.number() }),
+    Schema.Struct({ revision: Schema.Finite }),
   );
-  made.base = base;
-  const tasks = await tasksIn(stage);
+  yield* learn({ base });
+  const tasks = yield* tasksIn;
   const taskRecord = tasks[0]?.id;
-  if (taskRecord) made.taskRecord = taskRecord;
-  const kept = await figuresIn(stage);
+  if (taskRecord) yield* learn({ taskRecord });
+  const kept = yield* figuresIn;
   return {
     says: `Made a base with ${kept.length} years of figures, and ${tasks.length} tasks until the decision.`,
     show: { kind: "tables", years: kept, tasks: tasks.length },
@@ -139,4 +144,4 @@ export const tables: Play = async (stage) => {
     ],
     open: { product: "tables", path: pathOf(address) },
   };
-};
+});

@@ -3,19 +3,18 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { signInAsOperator } from "../../server/visitor.ts";
+import { outside } from "../outside.ts";
+import { operatorOf } from "../person.ts";
 import { connectAgent } from "./agent.ts";
 
 const main = join(import.meta.dirname, "../../kit/src/main.ts");
-/** Not what pnpm says about where the tests were started. */
-const { INIT_CWD: _, ...env } = process.env;
 
 export function newKit() {
   const folder = mkdtempSync(join(tmpdir(), "agent-kit-"));
   const read = (file: string) => readFileSync(join(folder, file), "utf8");
   function run(...options: string[]) {
     const { status, stdout, stderr } = spawnSync(process.execPath, [main, folder, ...options], {
-      ...{ cwd: folder, encoding: "utf8", env, maxBuffer: 1e8 },
+      ...{ cwd: folder, encoding: "utf8", env: outside, maxBuffer: 1e8 },
     });
     return { ok: status === 0, says: stdout + stderr };
   }
@@ -36,7 +35,7 @@ export function newKit() {
     },
     /** An agent of whoever runs the server. */
     async agent() {
-      const person = await signInAsOperator(chosen().access, read(".agent-kit/secrets/owner-key"));
+      const person = await operatorOf(chosen().access, read(".agent-kit/secrets/owner-key"));
       return connectAgent(person, this.address(), read(".agent-kit/organization"));
     },
     remove() {

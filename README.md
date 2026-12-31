@@ -49,11 +49,13 @@ The tour and the chat reach the products through Agent Kit, on port 5222. Agent 
 
 To try SDKs that are not released, add `--from <folder>` to `pnpm run setup` or `pnpm run kit`, each time. The folder has checkouts such as `agent-tables-sdk`. What is committed there is copied and built. The checkouts are only read.
 
+**Your data is not copied first with `--from`.** A newer product can change its database so that the release before does not open it any more. Stop, and copy `.agent-kit/` or `data/` yourself, or use another folder.
+
 Office has a part in Rust for large workbooks. Setup takes it from the release of Office and compares its checksum, so you need no Rust.
 
 ## Upgrade from 0.2
 
-Your data stays, and the first start of the new version copies it to `backups/` beside it first: in `data/` for the demo, in `.agent-kit/` for a setup. Office's database is in the copy as `office.sql`.
+Your data stays, and the first start of the new version copies it to `backups/` beside it first: in `data/` for the demo, in `.agent-kit/` for a setup. Office's database is in the copy as `office.sql`. A copy that broke off is made again at the next start, and a product of the new version opens its data only after that.
 
 1. Stop the demo or the setup with the version that you have: Ctrl+C, or `--stop`.
 2. If you added people to CRM by hand, link them while you still have the old version: [how](https://github.com/levanify/agent-crm-sdk#readme). Whoever is linked keeps their records. The demo has linked its two people already.

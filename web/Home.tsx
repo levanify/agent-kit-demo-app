@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import type { Me, ProductId } from "./api.ts";
 import { Sign } from "./icons.tsx";
+import type { Me, ProductId } from "./types.ts";
 
 const ideas: { of: ProductId; title: string; text: string }[] = [
   {

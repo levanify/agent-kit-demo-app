@@ -1,13 +1,17 @@
-import { z } from "zod";
-import { headroomOf, percent, type Year } from "../report.ts";
-import { type Play, pathOf, same } from "../stage.ts";
-import { need } from "../types.ts";
+import { Effect, Schema } from "effect";
+import { headroomOf, pathOf, percent, same } from "../report.ts";
+import { type Play, Stage } from "../stage.ts";
+import { need, type Year } from "../types.ts";
 import { figuresIn } from "./tables.ts";
 
-const Opened = z.object({ revision: z.unknown(), request: z.unknown(), seen: z.unknown() });
-const Results = z.object({ cells: z.array(z.array(z.object({ value: z.number() }))) });
+const Opened = Schema.Struct({
+  ...{ revision: Schema.Unknown, request: Schema.Unknown, seen: Schema.Unknown },
+});
+const Results = Schema.Struct({
+  cells: Schema.Array(Schema.Array(Schema.Struct({ value: Schema.Finite }))),
+});
 
-function edits(years: Year[], limit: number, columns: readonly string[], end: string) {
+function edits(years: readonly Year[], limit: number, columns: readonly string[], end: string) {
   const row = (name: string, cell: (column: string, year: Year, at: number) => string | number) => [
     name,
     ...years.map((year, at) => cell(columns[at] ?? "", year, at)),
@@ -43,17 +47,17 @@ function edits(years: Year[], limit: number, columns: readonly string[], end: st
   ];
 }
 
-export const office: Play = async (stage) => {
-  const { made, run, products, write } = stage;
-  const { limit, leverage } = need(made.report, "Doc Parser");
-  const years = await figuresIn(stage);
-  const { id, url } = await write(
+export const office: Play = Effect.gen(function* () {
+  const { made, run, products, write } = yield* Stage;
+  const { limit, leverage } = yield* need((yield* made).report, "Doc Parser");
+  const years = yield* figuresIn;
+  const { id, url } = yield* write(
     "office",
     "create",
     { type: "spreadsheet", title: "Nordvik Marine model", changeId: `g1-create-${run}` },
-    z.object({ id: z.string(), url: z.string() }),
+    Schema.Struct({ id: Schema.String, url: Schema.String }),
   );
-  const { revision, request, seen } = await products.tool(
+  const { revision, request, seen } = yield* products.tool(
     "office",
     "fetch",
     { id, what: "content" },
@@ -61,16 +65,16 @@ export const office: Play = async (stage) => {
   );
   const columns = years.map((_, at) => String.fromCharCode(66 + at));
   const end = columns.at(-1) ?? "B";
-  await write(
+  yield* write(
     "office",
     "edit",
     {
       ...{ id, changeId: `g1-edit-${run}`, baseRevision: revision, request, seen: [seen] },
       edits: edits(years, limit, columns, end),
     },
-    z.object({}),
+    Schema.Struct({}),
   );
-  const { cells } = await products.tool(
+  const { cells } = yield* products.tool(
     "office",
     "fetch",
     { id, what: "content", place: `Sheet1!B8:${end}10` },
@@ -94,4 +98,4 @@ export const office: Play = async (stage) => {
     ],
     open: { product: "office", path: pathOf(url) },
   };
-};
+});

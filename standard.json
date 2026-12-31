@@ -1,0 +1,189 @@
+{
+  "map": [
+    {
+      "path": "kit/src/folders.ts",
+      "kind": "data",
+      "holds": "the list of products in their order, and where each SDK is"
+    },
+    {
+      "path": "kit/src/kit.ts",
+      "kind": "data",
+      "holds": "what somebody chose"
+    },
+    {
+      "path": "kit/src/program.ts",
+      "kind": "data",
+      "holds": "what is told about a program that is started"
+    },
+    {
+      "path": "kit/src/options.ts",
+      "kind": "data",
+      "holds": "the options of the command, and its help"
+    },
+    {
+      "path": "kit/src/pins.ts",
+      "kind": "data",
+      "holds": "the release of each SDK, from `kit/pins.json`"
+    },
+    {
+      "path": "kit/src/stop.ts",
+      "kind": "data",
+      "holds": "what can go wrong, with what to do about it"
+    },
+    {
+      "path": "kit/src/products.ts",
+      "kind": "rules",
+      "holds": "the one list of products: what each is for, how it is built and started"
+    },
+    {
+      "path": "kit/src/core.ts",
+      "kind": "rules",
+      "holds": "how Agent Access and Kit are started"
+    },
+    {
+      "path": "kit/src/chosen.ts",
+      "kind": "rules",
+      "holds": "what follows from what somebody chose, and how `agent-kit.json` is read"
+    },
+    {
+      "path": "kit/src/settings.ts",
+      "kind": "settings",
+      "holds": "what the setup program is told from outside"
+    },
+    {
+      "path": "kit/src/command.ts",
+      "kind": "actions",
+      "holds": "what a command does: choose, change, start and stop"
+    },
+    {
+      "path": "kit/src/run.ts",
+      "kind": "start",
+      "holds": "runs a command that has something to do"
+    },
+    {
+      "path": "kit/src/main.ts",
+      "kind": "start",
+      "holds": "the start of the setup program, and what it answers at once"
+    },
+    {
+      "path": "kit/src/",
+      "kind": "services",
+      "holds": "one file for each thing the setup program does: files, ports, programs, SDKs, Agent Access, questions"
+    },
+    {
+      "path": "server/api.ts",
+      "kind": "data",
+      "holds": "what the page and the server say to each other"
+    },
+    {
+      "path": "server/story/types.ts",
+      "kind": "data",
+      "holds": "the steps of the tour, what they make, and how a tour is kept"
+    },
+    {
+      "path": "server/story/site.ts",
+      "kind": "data",
+      "holds": "the page for the committee that the tour drafts"
+    },
+    {
+      "path": "server/places.ts",
+      "kind": "rules",
+      "holds": "the ports and addresses of everything in the demo"
+    },
+    {
+      "path": "server/story/report.ts",
+      "kind": "rules",
+      "holds": "how the figures are read out of the annual report, and worked with"
+    },
+    {
+      "path": "server/settings.ts",
+      "kind": "settings",
+      "holds": "what the demo is told from outside"
+    },
+    {
+      "path": "server/story/steps/",
+      "kind": "actions",
+      "holds": "one file for each step of the tour, or for a few small ones"
+    },
+    {
+      "path": "server/story/tour.ts",
+      "kind": "actions",
+      "holds": "a tour: which steps run, and what is kept of them"
+    },
+    {
+      "path": "server/actions.ts",
+      "kind": "actions",
+      "holds": "what the page asks, and who may"
+    },
+    {
+      "path": "server/app.ts",
+      "kind": "edge",
+      "holds": "the page, its API and the chat over HTTP"
+    },
+    {
+      "path": "server/runtime.ts",
+      "kind": "runtime",
+      "holds": "what the demo is made of"
+    },
+    {
+      "path": "server/main.ts",
+      "kind": "start",
+      "holds": "the start of the demo"
+    },
+    {
+      "path": "server/",
+      "kind": "services",
+      "holds": "one file for each thing the demo does: what it starts, the first people, the proxies, Kit, Harness and the files of the page"
+    },
+    {
+      "path": "web/types.ts",
+      "kind": "data",
+      "holds": "the types that the page and the server share"
+    },
+    {
+      "path": "web/names.ts",
+      "kind": "data",
+      "holds": "the names of the steps"
+    },
+    {
+      "path": "web/instructions.ts",
+      "kind": "data",
+      "holds": "what every new chat tells its agent"
+    },
+    {
+      "path": "web/state.ts",
+      "kind": "rules",
+      "holds": "everything the page knows, what can happen to it, and what it can ask for"
+    },
+    {
+      "path": "web/update.ts",
+      "kind": "rules",
+      "holds": "what follows from what happened, without doing it"
+    },
+    {
+      "path": "web/api.ts",
+      "kind": "client",
+      "holds": "how the page asks this server"
+    },
+    {
+      "path": "web/client.ts",
+      "kind": "client",
+      "holds": "how the page asks the chat"
+    },
+    {
+      "path": "web/commands.ts",
+      "kind": "client",
+      "holds": "how the page does what `update.ts` asks for"
+    },
+    {
+      "path": "web/",
+      "kind": "pages",
+      "holds": "the page of the demo, which draws the model"
+    },
+    {
+      "path": "scripts/",
+      "kind": "script",
+      "holds": "commands for who works on this"
+    }
+  ]
+}

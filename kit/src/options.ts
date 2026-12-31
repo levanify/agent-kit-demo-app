@@ -1,8 +1,6 @@
 /** Everything that the command takes. The help and the reading of it are made from this list. */
 import { parseArgs } from "node:util";
-import { KIT } from "./kit.ts";
-import { productIds } from "./products.ts";
-import { Stop } from "./stop.ts";
+import { KIT, productIds } from "./folders.ts";
 
 const text = (value: string, says: string) => ({ type: "string", value, says }) as const;
 const flag = (says: string) => ({ type: "boolean", value: "", says }) as const;
@@ -46,11 +44,39 @@ ${rows.join("\n")}
 For an Agent Access on a server, set AGENT_ACCESS_OWNER_KEY, and KIT_ORIGIN to the address of Agent Kit.
 Keys for models go in .env in the folder: ANTHROPIC_API_KEY, OPENAI_API_KEY or GEMINI_API_KEY.`;
 
-export function readArguments() {
+const parsed = (args: string[]) => parseArgs({ args, allowPositionals: true, options: OPTIONS });
+export type Values = ReturnType<typeof parsed>["values"];
+/** What was typed: the options and the folder, or what to say to it. */
+export type Typed =
+  | { readonly values: Values; readonly folder: string | undefined }
+  | { readonly says: string; readonly isWrong: boolean };
+export function readArguments(args: string[]): Typed {
   try {
-    return parseArgs({ allowPositionals: true, options: OPTIONS });
+    const { values, positionals } = parsed(args);
+    if (values.help) return { says: HELP, isWrong: false };
+    if (positionals.length > 1) return { says: HELP, isWrong: true };
+    return { values, folder: positionals[0] };
   } catch (error) {
-    throw new Stop(`${(error as Error).message}\n\n${HELP}`);
+    return { says: `${(error as Error).message}\n\n${HELP}`, isWrong: true };
   }
 }
-export type Values = ReturnType<typeof readArguments>["values"];
+/** What a setup that runs, or none, says at once to this command. Undefined when there is more to do. */
+export function atOnce(
+  values: Values,
+  runs: { readonly canChange: boolean } | null,
+): { readonly says: string; readonly isWrong: boolean } | undefined {
+  if (values.stop) return runs ? undefined : { says: "Nothing runs here.", isWrong: false };
+  if (runs && !changes(values) && !values.background)
+    return {
+      says: `It runs already. Use --add, --remove or --app to change it, --background after you changed ${KIT}, or --stop.`,
+      isWrong: true,
+    };
+  if (runs && !runs.canChange)
+    return {
+      says: "It was started by an older version. Stop it with --stop, and start it again.",
+      isWrong: true,
+    };
+  return undefined;
+}
+export const changes = ({ add, remove, app }: Values) =>
+  add !== undefined || remove !== undefined || app !== undefined;

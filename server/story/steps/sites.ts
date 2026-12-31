@@ -1,28 +1,29 @@
-import { z } from "zod";
+import { Effect, Schema } from "effect";
+import { pathOf } from "../report.ts";
 import { siteFiles } from "../site.ts";
-import { type Play, pathOf } from "../stage.ts";
+import { type Play, Stage } from "../stage.ts";
 import { figuresIn, tasksIn } from "./tables.ts";
 
-const Draft = z.object({
-  draft_url: z.string(),
-  console_url: z.string(),
-  live_version: z.unknown().optional(),
+const Draft = Schema.Struct({
+  draft_url: Schema.String,
+  console_url: Schema.String,
+  live_version: Schema.optionalKey(Schema.Unknown),
 });
 /** Sites marks what comes from visitors as untrusted. */
-const Stored = z.object({
-  documents: z.array(z.unknown()).default([]),
-  untrusted_documents: z.array(z.unknown()).default([]),
+const Stored = Schema.Struct({
+  documents: Schema.optionalKey(Schema.Array(Schema.Unknown)),
+  untrusted_documents: Schema.optionalKey(Schema.Array(Schema.Unknown)),
 });
-export const sites: Play = async (stage) => {
-  const { products, write } = stage;
-  const [tasks, years] = await Promise.all([tasksIn(stage), figuresIn(stage)]);
-  const { slug: site } = await write(
+export const sites: Play = Effect.gen(function* () {
+  const { products, write } = yield* Stage;
+  const [tasks, years] = yield* Effect.all([tasksIn, figuresIn], { concurrency: 2 });
+  const { slug: site } = yield* write(
     "sites",
     "create_site",
     { name: "Nordvik Marine", files: siteFiles },
-    z.object({ slug: z.string() }),
+    Schema.Struct({ slug: Schema.String }),
   );
-  await write(
+  yield* write(
     "sites",
     "write_data",
     {
@@ -36,16 +37,16 @@ export const sites: Play = async (stage) => {
         })),
       ],
     },
-    z.object({}),
+    Schema.Struct({}),
   );
-  const draft = await products.tool("sites", "get_site", { site }, Draft);
-  const preview = await products.tool(
+  const draft = yield* products.tool("sites", "get_site", { site }, Draft);
+  const preview = yield* products.tool(
     "sites",
     "preview_site",
     { site },
-    z.object({ version: z.number() }),
+    Schema.Struct({ version: Schema.Finite }),
   );
-  const { documents, untrusted_documents } = await products.tool(
+  const { documents = [], untrusted_documents = [] } = yield* products.tool(
     "sites",
     "query_data",
     { site, collection: "steps" },
@@ -65,4 +66,4 @@ export const sites: Play = async (stage) => {
     ],
     open: { product: "sites", path: pathOf(draft.console_url) },
   };
-};
+});

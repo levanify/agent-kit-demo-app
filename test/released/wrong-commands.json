@@ -1,0 +1,112 @@
+{
+  "--help": {
+    "status": 0,
+    "stdout": "Sets up Agent Kit: asks a few questions, then connects and starts the products you want.\n\n  pnpm run kit [folder]     otherwise ./agent-kit\n\nRun it again in the same folder to start it, or to change it. What you chose is in agent-kit.json, without\nsecrets: whoever has that file gets the same setup without the questions.\n\nWith these it asks nothing, for agents and scripts:\n\n  --organization <name>     your company or team\n  --products <list>         office, sites, tables, whiteboard, brain, memory, video, kanban, crm, harness, doc-parser\n  --name <name>             who runs Agent Access, the first time\n  --email <address>         their email address\n  --access <address>        an Agent Access on a server. Without it, all runs on this computer\n  --addresses <list>        on a server: such as tables=https://tables.example.com\n  --app <name>=<address>    an app of yours to connect, such as \"Shop=http://localhost:3000\"\n  --app-env <file>          where the settings of your app go, such as ../shop/.env\n  --add <list>              more products. A setup that runs has them at once\n  --remove <list>           stop these products, and take them out of Kit. Their data stays\n  --background              start, wait until everything is ready, and leave it running. What runs gets the changed file\n  --stop                    stop what runs\n  --only-setup              connect everything, start no product, and stop\n  --replace-secrets         make new ones where they are lost. What uses the old ones stops working\n  --from <folder>           take the SDKs from checkouts in this folder, at what is committed there\n  --help                    this text\n\nFor an Agent Access on a server, set AGENT_ACCESS_OWNER_KEY, and KIT_ORIGIN to the address of Agent Kit.\nKeys for models go in .env in the folder: ANTHROPIC_API_KEY, OPENAI_API_KEY or GEMINI_API_KEY.\n",
+    "stderr": ""
+  },
+  "-h --nonsense": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "Unknown option '--nonsense'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"--nonsense\"\n\nSets up Agent Kit: asks a few questions, then connects and starts the products you want.\n\n  pnpm run kit [folder]     otherwise ./agent-kit\n\nRun it again in the same folder to start it, or to change it. What you chose is in agent-kit.json, without\nsecrets: whoever has that file gets the same setup without the questions.\n\nWith these it asks nothing, for agents and scripts:\n\n  --organization <name>     your company or team\n  --products <list>         office, sites, tables, whiteboard, brain, memory, video, kanban, crm, harness, doc-parser\n  --name <name>             who runs Agent Access, the first time\n  --email <address>         their email address\n  --access <address>        an Agent Access on a server. Without it, all runs on this computer\n  --addresses <list>        on a server: such as tables=https://tables.example.com\n  --app <name>=<address>    an app of yours to connect, such as \"Shop=http://localhost:3000\"\n  --app-env <file>          where the settings of your app go, such as ../shop/.env\n  --add <list>              more products. A setup that runs has them at once\n  --remove <list>           stop these products, and take them out of Kit. Their data stays\n  --background              start, wait until everything is ready, and leave it running. What runs gets the changed file\n  --stop                    stop what runs\n  --only-setup              connect everything, start no product, and stop\n  --replace-secrets         make new ones where they are lost. What uses the old ones stops working\n  --from <folder>           take the SDKs from checkouts in this folder, at what is committed there\n  --help                    this text\n\nFor an Agent Access on a server, set AGENT_ACCESS_OWNER_KEY, and KIT_ORIGIN to the address of Agent Kit.\nKeys for models go in .env in the folder: ANTHROPIC_API_KEY, OPENAI_API_KEY or GEMINI_API_KEY.\n"
+  },
+  "--nonsense": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "Unknown option '--nonsense'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"--nonsense\"\n\nSets up Agent Kit: asks a few questions, then connects and starts the products you want.\n\n  pnpm run kit [folder]     otherwise ./agent-kit\n\nRun it again in the same folder to start it, or to change it. What you chose is in agent-kit.json, without\nsecrets: whoever has that file gets the same setup without the questions.\n\nWith these it asks nothing, for agents and scripts:\n\n  --organization <name>     your company or team\n  --products <list>         office, sites, tables, whiteboard, brain, memory, video, kanban, crm, harness, doc-parser\n  --name <name>             who runs Agent Access, the first time\n  --email <address>         their email address\n  --access <address>        an Agent Access on a server. Without it, all runs on this computer\n  --addresses <list>        on a server: such as tables=https://tables.example.com\n  --app <name>=<address>    an app of yours to connect, such as \"Shop=http://localhost:3000\"\n  --app-env <file>          where the settings of your app go, such as ../shop/.env\n  --add <list>              more products. A setup that runs has them at once\n  --remove <list>           stop these products, and take them out of Kit. Their data stays\n  --background              start, wait until everything is ready, and leave it running. What runs gets the changed file\n  --stop                    stop what runs\n  --only-setup              connect everything, start no product, and stop\n  --replace-secrets         make new ones where they are lost. What uses the old ones stops working\n  --from <folder>           take the SDKs from checkouts in this folder, at what is committed there\n  --help                    this text\n\nFor an Agent Access on a server, set AGENT_ACCESS_OWNER_KEY, and KIT_ORIGIN to the address of Agent Kit.\nKeys for models go in .env in the folder: ANTHROPIC_API_KEY, OPENAI_API_KEY or GEMINI_API_KEY.\n"
+  },
+  "--name": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "Option '--name <value>' argument missing\n\nSets up Agent Kit: asks a few questions, then connects and starts the products you want.\n\n  pnpm run kit [folder]     otherwise ./agent-kit\n\nRun it again in the same folder to start it, or to change it. What you chose is in agent-kit.json, without\nsecrets: whoever has that file gets the same setup without the questions.\n\nWith these it asks nothing, for agents and scripts:\n\n  --organization <name>     your company or team\n  --products <list>         office, sites, tables, whiteboard, brain, memory, video, kanban, crm, harness, doc-parser\n  --name <name>             who runs Agent Access, the first time\n  --email <address>         their email address\n  --access <address>        an Agent Access on a server. Without it, all runs on this computer\n  --addresses <list>        on a server: such as tables=https://tables.example.com\n  --app <name>=<address>    an app of yours to connect, such as \"Shop=http://localhost:3000\"\n  --app-env <file>          where the settings of your app go, such as ../shop/.env\n  --add <list>              more products. A setup that runs has them at once\n  --remove <list>           stop these products, and take them out of Kit. Their data stays\n  --background              start, wait until everything is ready, and leave it running. What runs gets the changed file\n  --stop                    stop what runs\n  --only-setup              connect everything, start no product, and stop\n  --replace-secrets         make new ones where they are lost. What uses the old ones stops working\n  --from <folder>           take the SDKs from checkouts in this folder, at what is committed there\n  --help                    this text\n\nFor an Agent Access on a server, set AGENT_ACCESS_OWNER_KEY, and KIT_ORIGIN to the address of Agent Kit.\nKeys for models go in .env in the folder: ANTHROPIC_API_KEY, OPENAI_API_KEY or GEMINI_API_KEY.\n"
+  },
+  "--stop=yes": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "Option '--stop' does not take an argument\n\nSets up Agent Kit: asks a few questions, then connects and starts the products you want.\n\n  pnpm run kit [folder]     otherwise ./agent-kit\n\nRun it again in the same folder to start it, or to change it. What you chose is in agent-kit.json, without\nsecrets: whoever has that file gets the same setup without the questions.\n\nWith these it asks nothing, for agents and scripts:\n\n  --organization <name>     your company or team\n  --products <list>         office, sites, tables, whiteboard, brain, memory, video, kanban, crm, harness, doc-parser\n  --name <name>             who runs Agent Access, the first time\n  --email <address>         their email address\n  --access <address>        an Agent Access on a server. Without it, all runs on this computer\n  --addresses <list>        on a server: such as tables=https://tables.example.com\n  --app <name>=<address>    an app of yours to connect, such as \"Shop=http://localhost:3000\"\n  --app-env <file>          where the settings of your app go, such as ../shop/.env\n  --add <list>              more products. A setup that runs has them at once\n  --remove <list>           stop these products, and take them out of Kit. Their data stays\n  --background              start, wait until everything is ready, and leave it running. What runs gets the changed file\n  --stop                    stop what runs\n  --only-setup              connect everything, start no product, and stop\n  --replace-secrets         make new ones where they are lost. What uses the old ones stops working\n  --from <folder>           take the SDKs from checkouts in this folder, at what is committed there\n  --help                    this text\n\nFor an Agent Access on a server, set AGENT_ACCESS_OWNER_KEY, and KIT_ORIGIN to the address of Agent Kit.\nKeys for models go in .env in the folder: ANTHROPIC_API_KEY, OPENAI_API_KEY or GEMINI_API_KEY.\n"
+  },
+  "one two": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "Sets up Agent Kit: asks a few questions, then connects and starts the products you want.\n\n  pnpm run kit [folder]     otherwise ./agent-kit\n\nRun it again in the same folder to start it, or to change it. What you chose is in agent-kit.json, without\nsecrets: whoever has that file gets the same setup without the questions.\n\nWith these it asks nothing, for agents and scripts:\n\n  --organization <name>     your company or team\n  --products <list>         office, sites, tables, whiteboard, brain, memory, video, kanban, crm, harness, doc-parser\n  --name <name>             who runs Agent Access, the first time\n  --email <address>         their email address\n  --access <address>        an Agent Access on a server. Without it, all runs on this computer\n  --addresses <list>        on a server: such as tables=https://tables.example.com\n  --app <name>=<address>    an app of yours to connect, such as \"Shop=http://localhost:3000\"\n  --app-env <file>          where the settings of your app go, such as ../shop/.env\n  --add <list>              more products. A setup that runs has them at once\n  --remove <list>           stop these products, and take them out of Kit. Their data stays\n  --background              start, wait until everything is ready, and leave it running. What runs gets the changed file\n  --stop                    stop what runs\n  --only-setup              connect everything, start no product, and stop\n  --replace-secrets         make new ones where they are lost. What uses the old ones stops working\n  --from <folder>           take the SDKs from checkouts in this folder, at what is committed there\n  --help                    this text\n\nFor an Agent Access on a server, set AGENT_ACCESS_OWNER_KEY, and KIT_ORIGIN to the address of Agent Kit.\nKeys for models go in .env in the folder: ANTHROPIC_API_KEY, OPENAI_API_KEY or GEMINI_API_KEY.\n"
+  },
+  "--stop": {
+    "status": 0,
+    "stdout": "Nothing runs here.\n",
+    "stderr": ""
+  },
+  "other --stop": {
+    "status": 0,
+    "stdout": "Nothing runs here.\n",
+    "stderr": ""
+  },
+  "": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "There is no agent-kit.json in <folder>/agent-kit. Say --organization and --products.\n"
+  },
+  "other --background": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "There is no agent-kit.json in <folder>/other. Say --organization and --products.\n"
+  },
+  "--organization Acme": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "Say both --organization and --products.\n"
+  },
+  "--products tables": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "Say both --organization and --products.\n"
+  },
+  "--organization   --products tables": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "Say both --organization and --products.\n"
+  },
+  "--organization Acme --products tables, paint": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "\"paint\" is not one of office, sites, tables, whiteboard, brain, memory, video, kanban, crm, harness, doc-parser.\n"
+  },
+  "--organization Acme --products tables --access nowhere": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "Give the full address, such as https://access.example.com.\n"
+  },
+  "--organization Acme --products tables --access http://access.example.com": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "Use https:// for access.example.com: the owner key is sent to it.\n"
+  },
+  "--organization Acme --products tables --access https://access.example.com": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "Say where tables is, with --addresses tables=https://…\n"
+  },
+  "--organization Acme --products doc-parser --access https://access.example.com": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "Doc Parser has no sign-in, so there is nothing to connect. Leave it out.\n"
+  },
+  "--organization Acme --products tables --access https://access.example.com --addresses tables": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "\"tables\" must be like tables=https://tables.example.com.\n"
+  },
+  "--organization Acme --products tables --access https://access.example.com --addresses tables=nowhere": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "Give the full address, such as https://access.example.com.\n"
+  },
+  "--organization Acme --products tables --app Shop": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "\"Shop\" must be like tables=https://tables.example.com.\n"
+  },
+  "--organization Acme --products tables --app =http://localhost:1": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "\"=http://localhost:1\" must be like tables=https://tables.example.com.\n"
+  }
+}

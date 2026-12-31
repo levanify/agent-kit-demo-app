@@ -1,4 +1,4 @@
-import type { Step } from "./api.ts";
+import type { Step } from "./types.ts";
 
 /** Each SDK has one sign, the same everywhere in the app. */
 const signs: Record<Step, string> = {

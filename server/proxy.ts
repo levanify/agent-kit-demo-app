@@ -4,6 +4,8 @@
  */
 import http from "node:http";
 import net from "node:net";
+import { Effect } from "effect";
+import { Stop } from "../kit/src/stop.ts";
 
 /** Only `frame-ancestors` changes, and only to let in one more address. */
 export function framedBy(app: string, headers: http.IncomingHttpHeaders): http.IncomingHttpHeaders {
@@ -21,7 +23,7 @@ export function framedBy(app: string, headers: http.IncomingHttpHeaders): http.I
   };
 }
 
-export async function startProxy(port: number, inside: number, app: string): Promise<http.Server> {
+function proxyTo(inside: number, app: string): http.Server {
   const server = http.createServer((request, response) => {
     const { method, url, headers } = request;
     const onward = http.request(
@@ -53,10 +55,25 @@ export async function startProxy(port: number, inside: number, app: string): Pro
     });
     onward.once("error", () => socket.destroy());
     socket.once("error", () => onward.destroy());
-  });
-  await new Promise<void>((done, fail) => {
-    server.once("error", fail);
-    server.listen(port, "127.0.0.1", done);
+    // Such a connection is no request any more, so the server does not end it by itself.
+    server.once("close", () => socket.destroy());
   });
   return server;
 }
+
+/** Ends with the scope, and so does everybody who still looks at the product. */
+export const startProxy = (port: number, inside: number, app: string) =>
+  Effect.acquireRelease(
+    Effect.callback<http.Server, Stop>((resume) => {
+      const server = proxyTo(inside, app);
+      server.once("error", ({ message }) =>
+        resume(new Stop({ reason: "port", message: `Port ${port} cannot be used: ${message}` })),
+      );
+      server.listen(port, "127.0.0.1", () => resume(Effect.succeed(server)));
+    }),
+    (server) =>
+      Effect.sync(() => {
+        server.close();
+        server.closeAllConnections();
+      }),
+  );

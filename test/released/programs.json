@@ -1,0 +1,201 @@
+{
+  "access": {
+    "args": ["kit/.agent-kit/sdks/agent-access-sdk/targets/node/dist/main.js"],
+    "cwd": "",
+    "env": {
+      "HOME": "<home>",
+      "USER": "mia",
+      "PORT": "<port of access>",
+      "APP_ORIGIN": "http://localhost:<port of access>",
+      "DATA_DIR": "<home>/kit/.agent-kit/data/access",
+      "OWNER_KEY": "<owner-key>",
+      "MASTER_KEY": "<access-master-key, base64>"
+    }
+  },
+  "brain": {
+    "args": [
+      "kit/.agent-kit/sdks/agent-brain-sdk/dist/cli.js",
+      "kit/.agent-kit/sdks/agent-brain-sdk/serve"
+    ],
+    "cwd": "kit/.agent-kit/sdks/agent-brain-sdk",
+    "env": {
+      "HOME": "<home>",
+      "USER": "mia",
+      "AGENT_ACCESS_URL": "http://localhost:<port of access>",
+      "AGENT_ACCESS_ID": "app_brain",
+      "AGENT_ACCESS_SECRET": "secret-of-app_brain",
+      "PORT": "<port of brain>",
+      "AGENT_BRAIN_ORIGIN": "http://localhost:<port of brain>",
+      "AGENT_BRAIN_HOME": "<home>/kit/.agent-kit/data/brain",
+      "ANTHROPIC_API_KEY": "key-a",
+      "AGENT_BRAIN_LLM": "anthropic/claude-haiku-5-5"
+    }
+  },
+  "crm": {
+    "args": ["kit/.agent-kit/sdks/agent-crm-sdk/dist/src/server.js"],
+    "cwd": "kit/.agent-kit/sdks/agent-crm-sdk",
+    "env": {
+      "HOME": "<home>",
+      "USER": "mia",
+      "AGENT_ACCESS_URL": "http://localhost:<port of access>",
+      "AGENT_ACCESS_ID": "app_crm",
+      "AGENT_ACCESS_SECRET": "secret-of-app_crm",
+      "PORT": "<port of crm>",
+      "CRM_ORIGIN": "http://localhost:<port of crm>",
+      "CRM_DB": "<home>/kit/.agent-kit/data/crm/crm.sqlite"
+    }
+  },
+  "harness-chat": {
+    "args": ["kit/.agent-kit/sdks/agent-harness-sdk/examples/chat/node_modules/vite/bin/vite.js"],
+    "cwd": "kit/.agent-kit/sdks/agent-harness-sdk/examples/chat",
+    "env": {
+      "HOME": "<home>",
+      "USER": "mia",
+      "ORIGIN": "http://localhost:<port of harness>",
+      "HARNESS_URL": "http://127.0.0.1:<port of harnessServer>"
+    }
+  },
+  "harness": {
+    "args": ["kit/.agent-kit/sdks/agent-harness-sdk/packages/server/src/main.ts"],
+    "cwd": "kit/.agent-kit/sdks/agent-harness-sdk",
+    "env": {
+      "HOME": "<home>",
+      "USER": "mia",
+      "AGENT_ACCESS_URL": "http://localhost:<port of access>",
+      "AGENT_ACCESS_ID": "app_harness",
+      "AGENT_ACCESS_SECRET": "secret-of-app_harness",
+      "PORT": "<port of harnessServer>",
+      "ORIGIN": "http://localhost:<port of harness>",
+      "HARNESS_DATA_DIR": "<home>/kit/.agent-kit/data/harness",
+      "HARNESS_MASTER_KEY": "<harness-master-key>",
+      "KIT_MCP": "http://localhost:<port of kit>/mcp",
+      "HARNESS_TRUSTED_HOSTS": "localhost:<port of kit>",
+      "HARNESS_SHARED_ANTHROPIC_KEY": "key-a",
+      "HARNESS_SHARED_OPENAI_KEY": "key-o",
+      "HARNESS_SHARED_GEMINI_KEY": "key-g"
+    }
+  },
+  "kanban": {
+    "args": ["kit/.agent-kit/sdks/agent-kanban-sdk/dist/server.js"],
+    "cwd": "kit/.agent-kit/sdks/agent-kanban-sdk",
+    "env": {
+      "HOME": "<home>",
+      "USER": "mia",
+      "AGENT_ACCESS_URL": "http://localhost:<port of access>",
+      "AGENT_ACCESS_ID": "app_kanban",
+      "AGENT_ACCESS_SECRET": "secret-of-app_kanban",
+      "PORT": "<port of kanban>",
+      "ORIGIN": "http://localhost:<port of kanban>",
+      "KANBAN_MANAGED": "1",
+      "KANBAN_DB": "<home>/kit/.agent-kit/data/kanban/kanban.sqlite"
+    }
+  },
+  "kit": {
+    "args": ["kit/.agent-kit/sdks/agent-kit/src/main.ts"],
+    "cwd": "",
+    "env": {
+      "HOME": "<home>",
+      "USER": "mia",
+      "AGENT_ACCESS_URL": "http://localhost:<port of access>",
+      "AGENT_ACCESS_ID": "app_gateway",
+      "AGENT_ACCESS_SECRET": "secret-of-app_gateway",
+      "KIT_ORIGIN": "http://localhost:<port of kit>",
+      "KIT_REFERENCE_KEYS": "<references>",
+      "PORT": "<port of kit>"
+    }
+  },
+  "memory": {
+    "args": [
+      "kit/.agent-kit/sdks/agent-memory-sdk/dist/cli.js",
+      "kit/.agent-kit/sdks/agent-memory-sdk/serve"
+    ],
+    "cwd": "kit/.agent-kit/sdks/agent-memory-sdk",
+    "env": {
+      "HOME": "<home>",
+      "USER": "mia",
+      "AGENT_ACCESS_URL": "http://localhost:<port of access>",
+      "AGENT_ACCESS_ID": "app_memory",
+      "AGENT_ACCESS_SECRET": "secret-of-app_memory",
+      "PORT": "<port of memory>",
+      "AGENT_MEMORY_ORIGIN": "http://localhost:<port of memory>",
+      "AGENT_MEMORY_HOME": "<home>/kit/.agent-kit/data/memory",
+      "ANTHROPIC_API_KEY": "key-a",
+      "AGENT_MEMORY_LLM": "anthropic/claude-haiku-5-5"
+    }
+  },
+  "office": {
+    "args": ["kit/.agent-kit/sdks/agent-office-sdk/app/src/server/serve.ts"],
+    "cwd": "kit/.agent-kit/sdks/agent-office-sdk",
+    "env": {
+      "OFFICE_DATABASE": "postgres://office_owner@localhost:<port of officeDatabase>/office",
+      "OFFICE_ADDRESS": "http://localhost:<port of office>",
+      "AGENT_ACCESS_SECRET": "secret-of-app_office",
+      "OFFICE_DATABASE_PASSWORD": "<office-password>",
+      "USER": "mia",
+      "AGENT_ACCESS_ID": "app_office",
+      "OFFICE_FILES": "<home>/kit/.agent-kit/data/office/files",
+      "OFFICE_PORT": "<port of office>",
+      "HOME": "<home>",
+      "AGENT_ACCESS_URL": "http://localhost:<port of access>"
+    }
+  },
+  "sites": {
+    "args": ["kit/.agent-kit/sdks/agent-sites-sdk/targets/node/dist/main.js"],
+    "cwd": "kit/.agent-kit/sdks/agent-sites-sdk",
+    "env": {
+      "HOME": "<home>",
+      "USER": "mia",
+      "AGENT_ACCESS_URL": "http://localhost:<port of access>",
+      "AGENT_ACCESS_ID": "app_sites",
+      "AGENT_ACCESS_SECRET": "secret-of-app_sites",
+      "PORT": "<port of sites>",
+      "APP_ORIGIN": "http://localhost:<port of sites>",
+      "SITES_HOST": "localhost:<port of sites>",
+      "DATA_DIR": "<home>/kit/.agent-kit/data/sites"
+    }
+  },
+  "tables": {
+    "args": ["kit/.agent-kit/sdks/agent-tables-sdk/app/src/main.ts"],
+    "cwd": "kit/.agent-kit/sdks/agent-tables-sdk/app",
+    "env": {
+      "HOME": "<home>",
+      "USER": "mia",
+      "AGENT_ACCESS_URL": "http://localhost:<port of access>",
+      "AGENT_ACCESS_ID": "app_tables",
+      "AGENT_ACCESS_SECRET": "secret-of-app_tables",
+      "PORT": "<port of tables>",
+      "ORIGIN": "http://localhost:<port of tables>",
+      "NODE_ENV": "production",
+      "DATABASE": "<home>/kit/.agent-kit/data/tables/tables.db"
+    }
+  },
+  "video": {
+    "args": ["kit/.agent-kit/sdks/agent-video-sdk/src/main.ts"],
+    "cwd": "kit/.agent-kit/sdks/agent-video-sdk",
+    "env": {
+      "HOME": "<home>",
+      "USER": "mia",
+      "AGENT_ACCESS_URL": "http://localhost:<port of access>",
+      "AGENT_ACCESS_ID": "app_video",
+      "AGENT_ACCESS_SECRET": "secret-of-app_video",
+      "PORT": "<port of video>",
+      "ORIGIN": "http://localhost:<port of video>",
+      "DATABASE": "<home>/kit/.agent-kit/data/video/video.sqlite"
+    }
+  },
+  "whiteboard": {
+    "args": ["kit/.agent-kit/sdks/agent-whiteboard-sdk/app/src/main.ts"],
+    "cwd": "kit/.agent-kit/sdks/agent-whiteboard-sdk/app",
+    "env": {
+      "HOME": "<home>",
+      "USER": "mia",
+      "AGENT_ACCESS_URL": "http://localhost:<port of access>",
+      "AGENT_ACCESS_ID": "app_whiteboard",
+      "AGENT_ACCESS_SECRET": "secret-of-app_whiteboard",
+      "PORT": "<port of whiteboard>",
+      "ORIGIN": "http://localhost:<port of whiteboard>",
+      "NODE_ENV": "production",
+      "DATABASE": "<home>/kit/.agent-kit/data/whiteboard/whiteboard.db"
+    }
+  }
+}

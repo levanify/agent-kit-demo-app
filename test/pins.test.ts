@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { repositoryOf, type SdkId } from "../kit/src/folders.ts";
+import { productIds, repositoryOf, type SdkId } from "../kit/src/folders.ts";
 import { OFFICE_ENGINE, PINS } from "../kit/src/pins.ts";
-import { productIds } from "../kit/src/products.ts";
 import { newest, readTags } from "../scripts/tags.ts";
 
 test("every product has a pin, and so have Access, Kit and Doc Parser", () => {
