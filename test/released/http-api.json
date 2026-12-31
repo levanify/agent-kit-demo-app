@@ -104,7 +104,12 @@
     "",
     "{\"person\":{\"id\":\"(mia)\",\"name\":\"Mia Holm\",\"email\":\"mia.holm@example.com\"},\"organizations\":[{\"id\":\"(organization)\",\"name\":\"Halden Capital\",\"role\":\"member\"}],\"accessUrl\":\"http://localhost:(access)\",\"organization\":\"(organization)\",\"kit\":{\"resource\":\"http://localhost:(kit)/mcp\",\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\",\"allowed\":true},\"sharedKeys\":[],\"products\":[{\"id\":\"tables\",\"name\":\"Tables\",\"url\":\"http://localhost:(tables)\",\"allowed\":[\"read\",\"write\"],\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"},{\"id\":\"memory\",\"name\":\"Memory\",\"url\":\"http://localhost:(memory)\",\"allowed\":null,\"allowPage\":\"https://access.example.com/agents/allow?resource=http%3A%2F%2Flocalhost%3A(kit)%2Fmcp&return=http%3A%2F%2Flocalhost%3A(app)%2F\"}]}"
   ],
-  "HEAD /api/me as Mia": ["200", "content-type: application/json", "", ""],
+  "HEAD /api/me as Mia": [
+    "200",
+    "content-type: application/json",
+    "",
+    ""
+  ],
   "POST /api/me as Mia": [
     "404",
     "content-length: (right)",

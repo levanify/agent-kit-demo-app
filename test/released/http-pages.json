@@ -1,5 +1,11 @@
 {
-  "GET /": ["303", "cache-control: no-store", "location: /access/signin?return=%2F", "", ""],
+  "GET /": [
+    "303",
+    "cache-control: no-store",
+    "location: /access/signin?return=%2F",
+    "",
+    ""
+  ],
   "GET /index.html": [
     "200",
     "content-length: (right)",
@@ -98,11 +104,11 @@
     "404 Not Found"
   ],
   "GET /%2e%2e/secret.txt": [
-    "404",
+    "400",
     "content-length: (right)",
-    "content-type: text/plain; charset=UTF-8",
+    "content-type: application/json",
     "",
-    "404 Not Found"
+    "{\"error\":{\"message\":\"This is not an address of this server.\"}}"
   ],
   "GET /../secret.txt": [
     "404",
