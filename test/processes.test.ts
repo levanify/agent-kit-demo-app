@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, type TestContext, test } from "node:test";
@@ -57,4 +57,19 @@ test("a program that ends, and a port in use, are said at once", async (t) => {
   );
   await runner.start(service);
   await assert.rejects(runner.start(service), /Something else already answers/);
+});
+
+test("a key that a program prints is not in its log, also not from before", async (t) => {
+  const hidden = "0123456789abcdef";
+  const file = join(logs, "prints.log");
+  writeFileSync(file, `Sign in with:\n  ${hidden}\n`, { mode: 0o600 });
+  const { args, ...service } = await program("prints");
+  const print = `console.log("Sign in with:\\n  ${hidden}"); console.error("Again: ${hidden}");`;
+  const runner = newRunner(t);
+  await runner.start({ ...service, args: ["-e", `${print} ${args[1]}`], hidden });
+  await runner.stop();
+  const log = readFileSync(file, "utf8");
+  assert.match(log, /Again: /);
+  assert.match(log, /began/);
+  assert.equal(log.includes(hidden), false);
 });

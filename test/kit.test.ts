@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { after, test } from "node:test";
+import { after, type TestContext, test } from "node:test";
 import catalogue from "../catalogue.json" with { type: "json" };
+import { again } from "../kit/src/again.ts";
+import { ending } from "../kit/src/background.ts";
+import { kitResource } from "../kit/src/core.ts";
 import { freePort, KIT, readKit, writeKit } from "../kit/src/kit.ts";
 import { OPTIONS } from "../kit/src/options.ts";
 import { projectFor } from "../kit/src/products.ts";
@@ -21,6 +24,18 @@ const run = (...args: string[]) =>
   spawnSync(process.execPath, [join(root, "kit/src/main.ts"), ...args], {
     ...{ encoding: "utf8", cwd: folder, env },
   });
+
+test("a download that breaks off is tried again, and what goes on failing is said", async () => {
+  let tries = 0;
+  const breaksOff = (times: number) => async () => {
+    if (++tries <= times) throw new Error(`broken ${tries}`);
+    return "all of it";
+  };
+  assert.equal(await again(breaksOff(2), 1), "all of it");
+  tries = 0;
+  await assert.rejects(again(breaksOff(9), 1), /broken 3/);
+  assert.equal(tries, 3);
+});
 
 test("a choice is written without secrets and read again", () => {
   const kit = {
@@ -83,6 +98,65 @@ test("without a terminal it says what is missing, and asks nothing", () => {
     assert.match(stderr, says);
     assert.doesNotMatch(stderr, /^\s+at /m);
   }
+});
+
+/** What runs in the background, without any product. It answers a change with the address of Tables. */
+async function pretendRunning(t: TestContext, failed: string[]) {
+  const at = mkdtempSync(join(tmpdir(), "running-"));
+  const tables = "http://localhost:4500";
+  const kit = { organization: "Acme", runs: "here" as const, access: "http://localhost:8788" };
+  writeKit(at, { ...kit, products: { tables } });
+  const module = (name: string) => JSON.stringify(join(root, `kit/src/${name}.ts`));
+  const code = `
+    import { answerChange, onChange, rememberRunning } from ${module("background")};
+    import { readKit } from ${module("kit")};
+    import { openStore } from ${module("store")};
+    const store = openStore(${JSON.stringify(join(at, ".agent-kit"))});
+    onChange(() => answerChange(store, {
+      says: readKit(${JSON.stringify(at)}).products.tables, failed: ${JSON.stringify(failed)},
+    }));
+    rememberRunning(store);
+    setInterval(() => {}, 1000);
+    console.log("runs");`;
+  const child = spawn(process.execPath, ["--input-type=module", "-e", code], {
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  t.after(() => {
+    child.kill();
+    rmSync(at, { recursive: true });
+  });
+  await new Promise((done) => child.stdout.once("data", done));
+  return { at, change: (url: string) => writeKit(at, { ...kit, products: { tables: url } }) };
+}
+
+test("--background gives what runs already the changed file", async (t) => {
+  const { at, change } = await pretendRunning(t, []);
+  change("http://localhost:4501");
+  const { status, stdout, stderr } = run(at, "--background");
+  assert.equal(status, 0, stderr);
+  assert.match(stdout, /http:\/\/localhost:4501/);
+  const plain = run(at);
+  assert.equal(plain.status, 1);
+  assert.match(plain.stderr, /It runs already\..*--background/);
+});
+
+test("a change after which a product does not run is no success", async (t) => {
+  const { at } = await pretendRunning(t, ["Tables"]);
+  assert.equal(run(at, "--background").status, 1);
+  assert.equal(run(at, "--add", "kanban").status, 1);
+});
+
+test("the last line says which products did not start", () => {
+  assert.equal(ending([]), "Everything is started.");
+  assert.equal(ending(["Tables", "Kanban"]), "Started, except Tables, Kanban.");
+});
+
+test("the guide says how agents connect, and how an app links to a product", () => {
+  const guide = readFileSync(join(root, "SETUP.md"), "utf8");
+  const address = kitResource("http://localhost:4600");
+  assert.ok(guide.includes(`claude mcp add --scope user --transport http agent-kit ${address}`));
+  assert.ok(guide.includes(`codex mcp add agent-kit --url ${address}`));
+  assert.ok(guide.includes("/access/signin?return="));
 });
 
 test("the guide for agents names only what the program knows", () => {

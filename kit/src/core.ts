@@ -18,6 +18,8 @@ export const accessService = (
     OWNER_KEY: keys.ownerKey,
     MASTER_KEY: Buffer.from(keys.masterKey, "hex").toString("base64"),
   },
+  // Agent Access 0.3.0 prints it on every computer that people reach as localhost, also when it did not make it.
+  hidden: keys.ownerKey,
   health: `${url}/readyz`,
 });
 

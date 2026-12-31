@@ -5,7 +5,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { connectOperator, readEnv, readSettings } from "@agent-access/cli";
 import { isAsking } from "./ask.ts";
-import { answerChange, onChange, READY, rememberRunning } from "./background.ts";
+import { answerChange, ending, onChange, rememberRunning } from "./background.ts";
 import { backUp } from "./backup.ts";
 import { begin, connect, labelOf, settingsFile, type Who } from "./connect.ts";
 import { accessService, gatewayService, gatewaySettings, kitResource } from "./core.ts";
@@ -62,7 +62,8 @@ export async function runHere(
       try {
         const kit = readKit(folder);
         if (!kit) throw new Stop("The file with what you chose is gone.");
-        answerChange(store, { says: (await apply(kit)).join("\n") });
+        const { says, failed } = await apply(kit);
+        answerChange(store, { says: [...says, ending(failed)].join("\n"), failed });
       } catch (error) {
         answerChange(store, { problem: (error as Error).message });
       }
@@ -181,7 +182,11 @@ export async function runHere(
 
   let gatewayRuns = false;
   /** Brings everything to what is chosen. Agent Access, Kit and what stays the same go on running. */
-  async function apply(kit: Kit): Promise<string[]> {
+  async function apply(kit: Kit): Promise<{ says: string[]; failed: string[] }> {
+    if (kit.access !== first.access)
+      throw new Stop(
+        "Agent Access has another address now. Stop it with --stop, and start it again.",
+      );
     check(kit);
     const wanted = chosen(kit);
     const fresh = wanted.filter(({ id, url }) => running.get(id)?.url !== url);
@@ -197,7 +202,7 @@ export async function runHere(
       await core.kit.start(gatewayService(sdks, settings));
       gatewayRuns = true;
     }
-    if (options.onlySetup) return [];
+    if (options.onlySetup) return { says: [], failed: [] };
     for (const [id, { url, runner }] of running)
       if (kit.products[id] !== url) {
         running.delete(id);
@@ -210,27 +215,28 @@ export async function runHere(
     const problems = results.flatMap((one, index) => {
       const id = fresh[index]?.id;
       return one.status === "rejected" && id
-        ? [`! ${labelOf(id)}: ${(one.reason as Error).message}`]
+        ? [{ name: labelOf(id), why: (one.reason as Error).message }]
         : [];
     });
-    if (wanted.length && !running.size) throw new Stop(problems.join("\n"));
+    const says = problems.map(({ name, why }) => `! ${name}: ${why}`);
+    if (wanted.length && !running.size) throw new Stop(says.join("\n"));
     if (!kit.docParser) stopDocParser();
     else if (!docParser) startParser(kit.docParser);
-    return [
-      ...problems,
-      ...(kit.app
-        ? [`\nThe settings of ${kit.app.name} are in ${settingsFile(folder, kit, "app")}`]
-        : []),
+    if (kit.app)
+      says.push(`\nThe settings of ${kit.app.name} are in ${settingsFile(folder, kit, "app")}`);
+    says.push(
       `\n${kit.organization} is ready.\n`,
       ...wanted.flatMap(({ id, url }) =>
         running.has(id) ? [`  ${labelOf(id).padEnd(12)} ${url}`] : [],
       ),
-      `  ${"People".padEnd(12)} ${kit.access}`,
+      `  ${"Access".padEnd(12)} ${kit.access}`,
       `  ${"For agents".padEnd(12)} ${kitResource(gateway)}\n`,
-    ];
+    );
+    return { says, failed: problems.map(({ name }) => name) };
   }
 
-  for (const line of await apply(first)) console.log(line);
+  const { says, failed } = await apply(first);
+  for (const line of says) console.log(line);
   if (options.onlySetup) return stop();
 
   // An agent that reads this passes on where the key is, and not the key.
@@ -240,9 +246,8 @@ export async function runHere(
     console.log(
       'To let the chat work in the other products, open "Keys and connections" there and authorize Agent Kit once.\n',
     );
-  console.log(
-    isAsking ? "Stop with Ctrl+C. Start again with the same command, in this folder." : READY,
-  );
+  console.log(ending(failed));
+  if (isAsking) console.log("Stop with Ctrl+C. Start again with the same command, in this folder.");
 
   started.resolve();
 }

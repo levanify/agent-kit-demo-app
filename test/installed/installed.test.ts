@@ -3,9 +3,11 @@
  * With `SDKS_FROM=..` it takes the checkouts beside this one instead of the pinned releases.
  */
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { existsSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { after, before, test } from "node:test";
+import { freePort } from "../../kit/src/kit.ts";
 import { newKit } from "./kit.ts";
 
 const kit = newKit();
@@ -22,6 +24,8 @@ before(() => {
     ...["--name", "Mia Holm", "--email", "mia@halden.example", "--background", ...from],
   );
   assert.ok(ok, says);
+  assert.match(says, /^Everything is started\.$/m);
+  assert.match(says, /^ {2}Access +http/m);
 });
 after(async () => {
   await agent?.close();
@@ -78,10 +82,20 @@ test("--add gives them back with their data, and restarts nothing", async () => 
   assert.equal(kit.programs().filter((one) => installed.includes(one)).length, 5);
 });
 
-test("a second start says that it runs already", () => {
-  const { ok, says } = kit.run("--background");
-  assert.equal(ok, false);
-  assert.match(says, /It runs already/);
+test("a second start says that it runs already, and restarts nothing", () => {
+  const programs = kit.programs();
+  const plain = kit.run();
+  assert.equal(plain.ok, false);
+  assert.match(plain.says, /It runs already/);
+  const again = kit.run("--background", ...from);
+  assert.ok(again.ok, again.says);
+  assert.deepEqual(kit.programs(), programs);
+});
+
+test("the owner key is not in a log", () => {
+  const log = kit.read(".agent-kit/logs/access.log");
+  assert.match(log, /Agent Access is running/);
+  assert.equal(log.includes(kit.read(".agent-kit/secrets/owner-key")), false);
 });
 
 test("--stop ends every program, --only-setup starts none, and --background has everything again", async () => {
@@ -97,4 +111,29 @@ test("--stop ends every program, --only-setup starts none, and --background has 
   assert.ok((await agent.call("memory_recall", { query: "tea" })).includes(fact));
   // Only a new version copies the data first.
   assert.equal(existsSync(join(kit.folder, ".agent-kit/backups")), false);
+});
+
+test("a product whose port is taken is named, and starts on another port while the others run", async (t) => {
+  assert.ok(kit.run("--stop").ok);
+  const { tables = "" } = kit.chosen().products;
+  // A program of its own, because this one waits while the setup program runs.
+  const code = `require("http").createServer((q, r) => r.end()).listen(${new URL(tables).port}, () => console.log("on"))`;
+  const other = spawn(process.execPath, ["-e", code], { stdio: ["ignore", "pipe", "inherit"] });
+  t.after(() => other.kill());
+  await new Promise((done) => other.stdout.once("data", done));
+  const partly = kit.run("--background", ...from);
+  assert.equal(partly.ok, false);
+  assert.match(partly.says, /^! Tables: Something else already answers/m);
+  assert.match(partly.says, /^Started, except Tables\.$/m);
+  assert.doesNotMatch(partly.says, /Everything is started/);
+  const others = kit.programs();
+
+  const file = kit.read("agent-kit.json");
+  const moved = `http://localhost:${await freePort(Number(new URL(tables).port) + 1, new Set())}`;
+  writeFileSync(join(kit.folder, "agent-kit.json"), file.replace(tables, moved));
+  const { ok, says } = kit.run("--background", ...from);
+  assert.ok(ok, says);
+  assert.ok(says.includes(moved), says);
+  assert.match(await agent.call("tables_list_bases"), /Launch plan/);
+  assert.ok(others.every((one) => kit.programs().includes(one)));
 });

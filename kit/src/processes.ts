@@ -1,6 +1,15 @@
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
-import { closeSync, mkdirSync, openSync } from "node:fs";
+import {
+  appendFileSync,
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
+import { createInterface } from "node:readline";
 import { setTimeout as wait } from "node:timers/promises";
 import { Stop } from "./stop.ts";
 
@@ -16,6 +25,8 @@ export interface Service {
   args: string[];
   cwd?: string;
   env: Record<string, string | undefined>;
+  /** A secret that it prints. It stays out of the log. */
+  hidden?: string;
   /** Answers below 500 when it is ready. */
   health: string;
 }
@@ -61,7 +72,7 @@ export function createRunner(logs: string): Runner {
   const running = new Set<ChildProcess>();
   const containers = new Set<string>();
   return {
-    async start({ name, command, args, cwd, env, health }) {
+    async start({ name, command, args, cwd, env, hidden, health }) {
       const answers = () =>
         fetch(health, { redirect: "manual", signal: AbortSignal.timeout(5_000) }).catch(
           () => undefined,
@@ -72,13 +83,20 @@ export function createRunner(logs: string): Runner {
         );
       mkdirSync(logs, { recursive: true, mode: 0o700 });
       const file = join(logs, `${name}.log`);
+      const clean = (text: string) => (hidden ? text.replaceAll(hidden, "(hidden)") : text);
+      // Up to 0.3.0 it was kept.
+      if (hidden && existsSync(file)) writeFileSync(file, clean(readFileSync(file, "utf8")));
       const log = openSync(file, "a", 0o600);
+      const output = hidden ? "pipe" : log;
       const child = spawn(command, args, {
         env: { ...basics, ...env },
-        stdio: ["ignore", log, log],
+        stdio: ["ignore", output, output],
         ...(cwd && { cwd }),
       });
       closeSync(log);
+      for (const input of [child.stdout, child.stderr])
+        if (input)
+          createInterface({ input }).on("line", (line) => appendFileSync(file, `${clean(line)}\n`));
       let failed = false;
       child.once("error", () => {
         failed = true;
