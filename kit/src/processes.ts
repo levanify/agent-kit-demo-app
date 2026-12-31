@@ -35,13 +35,42 @@ const ended = (child: ChildProcess) =>
     child.once("exit", done);
     return Effect.sync(() => child.off("exit", done));
   });
-const end = Effect.fnUntraced(function* (child: ChildProcess, patience: Duration.Input) {
-  if (hasEnded(child)) return;
-  child.kill("SIGTERM");
-  if (Option.isSome(yield* Effect.timeoutOption(ended(child), patience))) return;
-  child.kill("SIGKILL");
-  yield* ended(child);
+/** The programs that this one started, and those that they did, by their numbers. */
+const startedBy = Effect.fnUntraced(function* (first: number | undefined) {
+  const { stdout } = yield* run("ps", ["-A", "-o", "pid=,ppid="]);
+  const all = stdout.split("\n").map((line) => line.trim().split(/\s+/).map(Number));
+  const found = [first];
+  for (const parent of found)
+    for (const [pid, its] of all) if (pid && its === parent) found.push(pid);
+  return found.slice(1).flatMap((pid) => pid ?? []);
 });
+const signal = (pid: number, name: "SIGKILL" | 0) =>
+  Effect.sync(() => {
+    try {
+      return process.kill(pid, name);
+    } catch {
+      // It is gone.
+      return false;
+    }
+  });
+/** Until it is really gone, which takes a moment. */
+const killOther = Effect.fnUntraced(function* (pid: number) {
+  yield* signal(pid, "SIGKILL");
+  yield* Effect.repeat(signal(pid, 0), {
+    ...{ until: (isThere) => !isThere, times: 100, schedule: Schedule.spaced("50 millis") },
+  });
+});
+const end: (child: ChildProcess, patience: Duration.Input) => Effect.Effect<void> =
+  Effect.fnUntraced(function* (child: ChildProcess, patience: Duration.Input) {
+    if (hasEnded(child)) return;
+    child.kill("SIGTERM");
+    if (Option.isSome(yield* Effect.timeoutOption(ended(child), patience))) return;
+    // What it has started itself would go on without it, with its files and ports.
+    const family = yield* startedBy(child.pid);
+    child.kill("SIGKILL");
+    yield* ended(child);
+    yield* Effect.forEach(family, killOther, { concurrency: "unbounded", discard: true });
+  });
 /** Ends when nothing runs any more that was started here. */
 export const allEnded: Effect.Effect<void> = Effect.sync(() => everything.size === 0).pipe(
   Effect.repeat({ until: (isEmpty) => isEmpty, schedule: Schedule.spaced("1 second") }),

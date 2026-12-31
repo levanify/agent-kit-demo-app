@@ -54,10 +54,10 @@ export const startInBackground = Effect.fn("startInBackground")(function* (
 export const stopRunning = Effect.fn("stopRunning")(function* (folder: string, { pid }: Running) {
   const send = (signal: NodeJS.Signals) => Effect.sync(() => process.kill(pid, signal));
   yield* send("SIGTERM");
-  // Every product ends what is under way first.
+  // Every product ends what is under way first, and one that does not listen is ended after a minute. Longer than all.
   const still = yield* Effect.sync(() => running(folder)).pipe(
     Effect.repeat({
-      ...{ until: (it) => !it, times: 400, schedule: Schedule.spaced("300 millis") },
+      ...{ until: (it) => !it, times: 1_000, schedule: Schedule.spaced("300 millis") },
     }),
   );
   if (still)

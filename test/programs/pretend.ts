@@ -1,8 +1,9 @@
 /**
  * Stands in for the program of any product, and for Agent Access and Kit. It writes into its home folder what it was
  * given and what happens to it, answers at its port, and takes a moment to stop. Files there change what it does:
- * `breaks-tables` ends it at once, `waits-tables` keeps it from answering, and `deaf-tables` from stopping.
+ * `breaks-tables` ends it at once, `waits-tables` keeps it from answering, and `deaf-tables` from stopping, with a program that it started.
  */
+import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join, relative } from "node:path";
@@ -31,6 +32,11 @@ note("start");
 // Whatever happens in a test, nothing of it goes on after its folder is gone.
 setInterval(() => existsSync(home) || process.exit(1), 1000).unref();
 if (isThere(`breaks-${name}`)) process.exit(3);
+if (isThere(`deaf-${name}`)) {
+  const deaf = `process.on("SIGTERM", () => {}); setInterval(() => require("fs").existsSync(${JSON.stringify(home)}) || process.exit(), 1000);`;
+  const { pid } = spawn(process.execPath, ["-e", deaf], { stdio: "ignore" });
+  writeFileSync(join(home, `child-${name}`), String(pid));
+}
 process.on("SIGTERM", () => {
   note("stop");
   if (isThere(`deaf-${name}`)) return;
