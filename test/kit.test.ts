@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, type TestContext, test } from "node:test";
 import catalogue from "../catalogue.json" with { type: "json" };
+import { again } from "../kit/src/again.ts";
 import { ending } from "../kit/src/background.ts";
 import { kitResource } from "../kit/src/core.ts";
 import { freePort, KIT, readKit, writeKit } from "../kit/src/kit.ts";
@@ -23,6 +24,18 @@ const run = (...args: string[]) =>
   spawnSync(process.execPath, [join(root, "kit/src/main.ts"), ...args], {
     ...{ encoding: "utf8", cwd: folder, env },
   });
+
+test("a download that breaks off is tried again, and what goes on failing is said", async () => {
+  let tries = 0;
+  const breaksOff = (times: number) => async () => {
+    if (++tries <= times) throw new Error(`broken ${tries}`);
+    return "all of it";
+  };
+  assert.equal(await again(breaksOff(2), 1), "all of it");
+  tries = 0;
+  await assert.rejects(again(breaksOff(9), 1), /broken 3/);
+  assert.equal(tries, 3);
+});
 
 test("a choice is written without secrets and read again", () => {
   const kit = {

@@ -3,6 +3,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
 import manifest from "../../package.json" with { type: "json" };
+import { again } from "./again.ts";
 import { repositoryOf, type SdkId, sdkFolder } from "./folders.ts";
 import { installEngine } from "./office-engine.ts";
 import { PINS } from "./pins.ts";
@@ -34,7 +35,7 @@ async function run(cwd: string, [command, ...args]: Step, env = process.env): Pr
 /** `tools`: a folder with `pnpm` and `bun`, when they are not on the computer. */
 async function buildSdk(sdks: string, id: SdkId, tools: string): Promise<void> {
   const cwd = sdkFolder(sdks, id);
-  if (id === "office") await installEngine(cwd);
+  if (id === "office") await again(() => installEngine(cwd));
   const env = {
     ...process.env,
     PATH: `${tools}${delimiter}${process.env.PATH ?? ""}`,
@@ -71,7 +72,7 @@ async function fetchSdk(sdks: string, id: SdkId, from: string | undefined): Prom
   const [source, wanted] = from
     ? [resolve(from, repositoryOf(id)), "HEAD"]
     : [`https://github.com/levanify/${repositoryOf(id)}.git`, commit];
-  await run(cwd, ["git", "fetch", "--quiet", "--depth", "1", source, wanted]);
+  await again(() => run(cwd, ["git", "fetch", "--quiet", "--depth", "1", source, wanted]));
   // Somebody can have changed something here, and an install can too. `git stash pop` has it back.
   if (await run(cwd, ["git", "status", "--porcelain", "--untracked-files=no"]))
     await run(cwd, ["git", "stash", "push", "--quiet"]);
