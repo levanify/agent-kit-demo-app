@@ -239,6 +239,38 @@ test("the chat, whose server is a part of this app", async () => {
   ]);
 });
 
+test("a cookie counts only at the address of this app", async () => {
+  const statusOf = async (path: string, sent: Sent) => (await send(path, sent)).slice(0, 3);
+  const elsewhere = `evil.example:${demo.port}`;
+  // As a program sends it that says of itself what only a browser should.
+  const pretends = { ...json, "sec-fetch-site": "same-origin" };
+  const body = '{"title":"Not hers"}';
+  for (const host of [
+    elsewhere,
+    `127.0.0.1:${demo.port}`,
+    "localhost",
+    `localhost:${demo.port + 1}`,
+  ]) {
+    const headers = { ...pretends, host };
+    const asked: [string, Sent][] = [
+      ...["/v1/me", "/v1/conversations", "/v1/keys", "/api/me", "/api/story"].map(
+        (path): [string, Sent] => [path, { who: mia, headers }],
+      ),
+      ["/v1/conversations", { method: "POST", who: mia, headers, body }],
+      ["/api/story/restart", { method: "POST", who: mia, headers }],
+    ];
+    for (const [path, sent] of asked)
+      assert.equal(await statusOf(path, sent), "401", `${sent.method ?? "GET"} ${path} at ${host}`);
+    assert.equal(await statusOf("/health", { who: mia, headers }), "200");
+    assert.notEqual(await statusOf("/", { who: mia, headers }), "200");
+  }
+  assert.doesNotMatch(await send("/v1/conversations", { who: mia }), /Not hers/);
+  // Capitals are the same address, and hers still counts there.
+  const headers = { host: `LOCALHOST:${demo.port}` };
+  assert.equal(await statusOf("/v1/me", { who: mia, headers }), "200");
+  assert.equal(await statusOf("/api/me", { who: mia, headers }), "200");
+});
+
 test("signing in and out, and what agents are told", async () => {
   await recorded("http-access", [
     ["/access/signin?return=/"],

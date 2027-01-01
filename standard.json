@@ -162,17 +162,17 @@
     },
     {
       "path": "web/api.ts",
-      "kind": "client",
+      "kind": "pages",
       "holds": "how the page asks this server"
     },
     {
       "path": "web/client.ts",
-      "kind": "client",
+      "kind": "pages",
       "holds": "how the page asks the chat"
     },
     {
       "path": "web/commands.ts",
-      "kind": "client",
+      "kind": "pages",
       "holds": "how the page does what `update.ts` asks for"
     },
     {
