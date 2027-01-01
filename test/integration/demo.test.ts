@@ -1,8 +1,8 @@
 /** `pnpm test:demo` starts the demo for this. Two people use it: Mia, who runs it, and Ben, a colleague. */
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
-import { createHarnessClient } from "@levanify/harness-client";
-import { applyEvent, emptyView } from "@levanify/harness-core";
+import { createHarnessClient, type HarnessClient } from "@levanify/harness-client";
+import { applyEvent, emptyView, type HarnessEvent } from "@levanify/harness-core";
 import type { Me, ProductId } from "../../server/api.ts";
 import type { Prepared } from "../../server/prepare.ts";
 import { sample } from "../../server/story/stage.ts";
@@ -205,16 +205,22 @@ describe("the chat", () => {
         return who.send(request.url, { ...init, headers });
       },
     });
-  async function turn(who: Person, text: string) {
+  /** Without `meet`, nobody is asked before a tool. */
+  async function turn(
+    who: Person,
+    text: string,
+    meet?: (client: HarnessClient, id: string, event: HarnessEvent) => Promise<void>,
+  ) {
     const client = clientOf(who);
     const { models } = await client.models();
-    const { id } = await client.createConversation({ approval: "auto" });
+    const { id } = await client.createConversation({ approval: meet ? "ask" : "auto" });
     await client.send(id, { model: models[0]?.id ?? "", text });
     let view = emptyView;
     for await (const event of client.events(id, {
       signal: AbortSignal.timeout(50_000),
     })) {
       view = applyEvent(view, event);
+      await meet?.(client, id, event);
       if (event.type === "turn.ended") break;
     }
     return { id, turn: view.turns[0] };
@@ -229,6 +235,38 @@ describe("the chat", () => {
       assert.equal(used?.type === "tool" && used.server, "agent-kit", JSON.stringify(done));
       assert.ok(used?.type === "tool" && used.output?.includes(expected), JSON.stringify(used));
     });
+
+  for (const [decision, status] of [
+    ["allow", "completed"],
+    ["deny", "declined"],
+  ] as const)
+    test(`asks before it uses a tool, and ${decision} counts`, { timeout: 55_000 }, async () => {
+      const asked: string[] = [];
+      const { turn: done } = await turn(
+        mia,
+        "mcp agent-kit/tables_list_bases {}",
+        async (client, id, event) => {
+          if (event.type !== "request.opened") return;
+          asked.push(event.request.type);
+          await client.answer(id, event.request.id, { type: "approval", decision });
+        },
+      );
+      assert.deepEqual(asked, ["approval"]);
+      const used = done?.items.find((item) => item.type === "tool");
+      assert.equal(used?.status, status, JSON.stringify(done));
+      const isShown = used?.type === "tool" && used.output?.includes("Nordvik Marine");
+      assert.equal(Boolean(isShown), decision === "allow", JSON.stringify(used));
+    });
+
+  test("can be stopped while it answers", { timeout: 55_000 }, async () => {
+    let isStopped = false;
+    const { turn: done } = await turn(mia, "slow", async (client, id, event) => {
+      if (event.type !== "item.delta" || isStopped) return;
+      isStopped = true;
+      await client.interrupt(id);
+    });
+    assert.deepEqual(done?.result, { status: "interrupted" });
+  });
 
   test("opens ranked Brain sources to check the original text", { timeout: 110_000 }, async () => {
     // The harness surfaces structured MCP results. Search lists source IDs.

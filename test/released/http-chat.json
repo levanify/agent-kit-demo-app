@@ -56,11 +56,12 @@
     "404 Not Found"
   ],
   "GET /v1": [
-    "401",
+    "404",
+    "cache-control: no-store",
     "content-length: (right)",
     "content-type: application/json",
     "",
-    "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Sign in, or send a valid token as a bearer token.\"}}"
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
   ],
   "GET /v1 as Mia": [
     "404",
@@ -71,11 +72,12 @@
     "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
   ],
   "GET /v1/": [
-    "401",
+    "404",
+    "cache-control: no-store",
     "content-length: (right)",
     "content-type: application/json",
     "",
-    "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Sign in, or send a valid token as a bearer token.\"}}"
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
   ],
   "GET /v1/ as Mia": [
     "404",
@@ -86,11 +88,12 @@
     "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
   ],
   "GET /v1/missing": [
-    "401",
+    "404",
+    "cache-control: no-store",
     "content-length: (right)",
     "content-type: application/json",
     "",
-    "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Sign in, or send a valid token as a bearer token.\"}}"
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
   ],
   "GET /v1/missing as Mia": [
     "404",
@@ -102,6 +105,7 @@
   ],
   "GET /v1/me": [
     "401",
+    "cache-control: no-store",
     "content-length: (right)",
     "content-type: application/json",
     "",
@@ -117,6 +121,7 @@
   ],
   "GET /v1/products": [
     "401",
+    "cache-control: no-store",
     "content-length: (right)",
     "content-type: application/json",
     "",
@@ -132,6 +137,7 @@
   ],
   "GET /v1/models": [
     "401",
+    "cache-control: no-store",
     "content-length: (right)",
     "content-type: application/json",
     "",
@@ -147,6 +153,7 @@
   ],
   "GET /v1/keys": [
     "401",
+    "cache-control: no-store",
     "content-length: (right)",
     "content-type: application/json",
     "",
@@ -162,6 +169,7 @@
   ],
   "GET /v1/conversations": [
     "401",
+    "cache-control: no-store",
     "content-length: (right)",
     "content-type: application/json",
     "",
@@ -190,11 +198,12 @@
     "404 Not Found"
   ],
   "GET /v1//me": [
-    "401",
+    "404",
+    "cache-control: no-store",
     "content-length: (right)",
     "content-type: application/json",
     "",
-    "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Sign in, or send a valid token as a bearer token.\"}}"
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
   ],
   "GET /v1//me as Mia": [
     "404",
@@ -233,26 +242,28 @@
     "404 Not Found"
   ],
   "GET /v1/%6de": [
-    "401",
-    "content-length: (right)",
-    "content-type: application/json",
-    "",
-    "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Sign in, or send a valid token as a bearer token.\"}}"
-  ],
-  "GET /v1/%6de as Mia": [
-    "200",
+    "404",
     "cache-control: no-store",
     "content-length: (right)",
     "content-type: application/json",
     "",
-    "{\"person\":{\"id\":\"(mia)\",\"name\":\"Mia Holm\"},\"organizations\":[{\"id\":\"(organization)\",\"name\":\"Halden Capital\"}],\"alone\":false}"
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
   ],
-  "GET /v1/me/": [
-    "401",
+  "GET /v1/%6de as Mia": [
+    "404",
+    "cache-control: no-store",
     "content-length: (right)",
     "content-type: application/json",
     "",
-    "{\"error\":{\"code\":\"unauthorized\",\"message\":\"Sign in, or send a valid token as a bearer token.\"}}"
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
+  ],
+  "GET /v1/me/": [
+    "404",
+    "cache-control: no-store",
+    "content-length: (right)",
+    "content-type: application/json",
+    "",
+    "{\"error\":{\"code\":\"not_found\",\"message\":\"There is nothing here.\"}}"
   ],
   "GET /v1/me/ as Mia": [
     "404",
@@ -279,6 +290,7 @@
   ],
   "GET /v1/me {\"authorization\":\"Bearer wrong\"}": [
     "401",
+    "cache-control: no-store",
     "content-length: (right)",
     "content-type: application/json",
     "",
@@ -310,6 +322,7 @@
   ],
   "POST /v1/conversations as Mia {\"content-type\":\"application/json\",\"origin\":\"https://evil.example\"} {\"title\":\"Two\"}": [
     "403",
+    "cache-control: no-store",
     "content-length: (right)",
     "content-type: application/json",
     "",
