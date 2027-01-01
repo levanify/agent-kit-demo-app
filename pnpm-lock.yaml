@@ -21,8 +21,8 @@ importers:
         specifier: file:vendor/agent-doc-parser-client-0.4.0.tgz
         version: file:vendor/agent-doc-parser-client-0.4.0.tgz(effect@4.2.3)
       '@agent-kit/product':
-        specifier: file:vendor/agent-kit-product-0.2.1.tgz
-        version: file:vendor/agent-kit-product-0.2.1.tgz(@effect/platform-node@4.2.3(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.2.3)
+        specifier: file:vendor/agent-kit-product-0.2.2.tgz
+        version: file:vendor/agent-kit-product-0.2.2.tgz(@effect/platform-node@4.2.3(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.2.3)
       '@effect/platform-node':
         specifier: 4.2.3
         version: 4.2.3(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1))
@@ -115,9 +115,9 @@ packages:
     peerDependencies:
       effect: 4.2.3
 
-  '@agent-kit/product@file:vendor/agent-kit-product-0.2.1.tgz':
-    resolution: {integrity: sha512-Q/QsH8F3NNDtbjy2b+aaBNDa9//x+/fab30bhDfB1phBGkSx7WQ4Oy2KnaNo1G9GC/YMzPdYuUe3uuiy6DxJyQ==, tarball: file:vendor/agent-kit-product-0.2.1.tgz}
-    version: 0.2.1
+  '@agent-kit/product@file:vendor/agent-kit-product-0.2.2.tgz':
+    resolution: {integrity: sha512-iFwZeLcWZrbXMEUsqnzoeFxIyjVpX1Hr2Mi0X+LByTKWRY5L1j9XEpdB5XEHUHuLIWTi1vlNYin2Tk0lYKyERg==, tarball: file:vendor/agent-kit-product-0.2.2.tgz}
+    version: 0.2.2
     peerDependencies:
       '@effect/platform-node': 4.2.3
       effect: 4.2.3
@@ -1710,7 +1710,7 @@ snapshots:
     dependencies:
       effect: 4.2.3
 
-  '@agent-kit/product@file:vendor/agent-kit-product-0.2.1.tgz(@effect/platform-node@4.2.3(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.2.3)':
+  '@agent-kit/product@file:vendor/agent-kit-product-0.2.2.tgz(@effect/platform-node@4.2.3(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.2.3)':
     optionalDependencies:
       '@effect/platform-node': 4.2.3(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1))
       effect: 4.2.3
