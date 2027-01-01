@@ -63,7 +63,7 @@ Your data stays, and the first start of the new version copies it to `backups/` 
 
 What else is different:
 
-- **Products on servers**: upgrade Agent Access to 0.3 first, and take `KIT_POLICY` out of its settings. Then run the setup program again. It writes the settings, without the `*_MCP` that Kit no longer accepts.
+- **Products on servers**: upgrade Agent Access to 0.5.1 first, because it repairs a security fault, and take `KIT_POLICY` out of its settings. Then run the setup program again. It writes the settings, without the `*_MCP` that Kit no longer accepts.
 - `--add` and the new `--remove` change a setup while it runs.
 - `--from` replaces `--sdks` and `DEMO_SDK_DIR`. The SDKs are no submodules any more: `sdks/` is filled by `pnpm run setup`. A change that you made there is kept with `git stash`.
 - `pnpm test:integration` is `pnpm test:demo`. `pnpm check:releases` is `pnpm pins`. The list of tools is in the [reference](https://levanify.github.io/agent-kit-docs/reference/sdks/), so `pnpm docs:tools` is gone.
