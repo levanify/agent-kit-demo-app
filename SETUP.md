@@ -45,12 +45,13 @@ Put it beside their project and not inside it:
 ```sh
 git clone --depth 1 https://github.com/levanify/agent-kit-demo-app.git ../agent-kit-demo-app
 pnpm --dir ../agent-kit-demo-app install
-git clone --depth 1 https://github.com/levanify/agent-kit-docs.git ../agent-kit-docs
+git clone --depth 1 --filter=blob:none --sparse https://github.com/levanify/agent-kit-docs.git ../agent-kit-docs
+git -C ../agent-kit-docs sparse-checkout set examples integrate reference sdks start
 ```
 
 Do not use `create-agent-kit` from npm. That is somebody else's package.
 
-All documentation is now on this computer, in `../agent-kit-docs`.
+All documentation is now on this computer, in `../agent-kit-docs`, without its film and pictures.
 
 ## 3. Run it on this computer
 
