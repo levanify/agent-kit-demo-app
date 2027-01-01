@@ -217,6 +217,15 @@ test("the guide for agents names only what the program knows", () => {
     if (flag !== "--dir") assert.ok(stdout.includes(flag), flag);
 });
 
+test("the guide names what the client of Agent Access needs beside it", () => {
+  const client = readFileSync(join(root, "node_modules/@agent-access/client/package.json"), "utf8");
+  const needed = Object.entries<string>(JSON.parse(client).peerDependencies);
+  assert.ok(needed.length);
+  const guide = readFileSync(join(root, "SETUP.md"), "utf8");
+  for (const [name, version] of needed)
+    assert.ok(guide.includes(`--save-exact ${name}@${version}`), `${name} ${version}`);
+});
+
 test("the catalogue has every command that people have", () => {
   /** For whoever works on this repository. */
   const inside = ["check", "standard", "lint", "format", "typecheck", "test", "build"];

@@ -92,7 +92,7 @@ pnpm --dir ../agent-kit-demo-app run kit "$(cd .. && pwd)/agent-kit" \
 
 It writes `settings/<product>.env` for each product, and `settings/kit.env` for Agent Kit. Put each file on its own server and nowhere else. The program does not start the servers. It tells Agent Access which products everybody in the organization may use through Agent Kit. An admin can change that on the page **Products** there, and nothing has to be started again. Agents connect to `$KIT_ORIGIN/mcp`.
 
-Agent Access must be 0.3 or later, and must not have `KIT_POLICY` in its settings.
+Agent Access should be 0.5.1 or later, because that version repairs a security fault. It has to be 0.3 at least, and must not have `KIT_POLICY` in its settings.
 
 Keep a copy of `.agent-kit`. It holds the key for links between products, and without it those links stop working.
 
@@ -107,7 +107,13 @@ mkdir -p vendor
 pnpm --dir ../agent-kit/.agent-kit/sdks/agent-access-sdk --filter @agent-access/client pack --pack-destination "$PWD/vendor"
 ```
 
-Install the `.tgz` with the package manager of their project. Then follow the way their app is built, with these:
+Install the file with the package manager of their project, and `effect` beside it. The client needs exactly this version, and does not start without it. With npm:
+
+```sh
+npm install --save-exact effect@4.2.3 ./vendor/agent-access-client-*.tgz
+```
+
+pnpm has `pnpm add --save-exact` for the same. Their own code does not have to use `effect`. Then follow the way their app is built, with these:
 
 - `../agent-kit-docs/examples/app/server.js`: a whole app with sign-in and a button that works in Tables. It shows how to use the client with Node's own server or Express
 - `../agent-kit-docs/examples/app/products.js`: copy this to work in the products for a person
