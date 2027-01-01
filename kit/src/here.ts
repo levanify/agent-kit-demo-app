@@ -95,9 +95,9 @@ const work = Effect.fn("runHere")(function* (folder: string, first: Kit, options
   };
 
   const getThem = Effect.fnUntraced(function* (ids: readonly SdkId[]) {
-    const tools = yield* getTools(join(store.folder, "tools"), ids.includes("office"));
+    const tools = yield* getTools(join(store.folder, "tools"));
     yield* getSdks(sdks, ids, {
-      ...{ tools: tools.bin, from: options.from, onReady: (id) => Console.log(`  ${id}`) },
+      ...{ tools, from: options.from, onReady: (id) => Console.log(`  ${id}`) },
     });
     if (keyOf("GEMINI_API_KEY") && ids.includes("harness")) {
       // Gemini runs in a program of its own, which the SDK downloads on demand.
@@ -105,7 +105,6 @@ const work = Effect.fn("runHere")(function* (folder: string, first: Kit, options
       if (!(yield* run(process.execPath, [script])).isDone)
         yield* Console.error("! The program for Gemini could not be downloaded.");
     }
-    return tools.bun;
   });
 
   yield* Console.log("Getting the products. The first time takes a minute or two.");
@@ -125,7 +124,7 @@ const work = Effect.fn("runHere")(function* (folder: string, first: Kit, options
   yield* withOperator(begin(options.who));
   const gateway = `http://localhost:${yield* keptPort("kit", 4600, portsOf(first))}`;
 
-  const start = Effect.fnUntraced(function* (id: ProductId, url: string, kit: Kit, bun: string) {
+  const start = Effect.fnUntraced(function* (id: ProductId, url: string, kit: Kit) {
     const people = yield* settingsIn(settingsFile(folder, kit, id));
     if (!people)
       return yield* new Stop({ reason: "file", message: "Its settings are not complete." });
@@ -136,7 +135,7 @@ const work = Effect.fn("runHere")(function* (folder: string, first: Kit, options
       ? yield* keptPort(`${id}Server`, behind, portsOf(kit))
       : Number(new URL(url).port);
     const place = {
-      ...{ sdks, url, port, data, people, bun, kit: kitResource(gateway) },
+      ...{ sdks, url, port, data, people, kit: kitResource(gateway) },
       models: {
         anthropic: keyOf("ANTHROPIC_API_KEY"),
         openai: keyOf("OPENAI_API_KEY"),
@@ -154,9 +153,9 @@ const work = Effect.fn("runHere")(function* (folder: string, first: Kit, options
     yield* startProduct(id, logs, place, database);
   });
   /** In a scope of its own, so that one product can stop while the others run. */
-  const startOne = Effect.fnUntraced(function* (id: ProductId, url: string, kit: Kit, bun: string) {
+  const startOne = Effect.fnUntraced(function* (id: ProductId, url: string, kit: Kit) {
     const scope = yield* Scope.fork(scopes.products);
-    yield* start(id, url, kit, bun).pipe(
+    yield* start(id, url, kit).pipe(
       Scope.provide(scope),
       Effect.onExit((exit) => (Exit.isFailure(exit) ? Scope.close(scope, exit) : Effect.void)),
     );
@@ -192,7 +191,7 @@ const work = Effect.fn("runHere")(function* (folder: string, first: Kit, options
     yield* check(kit);
     const wanted = chosen(kit);
     const fresh = wanted.filter(({ id, url }) => running.get(id)?.url !== url);
-    const bun = yield* getThem([
+    yield* getThem([
       ...fresh.map(({ id }) => id),
       ...(kit.docParser && !now.docParser ? (["doc-parser"] as const) : []),
     ]);
@@ -215,7 +214,7 @@ const work = Effect.fn("runHere")(function* (folder: string, first: Kit, options
       }
     const results = yield* Effect.forEach(
       fresh,
-      ({ id, url }) => Effect.exit(startOne(id, url, kit, bun)),
+      ({ id, url }) => Effect.exit(startOne(id, url, kit)),
       { concurrency: "unbounded" },
     );
     // One that does not start should not keep the others from being used.

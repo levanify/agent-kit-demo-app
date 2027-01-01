@@ -34,7 +34,7 @@ const must = Effect.fnUntraced(function* (
   });
 });
 
-/** `tools`: a folder with `pnpm` and `bun`, when they are not on the computer. */
+/** `tools`: a folder with `pnpm`, when it is not on the computer. */
 const buildSdk = Effect.fn("buildSdk")(function* (sdks: string, id: SdkId, tools: string) {
   const cwd = sdkFolder(sdks, id);
   if (id === "office") yield* again(installEngine(cwd));
@@ -87,30 +87,16 @@ const fetchSdk = Effect.fn("fetchSdk")(function* (
 });
 
 const PNPM = manifest.packageManager.replace("pnpm@", "");
-const BUN = manifest.devDependencies.bun;
 /** So that nothing has to be installed on the computer but Node, Git and Docker. */
-export const getTools = Effect.fn("getTools")(function* (folder: string, office: boolean) {
-  const tools = {
-    bin: join(folder, "node_modules/.bin"),
-    // Not the launcher in `.bin`: that one takes the signal to stop, and leaves Bun running.
-    bun: join(folder, "node_modules/bun/bin/bun.exe"),
-  };
-  const isThere = (command: string, version: string) =>
-    Effect.map(run(command, ["--version"]), ({ stdout }) => stdout === version);
-  if (
-    (!office || (yield* isThere(tools.bun, BUN))) &&
-    (yield* isThere(join(tools.bin, "pnpm"), PNPM))
-  )
-    return tools;
+export const getTools = Effect.fn("getTools")(function* (folder: string) {
+  const tools = join(folder, "node_modules/.bin");
+  if ((yield* run(join(tools, "pnpm"), ["--version"])).stdout === PNPM) return tools;
   yield* onFiles(() => {
     mkdirSync(folder, { recursive: true });
     writeFileSync(join(folder, "package.json"), '{ "private": true }\n');
   });
-  const packages = [`pnpm@${PNPM}`, ...(office ? [`bun@${BUN}`] : [])];
-  yield* must(folder, [
-    ...(["npm", "install", "--no-audit", "--no-fund", "--save-exact"] as const),
-    ...packages,
-  ]);
+  const options = ["--no-audit", "--no-fund", "--save-exact"];
+  yield* must(folder, ["npm", "install", ...options, `pnpm@${PNPM}`]);
   return tools;
 });
 
