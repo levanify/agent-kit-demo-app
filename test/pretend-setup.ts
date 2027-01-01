@@ -46,9 +46,6 @@ case "$*" in
     test -f "$HOME/breaks-dump" && exit 1
     echo "-- PostgreSQL database dump complete";;
 esac`;
-const BUN = `#!/bin/sh
-[ "$1" = --version ] && echo ${manifest.devDependencies.bun} && exit
-exec ${JSON.stringify(process.execPath)} "$3"`;
 
 /** What a program says, and how it ends. */
 export function follow(child: ChildProcess) {
@@ -91,7 +88,6 @@ export function pretendSetup(t: TestContext) {
   }
   const tools = "kit/.agent-kit/tools/node_modules";
   putProgram(`${tools}/.bin/pnpm`, `#!/bin/sh\necho ${manifest.packageManager.slice(5)}`);
-  putProgram(`${tools}/bun/bin/bun.exe`, BUN);
   putProgram("bin/docker", DOCKER);
 
   const env = {

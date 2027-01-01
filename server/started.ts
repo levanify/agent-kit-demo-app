@@ -24,7 +24,7 @@ import { startProduct } from "../kit/src/product.ts";
 import { type Stop, textOf } from "../kit/src/stop.ts";
 import { Store } from "../kit/src/store.ts";
 import { Demo } from "./demo.ts";
-import { type Product, root, sdks } from "./places.ts";
+import { type Product, sdks } from "./places.ts";
 import { notComplete, type Prepared, prepare, prepareBrain } from "./prepare.ts";
 import { startProxy } from "./proxy.ts";
 
@@ -102,7 +102,6 @@ const start = Effect.fn("startEverything")(function* () {
       ...{ sdks, url, port: inside, data, people, kit: demo.kitResource },
       // A gateway (ANTHROPIC_URL) is for the chat only: Brain and Memory know no such setting.
       models: { anthropic: demo.anthropicUrl ? undefined : demo.anthropic },
-      bun: join(root, "node_modules/bun/bin/bun.exe"),
     };
     // In a scope of its own, so that a product ends before its database, while the others end too.
     const own = yield* Scope.fork(products);

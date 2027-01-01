@@ -27,7 +27,6 @@ export interface Place {
   readonly models: Models;
   /** The MCP address of Kit. */
   readonly kit: string;
-  readonly bun: string;
 }
 /** With what only some of them need. */
 export interface At extends Place {
@@ -91,15 +90,15 @@ export const products: Record<ProductId, Product> = {
     hint: "spreadsheets, documents and slides. Needs Docker",
     address: "OFFICE_ADDRESS",
     build: [
-      ["bun", "install", "--frozen-lockfile"],
-      ["bun", "--bun", "run", "--filter", "@office/app", "build"],
+      ["pnpm", "install", "--frozen-lockfile"],
+      ["pnpm", "--filter", "@office/app", "build"],
     ],
     hasDatabase: true,
-    programs: ({ sdks, url, port, data, people, bun, database }) => [
+    programs: ({ sdks, url, port, data, people, database }) => [
       {
         name: "office",
-        command: bun,
-        args: ["--no-env-file", "--no-install", "app/src/server/serve.ts"],
+        command: process.execPath,
+        args: ["app/src/server/serve.ts"],
         cwd: sdkFolder(sdks, "office"),
         env: {
           ...people,

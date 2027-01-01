@@ -23,8 +23,8 @@ const given = {
   args: process.argv.slice(1).map((one) => relative(home, one) || one),
   cwd: relative(home, process.cwd()),
   env: Object.fromEntries(
-    // Of macOS, and of the shell that stands in for Bun.
-    Object.entries(env).filter(([one]) => !/^(__CF|PWD$|SHLVL$|_$|OLDPWD$)/.test(one)),
+    // Of macOS.
+    Object.entries(env).filter(([one]) => !/^__CF/.test(one)),
   ),
 };
 writeFileSync(join(home, "given", `${name}.json`), JSON.stringify(given));
