@@ -17,7 +17,7 @@
   },
   "harness": {
     "version": "0.6.0",
-    "commit": "34aeee66c1b7804bedb147e4ed12a3801248bb48"
+    "commit": "303b006e193584a1cb339a45783d529f2719a16d"
   },
   "kanban": {
     "version": "0.5.0",
