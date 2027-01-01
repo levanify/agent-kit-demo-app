@@ -96,8 +96,7 @@ const open = Effect.gen(function* () {
     ({ close }) =>
       Effect.tryPromise({ try: () => close(), catch: failed }).pipe(Effect.ignore({ log: true })),
   );
-  const request = (given: Request) =>
-    requests.run(freshPasses(), () => Promise.resolve(harness.app.request(given)));
+  const request = (given: Request) => requests.run(freshPasses(), () => harness.app.fetch(given));
 
   const answer = Effect.fn("Chat.answer")(function* (given: Request) {
     const response = yield* Effect.tryPromise({ try: () => request(given), catch: failed });

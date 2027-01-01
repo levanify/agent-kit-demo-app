@@ -252,8 +252,9 @@ test("pnpm dev serves the page from its source, and the rest as always", async (
   assert.equal(page.status, 200);
   assert.match(page.text, /@vite\/client/);
   assert.match((await ask("/main.tsx")).text, /import/);
-  for (const path of ["/api/me", "/v1/me", "/api", "/v1"])
+  for (const path of ["/api/me", "/v1/me", "/api"])
     assert.equal((await ask(path)).status, 401, path);
+  assert.equal((await ask("/v1")).status, 404);
   assert.equal((await ask("/access/signin?return=/")).status, 303);
   child.kill("SIGTERM");
   assert.deepEqual(await ended, { status: 0, signal: null });
